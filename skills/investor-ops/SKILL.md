@@ -121,7 +121,7 @@ If the request is ambiguous, default to **Audit** (read-only, safe) for the room
 The library. Builds and keeps the canonical corpus honest. It does not curate examiner-facing packages (that is Family 3) and does not write strategy (that is Founder-OS).
 
 - **Bootstrap.** Identify the target company (match a `linked_founder_os_repos` entry). Create the room named per company on `dataroom.platform` using `dataroom.canonical_structure` (do not invent folders). Apply sector overlay(s) by `company_type`. Add `99_DD_QA_&_Trackers` with empty Q&A and access-log placeholders. Idempotent: re-running fills gaps without clobbering. Seed a root index page. See `references/canonical-structure.md`, `references/sector-overlays.md`.
-- **Sync.** Resolve sources from the company's Founder-OS `outputs/`. Classify each deliverable to a canonical folder and a `lens`. Hybrid pickup: index every relevant item by reference, copy only approved finals. Stamp the full `metadata_schema`. Version and archive superseded items (never delete). Deduplicate by hash, report near-duplicates for human judgment. Update the index and manifest. See `references/sync-protocol.md`.
+- **Sync.** Resolve sources from the company's Founder-OS `outputs/`. Classify each deliverable to a canonical folder and a `lens`. Hybrid pickup: index every relevant item by reference, copy only approved finals. Stamp the full `metadata_schema`. Version and archive superseded items (never delete). Deduplicate by hash, report near-duplicates for human judgment. Update the index and manifest. **End with the narrative receipt: every narrative artefact the room holds, the spine version it carries, the spine version now, and a stale flag** (`references/sync-protocol.md` section 8), so the founder can see whether the room holds the current deck without opening it. See `references/sync-protocol.md`.
 - **Audit.** Read-only. Pick the yardstick (stage profile plus the jurisdiction's reference standard plus sector overlay) and name it in the output. Detect gaps, stale items, version conflicts, near-duplicates, sensitivity-tag issues. Deliver a prioritized punch list (blocker / should-fix / nice-to-have) and offer to run the fixes. See `references/audit-protocol.md`.
 
 ---
@@ -172,6 +172,7 @@ Facing whoever examines you. Takes the Family 1 room and curates a gated, logged
 
 - Per-company isolation holds across room, pipeline, and packages; no cross-company leakage.
 - Every room item carries the full metadata schema including a sensitivity tier; Sync copied only finals and archived (never deleted) superseded versions.
+- Sync printed the narrative receipt: spine version per narrative artefact, stale rows flagged in the room and in the Audit punch list.
 - Audit and packages measured completeness against a **named** stage profile or framework, with the reference standard selected from the company's jurisdiction, stated as `standard applied: <name>`, and never defaulted to one market. Cross-border or unknown jurisdiction was surfaced and asked once, not resolved silently.
 - Investor list and scores cite their sources; unknowns are flagged, nothing fabricated. Outreach materials came from Founder-OS, not re-written here.
 - Pipeline reflects every logged touch; the CRM is current and the next action per live investor is set.

@@ -55,3 +55,14 @@ End every Sync with a manifest, grouped and counted:
 - Update the root index's "last synced" line with the date and the target stage profile.
 
 Keep the manifest in chat and, optionally, append it to the room index so there is a running sync history.
+
+## 8. The narrative receipt: which story the room holds, and whether it is current
+
+The manifest says what moved. It does not say whether the data room holds the current deck or the green one from last week, and on one project the founder could not tell. Every Sync ends with a second table, printed and appended to the room index:
+
+| Narrative artefact | Spine version it carries | Generated | Spine version now (from the repo) | Stale |
+|---|---|---|---|---|
+| narrative-investor-deck.pptx | 1.4 | 2026-10-12 | 1.6 | yes |
+| narrative-investor-teaser.docx | 1.6 | 2026-10-19 | 1.6 | no |
+
+The spine version is read from the metadata narrative-assets-ops embeds in every deliverable, never guessed from a date. **A stale row is a line in the Audit punch list and a flag on the item in the room**, so an investor-facing file two spine versions behind is visible before an investor opens it. Where a narrative deliverable exists in the repo and not in the room, it appears in the table as *not filed*, with the reason.

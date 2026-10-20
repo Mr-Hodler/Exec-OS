@@ -2,6 +2,12 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.7.1] — 2026-10 — the data room says which story it holds
+
+**The Sync manifest said what moved and not whether the room was current.** On one project the founder could not tell whether the data room held the current investor deck or the one from the week before, because nothing in Sync printed a version.
+
+**The narrative receipt**, section 8 of `sync-protocol.md`: every narrative artefact in the room with the spine version it carries (read from the metadata `narrative-assets-ops` embeds, never guessed from a date), the spine version now, and a stale flag. A stale row is a flag on the item in the room and a line in the Audit punch list. A narrative deliverable that exists in the repo and not in the room appears as *not filed*, with the reason. The hand-off between the two repos now has a visible receipt on both ends: `narrative-assets-ops` embeds the version, `investor-ops` prints it.
+
 ## [v0.7.0] — 2026-08 — the manual is a page, organised by the job
 
 The handbook restated in prose what each `SKILL.md` already says: a second copy of the same content, maintained by hand, that nobody read end to end. And it answered the wrong question. Nobody arrives asking what one skill does; they arrive with a job, and the question is which skills, in what order, handing what to each other.
