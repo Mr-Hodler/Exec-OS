@@ -4,18 +4,34 @@ Sync is **hybrid**: index everything by reference, copy only the approved finals
 
 ## 1. Resolve sources
 
-- From `linked_founder_os_repos`, find the entry whose `company` matches the target. Read its `outputs/` directory and any other declared deliverable folders.
+- From `linked_founder_os_repos`, find the entry whose `company` matches the target. Its `path` is the **Founder-OS project root**: the folder that holds `START-HERE` (`.md`, `.docx` or `.html` by the project's platform) and `.founder-os-config.yml`. Deliverables live in its numbered subject folders (`00-strategy` to `11-brand`, per Founder-OS `file-hygiene-convention.md` section 6), never in an `outputs/` folder.
+- **Read `START-HERE` first.** It is the project index (Founder-OS C11): one row per deliverable with its path, what it says, the producing skill and a stale mark. Sync walks the index, then the folders for anything the index missed, and reports the difference.
 - If the path is unreachable (not mounted, moved, offline), record it in the manifest under "skipped: unreachable" and continue with the sources you can read. Never abort the whole Sync for one missing source.
-- Note the source's own version signal where available (a version in the filename, a CHANGELOG, a git tag, or the file mtime).
+- **The version signal is inside the file, not in its name.** Founder-OS filenames are canonical and carry no version or date (unless the project runs `filename_mode: dated`); the version is the internal changelog block near the top of every deliverable (file-hygiene section 2), and for narrative deliverables the `spine_version` in the embedded metadata. Read those. The file mtime is the fallback and is labelled as such.
 
 ## 2. Classify each deliverable
 
 For each candidate file, decide:
 
-- **Canonical folder** (00 to 09): map by content and origin. A pitch deck goes to `00_Overview`; a financial model to `02_Financials`; a market report to `07_Market_&_Commercial`; the metrics dashboard to `09_Traction_&_Metrics`.
+- **Canonical folder** (00 to 09): map by Founder-OS subject folder first, by content where a folder holds mixed items.
+
+| Founder-OS folder | Room folder |
+|---|---|
+| `09-narratives/` (investor deck, teaser, IM, business plan) | `00_Overview` |
+| `06-legal/corporate/` (bylaws, SHA, cap table, live terms) | `01_Corporate_&_Governance`, cap table to `08_Cap_Table_&_Financing` |
+| `04-revenue-business-model/financials/` (statements, budget, use of funds) | `02_Financials` |
+| `04-revenue-business-model/` (business model, pricing) | `07_Market_&_Commercial` |
+| `06-legal/product/` (ToS, privacy, AI and data compliance) | `03_Legal_&_Compliance` |
+| `06-legal/ip/` | `04_IP_Data_&_Security` |
+| `03-product/` (product definition, architecture page, roadmap, feature map) | `06_Product_&_Technology` |
+| `02-market-intel/`, `07-gtm/`, `01-validation/` (ICP register, value proposition, evidence) | `07_Market_&_Commercial` |
+| `10-metrics/` | `09_Traction_&_Metrics` |
+| `05-risk/` | `00_Overview` (risk narrative) and `99_DD_QA_&_Trackers` (register) |
+| `11-brand/` | `00_Overview`, only the brand book and the one-pager |
+
 - **lens:** finance, legal, product, commercial, governance, hr, ip. One primary lens per item.
-- **source_skill:** infer from the path or the file's own metadata (for example `market-intel-gap`, `business-model`, `metrics-dashboard`).
-- **final vs draft:** "final" means approved/released. Signals: a `final`/`v1.0+` marker, presence in a `released/` or `final/` subfolder, or an explicit approval note. When unsure, treat as draft.
+- **source_skill:** read from the `START-HERE` row or the file's own metadata (for example `market-intel-gap`, `revenue-business-model`, `metrics-dashboard`). Never inferred from a guess.
+- **final vs draft:** "final" means safe to show an examiner. Signals, in order: a copy in the project's `_snapshots/` (an explicit founder-requested snapshot, such as a diligence copy) · the deliverable's own Tab 0 line **whether any output is safe to quote externally** and its placeholder count (Founder-OS C4, R8) · a `stale` mark in `START-HERE` means not final · a narrative deliverable is final only when its `spine_version` matches the current spine. When unsure, treat as draft: index and flag, do not copy.
 
 ## 3. Hybrid pickup
 

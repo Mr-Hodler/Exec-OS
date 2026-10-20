@@ -121,7 +121,7 @@ If the request is ambiguous, default to **Audit** (read-only, safe) for the room
 The library. Builds and keeps the canonical corpus honest. It does not curate examiner-facing packages (that is Family 3) and does not write strategy (that is Founder-OS).
 
 - **Bootstrap.** Identify the target company (match a `linked_founder_os_repos` entry). Create the room named per company on `dataroom.platform` using `dataroom.canonical_structure` (do not invent folders). Apply sector overlay(s) by `company_type`. Add `99_DD_QA_&_Trackers` with empty Q&A and access-log placeholders. Idempotent: re-running fills gaps without clobbering. Seed a root index page. See `references/canonical-structure.md`, `references/sector-overlays.md`.
-- **Sync.** Resolve sources from the company's Founder-OS `outputs/`. Classify each deliverable to a canonical folder and a `lens`. Hybrid pickup: index every relevant item by reference, copy only approved finals. Stamp the full `metadata_schema`. Version and archive superseded items (never delete). Deduplicate by hash, report near-duplicates for human judgment. Update the index and manifest. **End with the narrative receipt: every narrative artefact the room holds, the spine version it carries, the spine version now, and a stale flag** (`references/sync-protocol.md` section 8), so the founder can see whether the room holds the current deck without opening it. See `references/sync-protocol.md`.
+- **Sync.** Resolve sources from the company's Founder-OS project root: `START-HERE` as the index, then the numbered subject folders. Classify each deliverable to a canonical folder and a `lens`. Hybrid pickup: index every relevant item by reference, copy only approved finals. Stamp the full `metadata_schema`. Version and archive superseded items (never delete). Deduplicate by hash, report near-duplicates for human judgment. Update the index and manifest. **End with the narrative receipt: every narrative artefact the room holds, the spine version it carries, the spine version now, and a stale flag** (`references/sync-protocol.md` section 8), so the founder can see whether the room holds the current deck without opening it. See `references/sync-protocol.md`.
 - **Audit.** Read-only. Pick the yardstick (stage profile plus the jurisdiction's reference standard plus sector overlay) and name it in the output. Detect gaps, stale items, version conflicts, near-duplicates, sensitivity-tag issues. Deliver a prioritized punch list (blocker / should-fix / nice-to-have) and offer to run the fixes. See `references/audit-protocol.md`.
 
 ---
@@ -151,7 +151,7 @@ Facing whoever examines you. Takes the Family 1 room and curates a gated, logged
 
 ## When NOT to use
 
-- **Do not produce strategy, decks, financials, or metrics from scratch.** Those come from Founder-OS (`narrative-assets-ops`, `business-model`, `gtm`, `metrics-dashboard`). investor-ops collects, raises with, and packages them.
+- **Do not produce strategy, decks, financials, or metrics from scratch.** Those come from Founder-OS (`narrative-assets-ops`, `revenue-business-model`, `financial-planning`, `gtm-bd`, `metrics-dashboard`). investor-ops collects, raises with, and packages them.
 - **Do not reorganize the raw filesystem.** Cleaning up Documents/Drive structure is `workspace-ops`. investor-ops touches only the canonical data room, the pipeline, and the trackers.
 - **Do not design the team or org.** Headcount, hiring, and org structure are `functional-hr-ops`.
 - **Do not give legal advice.** For deep contract review or a formal compliance opinion, assemble the evidence and defer the judgment to the relevant legal skill or counsel.
@@ -161,7 +161,7 @@ Facing whoever examines you. Takes the Family 1 room and curates a gated, logged
 
 ## Skill choreography
 
-- **Upstream: Founder-OS.** Sync reads each company's `outputs/`. Outreach pulls investor-facing materials from `narrative-assets-ops` and numbers from `metrics-dashboard`. Never duplicates or re-derives them.
+- **Upstream: Founder-OS.** Sync reads each company's project root through its `START-HERE` index. Outreach pulls investor-facing materials from `narrative-assets-ops` and numbers from `metrics-dashboard`. Never duplicates or re-derives them.
 - **Beneath: workspace-ops.** Organizes the raw files on disk/Drive before they reach the data room. If Sync finds a chaotic source, it can suggest a workspace-ops pass, but does not run it.
 - **Peer: functional-hr-ops.** Owns team and org design. investor-ops references the org where a package needs it (for example team slides in a board pack), but does not design it.
 - **Scheduling.** Recurring reporting and outreach cadences can register a scheduled task; the generation logic stays here.
