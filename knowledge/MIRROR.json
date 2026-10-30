@@ -1,0 +1,29 @@
+{
+  "source": "RealEstate-OS",
+  "commit": "11d83cd",
+  "synced": "2026-10-31",
+  "note": "Hashes are of the source files. Mirrored .md files carry one HTML comment header; SKILL.md sources lose their frontmatter, because a mirror is a reference file, not a skill.",
+  "files": {
+    "knowledge/house-brain.md": "33ca65ddbe9c9ec0b5a05df58398facbe2860d1dd4af5fa60831fd998ee28892",
+    "knowledge/deal-intake.md": "180c11e99dacf7d931eb872359133d8fd9cd6367c23c55db761b74fce3860497",
+    "knowledge/evidence-standard.md": "6b115c121e74e7035444016183950164f815abd76eb18ccfc5265dd159157163",
+    "knowledge/kpi-definitions.md": "ec1b6622428e440b08569943a743f1ed2400a71008139875ef81427b0a01ce03",
+    "knowledge/fee-waterfall-reference.md": "f53af686bc40f01a4b08fb284580c15d38dfd2a5079124601de67f406e3e0366",
+    "knowledge/glossary.md": "bc1f2d2d0a1c1d257ee2105b7cce101bb854c221b2b7c6de579f6a451b07694b",
+    "knowledge/dd-checklist.md": "2f0779ac0e4dfffb824ee7d94de692273522b99889ed8e01c2ff7178761f712b",
+    "skills/investor-teaser/SKILL.md": "2a6a624def661efc74f5cecfc280635270f387570e428219b385f07191f8f5f6",
+    "skills/investor-teaser/references/build-notes.md": "83536822a0e3e394657cb64fdedc20c2b035d4e51d6a70208ad5a00e69e4e4de",
+    "skills/dd-dataroom/SKILL.md": "26e2cee39fe1b0bb0c2ed0e6bd438972904ed18957525c96adc1588f486a74b0",
+    "templates/dataroom/Commercial/README.md": "372c5300ec0d4e694481ab1441514ce015e79d41be6aa2e4e6de198f1a270c71",
+    "templates/dataroom/Compliance-ESG/README.md": "2022e8837ffc5acff6946d6e219e72219d92e5aa70053111914d19395593dc52",
+    "templates/dataroom/Corporate/README.md": "6cbd99a8238dd6e6bdb744639cdd3ed15483d4c7350f4a1351214537f6bd5db8",
+    "templates/dataroom/Debt/README.md": "a5045510d33c9ad91089c9d3045e1f2166e8b582ed899107dddca2df10263cf0",
+    "templates/dataroom/Financial-Model/README.md": "ccabf3278e48a1a421338aa98d27fa17aa079f126fe0ba92afee79b16ba86743",
+    "templates/dataroom/Insurance/README.md": "e095c460f406527ae8a82723b5b58efd969fcbc15b2860ec4ef13c329a6b0e91",
+    "templates/dataroom/Legal-Title/README.md": "1895e96286dc9dbf826f319c3c18cbc34e1d01d6d97c30359659d4a34f0d9f4a",
+    "templates/dataroom/Permits/README.md": "3b002f2fea696b95ac9d83e6ad0da736d4acd29de242052e15b077702c78d78b",
+    "templates/dataroom/README.md": "ffab222f63cecf95b49094986d0b79f328474a648955a8c2c946bc44c29f79ec",
+    "templates/dataroom/Tax/README.md": "1fcad2b374b1ad2dda5706baa8b3bcfcee77a0e619c42e47bb85501588dc5113",
+    "templates/dataroom/Technical/README.md": "afbda5c480ded131ed4251eab64b58b8716ac7754c7a2dc1576cc9c6b749a6cd"
+  }
+}

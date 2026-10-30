@@ -18,10 +18,12 @@ platforms:
   github: true
   local_fs: true            # local filesystem under scope_paths (workspace-ops)
 
-# ── Cross-repo handoff: exec-os skills pick up founder-os deliverables ──
-# Each founder-os company repo is a separate clone. investor-ops Sync mode reads
-# their /outputs and metadata. Paths can exist on disk even if not mounted in a
-# given Cowork session; skills degrade gracefully when a path is unreachable.
+# ── Cross-repo handoff: exec-os skills read founder-os projects ──
+# Each founder-os company project is one entry. data-room-ops Sync, investor-pitch-ops
+# and collateral-pitch-ops read START-HERE and the numbered folders. Paths can exist on
+# disk even if not mounted in a given Cowork session; skills degrade gracefully.
+# Sync is not limited to these: any folder, drive, Notion space or attachment named
+# in a run is a source (skills/data-room-ops/references/sync-protocol.md).
 linked_founder_os_repos:
   - path: "/Users/aronclementi/Documents/Claude/Skill Factory/Founder-OS-Repo"
     company: "Founder OS demo"
@@ -30,17 +32,23 @@ linked_founder_os_repos:
   #   company: "<Company Name>"
   #   company_type: ["ai", "fintech"]
 
-# ── investor-ops Family 1: data room (build & maintain the canonical data room) ─
+# ── RealEstate-OS: the real estate method mirrored into Exec-OS ──────────────
+# scripts/sync_re_mirror.py copies the investor teaser, the data room method and the
+# knowledge files from this repo, unchanged. Real estate projects of the company that
+# owns RealEstate-OS stay in RealEstate-OS; the mirror is for every other one.
+realestate_os_repo: "/Users/aronclementi/Documents/Claude/Skill Factory/RealEstate-OS-Repo"
+
+# ── data-room-ops: the data room (build, keep, package) ─────────────────────
 dataroom:
   platform: notion          # where the canonical data room lives: notion | google_drive | sharepoint | confluence
   root_name: "Data Room"    # name of the canonical root folder/page
-  default_company_type: []  # fallback sector overlay(s) if a company has none set; see skills/investor-ops/references/sector-overlays.md
+  default_company_type: []  # fallback sector overlay(s) if a company has none set; see skills/data-room-ops/references/sector-overlays.md
   # Metadata stamped on every synced deliverable (Sync mode):
   metadata_schema:
     - audience              # internal | board | investor | auditor | acquirer
     - lens                  # finance | legal | product | commercial | governance | hr | ip
     - version               # semver or date
-    - source_skill          # which founder-os skill produced it
+    - source_skill          # which skill produced it, or `manual` for a person or a mailbox
     - sensitivity           # public | confidential | restricted  (see diligence.sensitivity_tiers)
   canonical_structure:      # the synthesized taxonomy; see references/canonical-structure.md
     - "00_Overview"
@@ -55,7 +63,7 @@ dataroom:
     - "09_Traction_&_Metrics"
     - "99_DD_QA_&_Trackers"
 
-# ── investor-ops Family 3: diligence & delivery (package the room for third parties) ─
+# ── data-room-ops: diligence (package the room for whoever examines it) ──────
 diligence:
   # Stage profiles drive which checklist + folder subset applies. Calibrated on
   # SICTIC (seed), Startup Board Academy (governance), Elysium Lab (M&A/exit).
@@ -73,9 +81,10 @@ diligence:
     restricted: "principals/counsel only (employee PII, litigation, key IP)"
   qa_tracker: true          # maintain a Q&A log + access log during a live process
 
-# ── investor-ops Family 2: investor sourcing & outreach ──────────────────────
-# Build the target list, score fit, run outreach, track the raise as a pipeline.
-# Full spec: skills/investor-ops/references/investor-sourcing-and-outreach.md
+# ── investor-management-ops: investors and lenders ────────────────────────────
+# Build the target list, score fit, run outreach, track the raise as a pipeline,
+# write the board pack and the investor letter.
+# Full spec: skills/investor-management-ops/references/investor-sourcing-and-outreach.md
 outreach:
   crm_location: "10_Fundraise/Investor_Pipeline"  # living tracker location in the data room
   sources:                  # where the investor list is built from (warm network first)

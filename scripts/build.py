@@ -31,7 +31,11 @@ SRC, OUT = ROOT / "skills", ROOT / "dist"
 
 # archive path -> source dir. Bundled into EVERY package so repo-root-relative
 # citations resolve when a skill is installed on its own.
-SHARED = {"guide": ROOT / "guide"}   # the explorer ships with every skill
+SHARED = {
+    "guide": ROOT / "guide",          # the explorer ships with every skill
+    "standards": ROOT / "standards",  # evidence, intake, KPIs, print and build, verification
+    "knowledge": ROOT / "knowledge",  # the RealEstate-OS method, mirrored by scripts/sync_re_mirror.py
+}
 
 SKIP_NAMES = {".DS_Store", "Thumbs.db"}
 SKIP_DIRS = {"__pycache__", ".ipynb_checkpoints"}
@@ -101,7 +105,7 @@ def check(name: str) -> list[str]:
 # config/ is exempt: those resolve to a gitignored personal copy, then to the
 # committed .example.md fallback, which is a documented pattern rather than a gap.
 CITATION = re.compile(
-    r"(?<![\w/.-])((?:references|templates|examples|adapters|knowledge)"
+    r"(?<![\w/.-])((?:references|templates|examples|adapters|knowledge|standards)"
     r"/[A-Za-z0-9_./-]+\.(?:md|yml|yaml|json|csv|html))"
 )
 

@@ -30,9 +30,9 @@ Default location: a document named `File-Organization-Standard.md` written to th
 1. **Confirm an empty/new target.** Onboarding is for a **new** company or project. If the target already has files, do not impose the structure: switch to Scan plus Advise and offer the structure as a recommendation instead.
 2. **Read the standard.** Load `File-Organization-Standard.md`. If it does not exist yet, offer to run Standardize first, or scaffold from the best-practice default and note that it is not yet personalized.
 3. **Create the structure.** Build the standard top-level folders for the new target. Create only new, empty folders. Never move, rename, or touch anything that exists.
-4. **Leave a seam for the data room.** For a company that will have a data room, do not recreate the canonical data room folders here; leave a clear place for `investor-ops` Bootstrap to lay them down, so the two skills do not duplicate or fight over structure.
-5. **Report.** List exactly what was created and what was intentionally left to other skills (the data room to investor-ops).
+4. **Leave a seam for the data room.** For a company that will have a data room, do not recreate the canonical data room folders here; leave a clear place for `data-room-ops` Bootstrap to lay them down, so the two skills do not duplicate or fight over structure.
+5. **Report.** List exactly what was created and what was intentionally left to other skills (the data room to data-room-ops).
 
-## Boundary with investor-ops Bootstrap
+## Boundary with data-room-ops Bootstrap
 
 Onboarding sets up a company's **general working structure** (where day-to-day files live). Bootstrap sets up the **data room** specifically (the examiner-facing canonical corpus). Onboarding references the data room as a known area but defers its internal structure to Bootstrap. This keeps one owner per structure and avoids drift.

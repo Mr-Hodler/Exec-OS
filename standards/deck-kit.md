@@ -1,0 +1,44 @@
+# Deck kit: how every Exec-OS deck is built
+
+Read by `investor-pitch-ops` and `collateral-pitch-ops`. **A deck is a design system in a container, not a format.** Three versions of one deck were rejected on look before the content was read ("the design sucks", then "I like the style but light mode and more readable"); the system has to be in the skill, not in the taste of whoever runs it.
+
+## The kit
+
+- **Tokens first.** The issuer's brand tokens where they exist (Founder-OS `brand-system` design-system spec, or the brand package the user names); otherwise neutral ink and grey, never a colour that reads as a brand choice. Light and dark from one switch.
+- **Masters:** title, section, statement, two-column, full-bleed figure, table, appendix.
+- **Blocks:** stat blocks, nodes and flows, a timeline, a ring, bars, a two-axis map, a comparison table, icons, procedural backgrounds.
+- **One accent**, plus at most one second accent **scoped to one named class of thing** (one product line, one customer class) and nowhere else.
+- Where a packaged kit exists for the issuer (a `deckkit/` folder with theme and blocks), it is the implementation of this spec and is named in the deck's build note.
+
+## Every slide, the same anatomy
+
+The decks that worked share it:
+
+1. **A kicker**: `NN / SECTION`, small caps, top left (`04 / WHY NOW`).
+2. **A headline that is a statement**, not a topic: "The rules turn energy into revenue", not "Market drivers".
+3. **One visual carrying the content**: a diagram, a chart, a stat block or a table. Prose is the caption, never the content.
+4. **A status chip on every claim that is not yet fact**: `IN ALPHA`, `PROTOTYPE`, `PLANNED`, `HYPOTHESIS`, `A RULE`, `PUBLIC PRICE, VERIFIED <date>`, `ANALYST ESTIMATE`. The chip comes from the claims ledger status; a reader always knows what is built, what is planned and what is a guess.
+5. **Visible words under budget**: about **110 per slide in an investor or lender deck, 140 in a customer deck**. The rest goes to speaker notes, the appendix, or a `data-tip` in an HTML companion. Print the per-slide count; over budget is a FIX.
+
+## Slides that are mandatory where the data exists
+
+| Slide | Reads from | Rule |
+|---|---|---|
+| **Positioning map** | Founder-OS `product-position`, Positioning and gaps | two axes, every named player a dot, **our path a line**, the date the players were verified |
+| **Feature comparison** | `product-position`, Feature matrix | symbols `✓` shipped, `◐` partial, `no` only with proof, a `planned` chip for us; **the columns where we lose stay in** |
+| **Vision and mission as a system** | `idea-scorecard`, Vision and Moonshot | drawn: the thing being changed at the centre, the classes of things it touches around it |
+| **Business model as a ladder** | `business-model.xlsx`, Packaging, Pricing architecture | layer × size band, prices per cell, not tier cards |
+| **Honest status** | the product state and the claims ledger | what is available now and what is coming, side by side, each with its chip |
+| **Open questions** | the claims ledger, `to document` and `assumed` rows | what we know and what we do not know yet, in two columns |
+| **Glossary** | the market primer glossary | appendix only, for readers outside the sector |
+| **Sources and status legend** | the claims ledger and the sources register | appendix: each source with its date, and what every chip means |
+
+## What never goes in a deck
+
+- **Internal codes** (`UC-003`, `ICP-002`, `D07`). Traceability lives in the spine and the ledger; the deck carries the claim and, where needed, the public source.
+- **A date invented for a plan.** Where dates are not decided, the roadmap says so ("conditions, not dates") and shows the exit condition of each phase.
+- **A team page that hides the facts**: part-time, no entity yet, nobody full time are stated, because the reader will find out.
+
+## Rendering is part of the run
+
+**Every slide is rendered to an image and viewed before the file is saved**; the check prints `slides rendered and viewed: N of N, overlaps found and fixed: K`. On one project eleven overlaps were found that way before the founder saw a file. Where rendering is not possible in the environment, say so and run the per-slide density check in its place. A **PDF goes beside every pptx**, same stem. Mechanics: `standards/print-and-build.md`.

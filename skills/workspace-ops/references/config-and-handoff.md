@@ -20,9 +20,9 @@ Safety-relevant fields have no safe default: if `scope_paths` or `never_touch` i
 
 ## Handoff contracts
 
-- **To investor-ops.** A clean substrate makes Sync's classification reliable. When investor-ops reports a chaotic or ambiguous source, that is the cue to run a Scan plus Advise here on that source. workspace-ops organizes the raw files; investor-ops then syncs the finals into the data room. The two never reorganize the same thing.
-- **Onboarding vs Bootstrap.** Onboarding scaffolds the company's general working structure and leaves the data room area for investor-ops Bootstrap. One owner per structure.
-- **To investor-ops.** Indirect: by keeping the substrate clean and consistent, workspace-ops ensures the data room investor-ops packages was built on solid ground. No direct call.
+- **To data-room-ops.** A clean substrate makes Sync's classification reliable. When data-room-ops reports a chaotic or ambiguous source, that is the cue to run a Scan plus Advise here on that source. workspace-ops organizes the raw files; data-room-ops then syncs the finals into the data room. The two never reorganize the same thing.
+- **Onboarding vs Bootstrap.** Onboarding scaffolds the company's general working structure and leaves the data room area for data-room-ops Bootstrap. One owner per structure.
+- **To data-room-ops.** Indirect: by keeping the substrate clean and consistent, workspace-ops ensures the data room data-room-ops packages was built on solid ground. No direct call.
 - **The standard is shared.** `File-Organization-Standard.md` is the cross-company convention; both Onboarding (apply) and Advise (align to) read it, and Standardize maintains it.
 
 ## The one rule that travels everywhere

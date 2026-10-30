@@ -16,7 +16,7 @@ description: >-
 
 # workspace-ops
 
-The **substrate** of Exec-OS, and the guardian of your digital knowledge. It keeps the raw files and workspaces organized across every company and project you run, so that investor-ops always have a clean foundation to build on.
+The **substrate** of Exec-OS, and the guardian of your digital knowledge. It keeps the raw files and workspaces organized across every company and project you run, so that `data-room-ops` always has a clean foundation to build on.
 
 It is deliberately cautious. In v1.0 it only ever **reads and advises**; it changes nothing on your filesystem except scaffolding a brand-new, empty company structure (Onboarding). The one rule that can never be broken, in any version: **it never deletes a file.**
 
@@ -139,7 +139,7 @@ Verify conversions and merges **by content**, never by exit code. When comparing
 ## Onboarding mode - the workflow
 
 1. **Confirm an empty/new target.** Onboarding scaffolds structure for a **new** company or project. If the target already contains files, do not impose: switch to Scan plus Advise instead, and offer the structure as a recommendation.
-2. **Apply the standard.** Create the folder taxonomy from `File-Organization-Standard.md` (and, for a company that will have a data room, leave a clear seam for investor-ops Bootstrap rather than duplicating it).
+2. **Apply the standard.** Create the folder taxonomy from `File-Organization-Standard.md` (and, for a company that will have a data room, leave a clear seam for data-room-ops Bootstrap rather than duplicating it).
 3. **Create only new folders.** Never move or rename anything that exists. Report exactly what was created.
 
 ---
@@ -159,7 +159,7 @@ Read-only. Treats the information architecture as a mirror of the company's real
 
 ## When NOT to use
 
-- **Do not build or curate the data room.** The canonical data room structure is `investor-ops` Bootstrap; examiner packages are `investor-ops`. workspace-ops organizes the raw substrate, not the data room.
+- **Do not build or curate the data room.** The canonical data room structure is `data-room-ops` Bootstrap; examiner packages are `data-room-ops`. workspace-ops organizes the raw substrate, not the data room.
 - **Do not move or delete existing files in v1.0.** That is Execute mode (v1.1), and deletion is never on the table.
 - **Do not touch the blacklist, ever.**
 - **Do not produce content** (decks, financials, strategy). That is Founder-OS. Deliverable Audit reads generated content and reports on its consistency, but never rewrites or regenerates it: correcting a stale claim or merging two overlapping documents is the owning Founder-OS skill's job (see its re-anchor protocol).
@@ -169,11 +169,11 @@ Read-only. Treats the information architecture as a mirror of the company's real
 
 ## Skill choreography
 
-- **Beneath investor-ops.** A clean substrate makes Sync classification reliable. If investor-ops reports a chaotic source, that is a cue to run a workspace-ops Scan plus Advise on it.
-- **Onboarding vs investor-ops Bootstrap.** Onboarding sets up a company's general working structure; Bootstrap sets up its data room specifically. Onboarding leaves room for Bootstrap rather than recreating the data room folders.
+- **Beneath data-room-ops.** A clean substrate makes Sync classification reliable. If data-room-ops reports a chaotic source, that is a cue to run a workspace-ops Scan plus Advise on it.
+- **Onboarding vs data-room-ops Bootstrap.** Onboarding sets up a company's general working structure; Bootstrap sets up its data room specifically. Onboarding leaves room for Bootstrap rather than recreating the data room folders.
 - **The standard is shared.** `File-Organization-Standard.md` is the cross-company convention that keeps every new company consistent from day one.
 - **Bidirectional with functional-hr-ops.** Architect produces the inferred de-facto functional map and friction list (evidence out to functional-hr-ops). In return, functional-hr-ops produces `Organization-Model.md` (the target team/org structure), which workspace-ops reads (`functional_hr_ops.organization_model_path`) to place files and shape information architecture: Architect mirrors it, Standardize makes the company variant org-aware from it, Onboarding scaffolds from it. The Organization Model takes precedence over the purely inferred map; when they diverge, flag the drift back to functional-hr-ops. No overlap: functional-hr-ops owns team architecture, workspace-ops owns information architecture.
-- **Governance and IAM seam.** When a Google Workspace Admin (or Cloud Identity / directory) connector exists, Architect may read groups, org units, and access policies as read-only signals, but routes the decisions: groups and org units to `functional-hr-ops`, security and access policies to `compliance-ops` / `investor-ops`, and identity/access management proper to a future `security-ops`. workspace-ops never manages identities, groups, or policies. See `references/information-architecture.md`.
+- **Governance and IAM seam.** When a Google Workspace Admin (or Cloud Identity / directory) connector exists, Architect may read groups, org units, and access policies as read-only signals, but routes the decisions: groups and org units to `functional-hr-ops`, security and access policies to `compliance-ops` / `data-room-ops`, and identity/access management proper to a future `security-ops`. workspace-ops never manages identities, groups, or policies. See `references/information-architecture.md`.
 
 ---
 
@@ -196,4 +196,4 @@ Read-only. Treats the information architecture as a mirror of the company's real
 - `references/advise-protocol.md` - advice categories, prioritization, the human report and the replayable action-plan schema.
 - `references/information-architecture.md` - the Architect method: organizational signals, inferring the functional map, recommending the target IA, the friction taxonomy, and the handoff to the functional-hr-ops skill.
 - `references/standard-and-onboarding.md` - deriving the file-organization standard, the standard document format, applying it in Onboarding.
-- `references/config-and-handoff.md` - reading config and safety boundaries, graceful degradation, handoff to investor-ops.
+- `references/config-and-handoff.md` - reading config and safety boundaries, graceful degradation, handoff to data-room-ops.

@@ -8,6 +8,8 @@ Thanks for improving Exec-OS. This is a skill/plugin suite, so most contribution
 - `skills/<skill>/references/*.md` - the rule library for each skill (checklists, taxonomies, operations, safeguards).
 - `.exec-os-config.yml` - the shared config every skill reads first. Extend the schema here when a skill needs new settings, and document the addition in SETUP.md.
 - `.claude-plugin/` - plugin and marketplace manifests. Bump versions here on release.
+- `standards/` - rules shared by every skill (evidence, intake, pitch spine, KPIs, deck kit, print and build, verification). Bundled into every package by `scripts/build.py`.
+- `knowledge/`, `skills/investor-pitch-ops/references/real-estate/`, `skills/investor-pitch-ops/references/build-notes.md`, `skills/data-room-ops/references/real-estate/`, `skills/data-room-ops/templates/dataroom/` - **a mirror of RealEstate-OS. Never edit here**: edit in RealEstate-OS and run `python3 scripts/sync_re_mirror.py`.
 
 ## Ground rules for edits
 
@@ -28,7 +30,7 @@ These mirror what the skills enforce on their own output, so the repo stays cons
 
 ## Versioning
 
-Semantic Versioning. Bump the version in `CHANGELOG.md`, `.claude-plugin/plugin.json`, and `.claude-plugin/marketplace.json` together on release.
+Semantic Versioning. Bump the version in `CHANGELOG.md`, `.claude-plugin/plugin.json`, and `.claude-plugin/marketplace.json` (both `metadata.version` and the plugin entry) together on release. Run `python3 scripts/sync_re_mirror.py --check` and `python3 scripts/build.py` before committing.
 
 ## Testing a change
 

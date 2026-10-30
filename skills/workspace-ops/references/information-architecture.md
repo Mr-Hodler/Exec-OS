@@ -15,7 +15,7 @@ Today Architect reads file-level access (sharing and permissions) from the Drive
 When such a connector exists, Architect may consume these as **read-only signals** to sharpen the functional map (groups and org units often reveal de facto teams) and the friction list (access policy gaps). It still does not own them: governance and IAM are a separate domain. The seam:
 
 - **Groups and org units** are evidence routed to the future `functional-hr-ops` skill (they map to team structure).
-- **Security and access policies** are evidence routed to `compliance-ops` / `investor-ops` (SOC 2, ISO 27001, GDPR).
+- **Security and access policies** are evidence routed to `compliance-ops` / `data-room-ops` (SOC 2, ISO 27001, GDPR).
 - **Identity and access management** proper (provisioning, roles, SSO) belongs to a future `security-ops` / `iam-ops` skill.
 
 Architect reads these signals if available, attributes them, and hands the decisions to the owning skill. It never manages identities, groups, or policies.
@@ -44,7 +44,7 @@ Propose how information should be structured to mirror the inferred reality (and
 - **Top level by company** (isolation holds, as everywhere in Exec-OS), then by functional area / product / team as the evidence warrants.
 - **Shared spaces where collaboration is dense**, so the structure supports how the team actually works rather than fighting it.
 - **Clear ownership** for every area; no ownerless zones.
-- **A seam for the data room** per company (owned by investor-ops Bootstrap), referenced not recreated.
+- **A seam for the data room** per company (owned by data-room-ops Bootstrap), referenced not recreated.
 - **Alignment to the standard** (`File-Organization-Standard.md`); note where the standard itself should evolve to fit what the company has become.
 
 Present the target IA as a proposal to validate, with the reasoning from the map. Never impose.
@@ -70,7 +70,7 @@ Where the evidence points beyond information into team design, surface it as evi
 - A bottleneck person (signal of a hiring or knowledge-distribution need).
 - A collaboration pattern that suggests two teams should merge or split.
 
-Write these as explicit handoff notes: the observed signal, the information-architecture implication (which Architect owns), and the team/people question for functional-hr-ops (which it does not). The functional-hr-ops skill consumes the inferred functional map and these notes to design team structure and help scale the team (roles, boundaries, vision), exactly as investor-ops consumes the data room.
+Write these as explicit handoff notes: the observed signal, the information-architecture implication (which Architect owns), and the team/people question for functional-hr-ops (which it does not). The functional-hr-ops skill consumes the inferred functional map and these notes to design team structure and help scale the team (roles, boundaries, vision), exactly as the diligence modes of data-room-ops consume the data room.
 
 ## 6. Deliverable
 

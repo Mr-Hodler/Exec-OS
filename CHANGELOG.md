@@ -2,6 +2,44 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.8.0] - 2026-10 - Exec-OS presents: two pitch skills, the data room for any subject, investor-ops split
+
+**Founder-OS decides, Exec-OS presents and delivers.** The documents that outsiders read (teaser, deck, memo, business plan, sales deck) were authored in Founder-OS `narrative-assets-ops`, which is a presentation job, not a strategy job; a one-off bank teaser for a small vehicle had to go through a story backbone fed by ten upstream skills; the real estate teaser, the best-calibrated document in the suite, lived only in RealEstate-OS and could not serve anything else. Four skills now replace `investor-ops` and take over `narrative-assets-ops`, which leaves Founder-OS in the same release.
+
+### investor-pitch-ops (new): the documents that ask for capital
+
+Teaser, investor deck, investment memo, credit memo for a bank, business plan (full, lean, operational), grant application, instrument note, waterfall memo. **Three subject modes:** a company (full path from its Founder-OS project, light path from a one-page intake), an **asset or vehicle in front of a bank** (capex by line marked offer or benchmark, revenue as capacity times price times fill, EBITDA, **DSCR every year and its minimum**, stress case and the fill rate that brings DSCR to 1.0x, a permits and rules table, sensitivity, numbered sources), and **real estate, mirrored word for word from RealEstate-OS**.
+
+From a two-page bank teaser for a single LED screen: the intake now asks the questions that teaser got wrong first (partner fee and reserved inventory: 30% and none in version one, 20% and five slots in fact), a **local regulatory check** is a fixed step (the municipal ordinance, the licence conditions, the cantonal notices, read against the intended use: the ordinance article that bans variable-message displays came from a free search, not a checklist), market facts are allowed inline under three pages, a print floor exists (body 8.5 pt, grey no lighter than #374151, greyscale check), Chromium is the documented fallback when WeasyPrint is missing, and a short-document checklist replaces the full adversarial pass under three pages.
+
+From the investor decks reviewed this autumn: the deck order that worked, a kicker and a statement headline on every slide, **a status chip on every claim that is not yet fact**, the honest-status and open-questions slides, the comparison that keeps the columns where we lose, conditions instead of invented dates.
+
+### collateral-pitch-ops (new): what customers, partners and press see
+
+Master sales deck, one-pager, product deck, ROI calculator, partner deck, integration brief, press kit, launch page. Outcomes in the customer's words, the objections with honest answers, one next step. **Two audiences, never one text**: no return, multiple or funding story in anything for a customer.
+
+### data-room-ops (from investor-ops): the room for any subject, from any source
+
+- **Any source.** Sync was limited to Founder-OS projects. It now takes material from wherever it is: Founder-OS, the pitch skills, RealEstate-OS, drives, Notion, email attachments; classified by content, `source_skill: manual` when a person or a mailbox produced it.
+- **Three profiles**: `company` (the existing taxonomy and overlays), `real_estate` (the RealEstate-OS data room method, mirrored), `asset` (vehicle, financials of the asset, permits and regulatory, contracts, technical, debt and collateral).
+- **From the RealEstate-OS data room, now for every subject:** the deal intake read before any answer, the claims ledger behind every DD answer, gap rows with owner, date and priority, "ready for a first package, yes or no, plus the top five blockers", one Q&A coordinator, and the **FAQ mode** (only questions actually asked or known gaps, eight fixed sections, at most 20, every answer sourced, blocked if it contradicts the teaser).
+- The leftover producer and consumer text from the earlier merge, where the skill handed work to itself under its own name, is gone.
+
+### investor-management-ops (from investor-ops): the people
+
+Investor and lender list, fit scoring, outreach, the raise as a CRM pipeline, prospect updates, and now **the board pack and the investor letter, written here** in the existing-investor lens rather than authored in Founder-OS and delivered here.
+
+### Shared standards and the mirror
+
+- `standards/`: evidence standard (claims ledger, one source, denominators, external data with two sources and two dates, one subject per document), deal intake (sets for every subject, companies, assets), pitch spine, KPI definitions with the lender set, deck kit, print and build, verification. Bundled into every package by `scripts/build.py`, which now also checks citations into `standards/`.
+- `knowledge/` and the mirrored files: the RealEstate-OS investor teaser, build notes, data room method, templates and knowledge, copied unchanged by **`scripts/sync_re_mirror.py`**, which records the commit and the hashes in `knowledge/MIRROR.json`; `--check` reports drift. RealEstate-OS stays the only place that method is edited, and projects of the company that owns it stay in RealEstate-OS.
+
+### Housekeeping
+
+- `investor-ops` moved to `_OLD/2026-10/` with its package; nothing deleted.
+- `marketplace.json` carried `0.6.2` in its metadata while the plugin said `0.7.1`; both versions now move together.
+- README, SETUP, CONTRIBUTING, the config template and the manual describe six skills and the routing table for teaser, deck, memo, term sheet and DD across Founder-OS, Exec-OS, Investor-OS and RealEstate-OS.
+
 ## [v0.7.1] — 2026-10 — the data room says which story it holds
 
 **The Sync manifest said what moved and not whether the room was current.** On one project the founder could not tell whether the data room held the current investor deck or the one from the week before, because nothing in Sync printed a version.

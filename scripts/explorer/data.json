@@ -14,7 +14,7 @@
    "nf": [
     {
      "w": "building or curating the data room",
-     "o": "investor-ops"
+     "o": "data-room-ops"
     },
     {
      "w": "team, people or org-design decisions",
@@ -39,7 +39,7 @@
    "rule": "<b>Anything measurable is measured, never asserted.</b> Duplicates are proven by SHA-256 after a name, size and mtime prefilter; document overlap is reported as a figure over shared headings and key terms, with two or more major sections in common as the merge threshold; manifest completeness is reported per item rather than as one aggregate claim.",
    "feeds": [
     "functional-hr-ops",
-    "investor-ops"
+    "data-room-ops"
    ]
   },
   {
@@ -82,38 +82,110 @@
    "rule": "<b>Every role is defined by its negative space.</b> Accountability, responsibilities, decision rights, and an explicit <i>not responsible for</i>, with exactly one Accountable per decision in the RACI. Negative space prevents overlap better than long responsibility lists.",
    "feeds": [
     "workspace-ops",
-    "investor-ops"
+    "data-room-ops"
    ]
   },
   {
-   "n": "investor-ops",
+   "n": "investor-pitch-ops",
    "g": "Capital",
-   "q": "How do I keep one honest, examiner-ready room for this company, find and reach the investors who actually fit, and hand each outside party exactly what they should see?",
+   "q": "How do I ask investors or a bank for money with a document they can check and act on?",
    "reach": [
-    "A company needs its canonical data room laid down for the first time (Bootstrap), or the latest deliverables picked up into it (Sync)",
-    "You want to know what is missing before anyone else asks (Audit, the safe default when a request is ambiguous)",
-    "A raise is starting: build the list, score fit, run cold and warm outreach, track the pipeline (Family 2)",
-    "A named examiner has arrived: an investor, a competition or grant call, a DD questionnaire, the board, an auditor, an acquirer (Family 3)"
+    "A round, a loan or a grant needs its teaser, deck, memo or business plan",
+    "An asset or a vehicle goes to a bank: capex, EBITDA, DSCR by year, permits",
+    "A real estate project outside the RealEstate-OS company needs the same teaser method",
+    "A co-founder or the core team needs a two-page insider summary"
    ],
    "nf": [
     {
-     "w": "producing strategy, decks, financials or metrics from scratch",
+     "w": "deciding strategy, prices, the plan or the terms",
      "o": "Founder-OS"
     },
     {
-     "w": "authoring the board pack or the investor letter",
-     "o": "Founder-OS narrative-assets-ops"
+     "w": "material for customers, partners or press",
+     "o": "collateral-pitch-ops"
     },
     {
-     "w": "reorganizing the raw filesystem",
+     "w": "filing it in the room, answering the DD",
+     "o": "data-room-ops"
+    },
+    {
+     "w": "sending it and keeping the relationship",
+     "o": "investor-management-ops"
+    },
+    {
+     "w": "term sheet, SAFE, SHA, cap table",
+     "o": "Founder-OS corporate-legal"
+    }
+   ],
+   "gives": [
+    "Teaser, investor deck, investment memo, credit memo, business plan (full, lean, operational), grant application, instrument note, waterfall memo",
+    "Three subject modes: company, asset or vehicle with the lender lens, real estate mirrored from RealEstate-OS",
+    "Every claim with its ledger row and status chip, every number from the model, the page count asserted, the verification line"
+   ],
+   "rule": "<b>No row, no assertion; one story per subject; one reader per document.</b> The intake runs before anything is generated, the claims ledger is shown before writing, and nothing leaves until someone who did not write it has checked it.",
+   "feeds": [
+    "data-room-ops",
+    "investor-management-ops"
+   ]
+  },
+  {
+   "n": "collateral-pitch-ops",
+   "g": "Market",
+   "q": "What do customers, partners and journalists see, and does it make them act?",
+   "reach": [
+    "A master sales deck or a one-pager is needed",
+    "A buyer's technical team needs the product deck, or the buyer needs an ROI case",
+    "A partner needs a deck or an integration brief",
+    "A launch needs a press kit or a page"
+   ],
+   "nf": [
+    {
+     "w": "anything that asks for capital",
+     "o": "investor-pitch-ops"
+    },
+    {
+     "w": "campaigns, posts and vertical variants",
+     "o": "Founder-OS marketing-ops"
+    },
+    {
+     "w": "who the customer is and the price",
+     "o": "Founder-OS icp-ops, revenue-business-model"
+    }
+   ],
+   "gives": [
+    "Sales deck, one-pager, product deck, ROI calculator, partner deck, integration brief, press kit, launch page",
+    "Outcomes in the customer's words, honest status, the columns where competitors win kept in, objections answered"
+   ],
+   "rule": "<b>Two audiences, never one text.</b> The facts are shared with the investor documents; the language is not, and no return, multiple or funding story ever reaches a customer.",
+   "feeds": [
+    "data-room-ops"
+   ]
+  },
+  {
+   "n": "data-room-ops",
+   "g": "Capital",
+   "q": "How do I keep one honest, examiner-ready room for this subject and show each outside party exactly what it should see?",
+   "reach": [
+    "A company, a project or an asset needs its data room for the first time, or the latest documents added from wherever they are",
+    "You want to know what is missing before anyone asks",
+    "A named examiner has arrived: an investor, a bank, a jury, a DD questionnaire, an auditor, an acquirer",
+    "The investor FAQ is needed"
+   ],
+   "nf": [
+    {
+     "w": "writing pitch documents",
+     "o": "investor-pitch-ops, collateral-pitch-ops"
+    },
+    {
+     "w": "finding investors, the CRM, board packs",
+     "o": "investor-management-ops"
+    },
+    {
+     "w": "reorganizing working folders",
      "o": "workspace-ops"
     },
     {
-     "w": "designing the team or org",
-     "o": "functional-hr-ops"
-    },
-    {
-     "w": "a formal compliance opinion or contract review",
+     "w": "a formal legal opinion",
      "o": "a legal skill or counsel"
     }
    ],
@@ -121,19 +193,47 @@
     "Bootstrap: the room on your platform, from <code>dataroom.canonical_structure</code>, sector overlays applied, idempotent on re-run",
     "Sync: the room updated in place, everything indexed by reference, only approved finals copied, each stamped audience, lens, version, source_skill, sensitivity",
     "Audit: a punch list of blocker, should-fix and nice-to-have, naming the yardstick it graded against",
-    "One living investor tracker, a ranked shortlist with a one-line reason each, and the pipeline in <code>outreach.crm_location</code>",
     "Fundraise Prep: the access-filtered investor view, an opened access-log entry, and a readiness summary phrased as <i>seed-ready except N items</i>",
     "DD Support: the Q&amp;A tracker statused answered, partial, missing or N/A, plus the evidence tracker behind it",
+    "FAQ: only questions actually asked or known gaps, eight sections, at most 20, sourced, blocked if it contradicts the teaser",
     "Audit Prep: the evidence index, the gap flags, and a readiness percentage per control area"
    ],
    "rule": "<b>Completeness is only ever relative to a named checklist, and the checklist is selected at runtime from the company's jurisdiction.</b> There is no hardcoded default, and every readiness claim and package footer states <code>standard applied: &lt;name&gt;</code>. Grading a founder against another market's list makes them look unprepared to the investors they actually have.",
    "feeds": [
-    "investors",
-    "DD teams",
-    "juries and grant evaluators",
-    "the board",
-    "auditors",
-    "acquirers"
+    "investor-management-ops"
+   ]
+  },
+  {
+   "n": "investor-management-ops",
+   "g": "Capital",
+   "q": "Who could fund this and why, in what order do I reach them, and how do I report to those who did?",
+   "reach": [
+    "A raise or a loan is starting: build the list, score fit, run outreach, track the pipeline",
+    "Warm investors need a nurture update",
+    "The board meets, or the monthly investor letter is due"
+   ],
+   "nf": [
+    {
+     "w": "writing the teaser or the deck",
+     "o": "investor-pitch-ops"
+    },
+    {
+     "w": "the data room and DD answers",
+     "o": "data-room-ops"
+    },
+    {
+     "w": "term sheet and SHA",
+     "o": "Founder-OS corporate-legal"
+    }
+   ],
+   "gives": [
+    "One living tracker of investors and lenders, ranked with a one-line reason each, the pipeline in <code>outreach.crm_location</code>",
+    "Outreach drafts that attach the current pitch document by reference",
+    "The board pack and the investor letter, plan against actual"
+   ],
+   "rule": "<b>Never fabricate an investor fact, never send without the user's go.</b> Warm before cold; every touch logged; reports lead with what was committed and what happened.",
+   "feeds": [
+    "data-room-ops"
    ]
   }
  ],
@@ -157,7 +257,7 @@
    "t": "Timestamped archive",
    "e": "_archive/",
    "d": "Where a superseded file goes instead of being deleted, at <code>_archive/&lt;timestamp&gt;/&lt;original relative path&gt;</code>. Append-only from the skill's side.",
-   "o": "workspace-ops · investor-ops"
+   "o": "workspace-ops · data-room-ops"
   },
   {
    "g": "Files and information",
@@ -192,7 +292,7 @@
    "t": "Near-duplicate",
    "e": "",
    "d": "Same name and different content, or high similarity. Flagged for human judgment, <b>never auto-merged</b>.",
-   "o": "workspace-ops · investor-ops"
+   "o": "workspace-ops · data-room-ops"
   },
   {
    "g": "Files and information",
@@ -339,112 +439,112 @@
    "t": "Data room folder taxonomy",
    "e": "00 to 09, plus 99",
    "d": "The jurisdiction-neutral folder set, from <code>00_Overview</code> to <code>09_Traction_&amp;_Metrics</code> plus <code>99_DD_QA_&amp;_Trackers</code>. Deliberately a superset, and <b>stable, never re-derived</b>.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "The data room",
    "t": "Sector overlay",
    "e": "saas · hardware · crypto · fintech · ai",
    "d": "Additive folders and checklist items applied by <code>company_type</code>. Extends the base, never replaces it.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "The data room",
    "t": "Metadata stamp",
    "e": "the metadata schema",
    "d": "Five fields on every synced item: <code>audience</code>, <code>lens</code>, <code>version</code>, <code>source_skill</code>, <code>sensitivity</code>.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "The data room",
    "t": "Sensitivity tier",
    "e": "public · confidential · restricted",
    "d": "What may be shown to whom. <code>restricted</code> means principals and counsel only, and is hard-blocked from every package by default.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "The data room",
    "t": "Hybrid pickup",
    "e": "",
    "d": "Sync indexes everything by reference and copies only approved finals. It is what keeps the room from becoming a second, drifting copy of your workspace.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "The data room",
    "t": "n/a (jurisdiction)",
    "e": "",
    "d": "How an item with no local equivalent is marked, with a one-line reason. Nobody chases a document their investors will never ask for, and it is not carried as a gap.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Reference standard selection",
    "e": "",
    "d": "Read the jurisdiction, apply the mapped reference body if one is known, otherwise research the national association at runtime and cite it. Unset or cross-border: <b>say so and ask once</b>.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Stage profile",
    "e": "pre_seed to m_and_a",
    "d": "Which folder subset and depth a given raise needs. Stage drives depth; jurisdiction drives which named standard applies.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Fit score",
    "e": "sums to 100",
    "d": "Stage 25, sector 20, check size 15, geography 10, portfolio fit 10, value-add 10, warm path 10, tuned per raise. Output is a ranked shortlist with a one-line reason each.",
-   "o": "investor-ops"
+   "o": "investor-management-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Warm vs cold outreach",
    "e": "",
    "d": "Warm before cold, always: the recommended intro path is the named route where one exists. Cold sends are capped by <code>outreach.daily_send_cap</code>, and every touch is logged.",
-   "o": "investor-ops"
+   "o": "investor-management-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Pipeline stage",
    "e": "",
    "d": "Researched, Contacted, Replied, Meeting, Diligence, Term Sheet, Closed or Passed. The snapshot is count by stage, this week's actions, stale contacts to nudge.",
-   "o": "investor-ops"
+   "o": "investor-management-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Prospect update",
    "e": "",
    "d": "Nurture for investors who have <b>not</b> invested. Updates to those who have are Board and Investor Delivery, which is examination-grade reporting. Easy to get backwards.",
-   "o": "investor-ops"
+   "o": "investor-management-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "DD questionnaire",
    "e": "",
    "d": "A received legal, financial, tech or commercial question set. Each question maps to evidence in the room and is statused answered, partial, missing or N/A.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Board pack",
    "e": "",
-   "d": "Authored by Founder-OS <code>narrative-assets-ops</code>. investor-ops <b>delivers</b> it: files it, audience-gates it, logs the distribution, manages the cadence, and routes back upstream when it is missing or stale.",
-   "o": "investor-ops"
+   "d": "Written by investor-management-ops in the existing-investor lens: plan against actual, risks with owners, decisions sought. Filed in the room by data-room-ops, audience-gated, distribution logged.",
+   "o": "investor-management-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Access log",
    "e": "99_DD_QA_&_Trackers/Access_Log",
    "d": "Who was granted access, to what, at what sensitivity, and when. Non-negotiable in a live process.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Readiness percentage",
    "e": "",
    "d": "Evidence assembled per control area for an audit framework. Like every readiness claim, it names the framework it was measured against.",
-   "o": "investor-ops"
+   "o": "data-room-ops"
   },
   {
    "g": "Rules every skill follows",
@@ -473,6 +573,41 @@
    "e": "",
    "d": "In every mode of every skill, in every output. Verbatim quoted source text is the only exception, and every link is embedded in descriptive text.",
    "o": "every SKILL.md"
+  },
+  {
+   "g": "Files and information",
+   "t": "Claims ledger",
+   "e": "",
+   "d": "One row per non-numeric assertion: source, channel, who confirmed, date, status, re-verify. <b>No row, no assertion.</b>",
+   "o": "investor-pitch-ops · data-room-ops"
+  },
+  {
+   "g": "Files and information",
+   "t": "Pitch spine",
+   "e": "",
+   "d": "One story per subject in <code>pitch-spine.yml</code>; every outward document is a view of it, the model and the ledger.",
+   "o": "investor-pitch-ops · collateral-pitch-ops"
+  },
+  {
+   "g": "Files and information",
+   "t": "Status chip",
+   "e": "",
+   "d": "The label on a claim that is not yet fact: IN ALPHA, PLANNED, HYPOTHESIS, A RULE, VERIFIED with a date.",
+   "o": "investor-pitch-ops · collateral-pitch-ops"
+  },
+  {
+   "g": "Files and information",
+   "t": "DSCR",
+   "e": "",
+   "d": "Cash available for debt service divided by debt service, <b>every year and its minimum</b>, base and stress. A lender's first number.",
+   "o": "investor-pitch-ops"
+  },
+  {
+   "g": "Files and information",
+   "t": "Real estate mirror",
+   "e": "",
+   "d": "The RealEstate-OS teaser, data room method and knowledge, copied unchanged by <code>scripts/sync_re_mirror.py</code>. Never edited in Exec-OS.",
+   "o": "investor-pitch-ops · data-room-ops"
   }
  ],
  "own": [
@@ -486,7 +621,7 @@
    "id": "File-Organization-Standard.md",
    "o": "workspace-ops",
    "has": "naming, taxonomy, depth limits, dating, archive conventions, per-context variants",
-   "not": "the data room taxonomy, which is investor-ops"
+   "not": "the data room taxonomy, which is data-room-ops"
   },
   {
    "id": "the de-facto map",
@@ -514,36 +649,89 @@
   },
   {
    "id": "the canonical room",
-   "o": "investor-ops",
+   "o": "data-room-ops",
    "has": "one isolated room per company, stamped and versioned",
    "not": "a second company's data, ever"
   },
   {
    "id": "the investor tracker",
-   "o": "investor-ops",
+   "o": "investor-management-ops",
    "has": "per investor: thesis, check size, portfolio and conflicts, warm path, source, fit score, stage, next action",
    "not": "an unsourced fact. Unknowns are marked <code>unknown</code>"
   },
   {
    "id": "99_DD_QA_&_Trackers",
-   "o": "investor-ops",
+   "o": "data-room-ops",
    "has": "everything Family 3 writes: the Q&amp;A tracker, the evidence tracker, the access log",
    "not": "an edit to any source file"
   },
   {
    "id": "the board pack",
-   "o": "Founder-OS narrative-assets-ops",
-   "has": "the authored content",
-   "not": "the filing, gating, logging and cadence, which are investor-ops"
+   "o": "investor-management-ops",
+   "has": "the authored content and the cadence",
+   "not": "the filing, gating and access log, which are data-room-ops"
   },
   {
    "id": "strategy artifacts",
    "o": "Founder-OS",
    "has": "decks, business model, GTM, metrics, risk register",
    "not": "anything Exec-OS re-derives. It collects, raises with, and packages them"
+  },
+  {
+   "id": "pitch-spine.yml",
+   "o": "investor-pitch-ops · collateral-pitch-ops"
+  },
+  {
+   "id": "claims-ledger.md",
+   "o": "investor-pitch-ops"
   }
  ],
  "miss": [
+  {
+   "id": "pitch",
+   "t": "Write the pitch",
+   "j": "The documents that ask for money, and the ones the market sees, from decisions already taken.",
+   "chain": [
+    {
+     "s": "investor-pitch-ops <span style='color:var(--faint)'>Intake and ledger</span>",
+     "h": "the closed questions for the subject, then the claims ledger shown to the principal before a word is written"
+    },
+    {
+     "s": "investor-pitch-ops <span style='color:var(--faint)'>Write</span>",
+     "h": "teaser, deck, memo, credit memo or business plan for one reader; numbers from the model; chips on every claim"
+    },
+    {
+     "s": "collateral-pitch-ops",
+     "h": "the sales deck, one-pager or press kit from the same spine, in the customer's words"
+    },
+    {
+     "s": "data-room-ops <span style='color:var(--faint)'>Sync</span>",
+     "h": "files the verified documents and records which version each carries"
+    }
+   ],
+   "rules": [
+    {
+     "h": "No row, no assertion",
+     "b": "Every non-numeric claim has a ledger row; <code>assumed</code> never reads as fact."
+    },
+    {
+     "h": "One reader per document",
+     "b": "The reader removes sections, not only tone; a lender never gets the equity pitch."
+    },
+    {
+     "h": "Whoever writes does not clear",
+     "b": "Short documents get the inline checklist, long ones the pass by the skill that reads from the other side of the table."
+    }
+   ],
+   "ex": {
+    "t": "",
+    "s": []
+   },
+   "br": [
+    "Sending a pitch deck to a bank.",
+    "Writing the teaser before the intake: the partner fee and the reserved slots arrive after the document went out."
+   ]
+  },
   {
    "id": "files",
    "t": "My files are a mess across companies",
@@ -732,15 +920,15 @@
      "h": "optional but worth it first: a clean substrate makes Sync classification reliable, and Onboarding deliberately leaves the data room seam rather than recreating those folders"
     },
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Bootstrap</span>",
+     "s": "data-room-ops <span style='color:var(--faint)'>Bootstrap</span>",
      "h": "the room on <code>dataroom.platform</code>, named per company, from <code>dataroom.canonical_structure</code>, sector overlays by <code>company_type</code>, a seeded root index, and <code>99_DD_QA_&amp;_Trackers</code> with empty Q&amp;A and access-log placeholders"
     },
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Sync</span>",
-     "h": "picks up the Founder-OS deliverables, classifies each to a folder and a lens, indexes everything by reference, copies only approved finals, stamps the metadata, versions and archives what it supersedes"
+     "s": "data-room-ops <span style='color:var(--faint)'>Sync</span>",
+     "h": "collects from any source (Founder-OS projects, the pitch skills, drives, Notion, attachments), classifies by content, indexes everything by reference, copies only finals, stamps audience, lens, version, source_skill, sensitivity, and prints which version of each pitch document the room holds."
     },
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Audit</span>",
+     "s": "data-room-ops <span style='color:var(--faint)'>Audit</span>",
      "h": "read-only. Names the yardstick, then returns gaps, stale items, version conflicts, near-duplicates and sensitivity-tag issues as a blocker, should-fix and nice-to-have punch list"
     }
    ],
@@ -782,19 +970,19 @@
    "j": "Build the target list, score fit, run outreach, and track the whole raise as a pipeline.",
    "chain": [
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Investor List</span>",
+     "s": "investor-management-ops <span style='color:var(--faint)'>Investor List</span>",
      "h": "one living tracker from <code>outreach.sources</code>, warm network first: type, stage and sector focus, geography, check size, thesis, portfolio and conflicts, warm path, source, status"
     },
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Fit and Scoring</span>",
+     "s": "investor-management-ops <span style='color:var(--faint)'>Fit and Scoring</span>",
      "h": "ranked by <code>outreach.fit_weights</code>, which sum to 100, with a one-line reason per investor and the recommended intro path"
     },
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Outreach and Pipeline</span>",
+     "s": "investor-management-ops <span style='color:var(--faint)'>Outreach and Pipeline</span>",
      "h": "drafted sends and follow-ups on the configured cadence, materials referenced from Founder-OS, the pipeline moved through <code>outreach.pipeline_stages</code>, every touch logged"
     },
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Prospect Updates</span>",
+     "s": "investor-management-ops <span style='color:var(--faint)'>Prospect Updates</span>",
      "h": "short, honest nurture for the warm-but-not-closed: traction since last touch, momentum, round status"
     }
    ],
@@ -808,8 +996,8 @@
      "b": "Warm path strength is one of the seven scoring weights, and the recommended intro path names the route where one exists. Cold sends are capped by <code>outreach.daily_send_cap</code>."
     },
     {
-     "h": "The materials come from Founder-OS",
-     "b": "The teaser, deck and one-pager are pulled from <code>narrative-assets-ops</code> and referenced, not rewritten here. A second version of the deck written for one email is how the story starts drifting."
+     "h": "The materials come from the pitch skills",
+     "b": "Outreach attaches the current teaser, deck or memo from <code>investor-pitch-ops</code> by reference, with the ledger version it carries; a document that failed verification is never sent."
     },
     {
      "h": "Prospect update is not board delivery",
@@ -831,23 +1019,23 @@
    "j": "A named examiner has arrived, and everything they see has to be gated, proven against a named checklist, and logged.",
    "chain": [
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Audit</span>",
+     "s": "data-room-ops <span style='color:var(--faint)'>Audit</span>",
      "h": "run this first: it is the single source of truth on gaps, and Fundraise Prep consumes it rather than recomputing them"
     },
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Fundraise Prep</span>",
+     "s": "data-room-ops <span style='color:var(--faint)'>Raise or financing prep</span>",
      "h": "stage drives the depth, jurisdiction drives the standard. The access-filtered investor view, an optional export bundle, an opened access-log entry, and a readiness summary"
     },
     {
-     "s": "investor-ops <span style='color:var(--faint)'>DD Support</span>",
+     "s": "data-room-ops <span style='color:var(--faint)'>DD Support</span>",
      "h": "ingest the received questionnaire, map every question to evidence in the room, status it, draft answers grounded only in room evidence, gate and log every disclosure"
     },
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Board and Investor Delivery</span>",
-     "h": "files the pack <code>narrative-assets-ops</code> authored, audience-gates it, logs distribution and manages the cadence. It never authors or re-derives content"
+     "s": "investor-management-ops <span style='color:var(--faint)'>Board pack</span>",
+     "h": "written here in the existing-investor lens, plan against actual; data-room-ops files it, audience-gated, distribution logged."
     },
     {
-     "s": "investor-ops <span style='color:var(--faint)'>Audit Prep</span>",
+     "s": "data-room-ops <span style='color:var(--faint)'>Audit Prep</span>",
      "h": "name the framework and the privacy regime that actually applies, map controls to evidence, deliver the index, the gap flags and a readiness percentage per control area"
     }
    ],
@@ -869,7 +1057,7 @@
      "b": "Not a lighter Fundraise Prep. A jury gets <b>one self-contained document plus named annexes</b>, at a hard deadline, scored against a published weighted rubric and compared with the other submissions. So eligibility is checked before a word is written, the rubric is retrieved at runtime with an absolute date because forms change between cycles, sections are ordered to the criteria in the programme's own vocabulary, and every mandated annex is assembled: a missing one is usually a formal rejection rather than a lost point."
     },
     {
-     "h": "Family 3 writes in one place only",
+     "h": "Diligence writes in one place only",
      "b": "Everything it produces goes into <code>99_DD_QA_&amp;_Trackers</code>. It never edits a source file, and a missing item is routed upstream rather than filled in."
     }
    ],
@@ -1031,7 +1219,7 @@
   }
  ],
  "lean": [
-  "<b>Fill in <code>.exec-os-config.yml</code> first.</b> Scope and blacklist, the jurisdiction, the linked Founder-OS repos, the target company. All three skills read it before doing anything, and one of them refuses to start without its safety boundary.",
+  "<b>Fill in <code>.exec-os-config.yml</code> first.</b> Scope and blacklist, the jurisdiction, the linked Founder-OS repos, the target company. All six skills read it before doing anything, and one of them refuses to start without its safety boundary.",
   "<b>Run Scan, then Advise, before you touch anything.</b> Nothing changes on disk, and you get both the report and the plan that v1.1 will replay.",
   "<b>Write the Organization Model even if it is one page.</b> Units with what they own, roles with an explicit <i>not responsible for</i>, and one Accountable per decision. It is the contract the file placement is derived from.",
   "<b>Bootstrap the room once, then let Sync keep it current.</b> Bootstrap is idempotent, so re-running is safe when you are unsure.",
@@ -1043,7 +1231,7 @@
   {
    "n": "The config",
    "f": ".exec-os-config.yml",
-   "w": "Read first by all three skills, preferring <code>.exec-os-config.local.yml</code> where it exists. Each reads a different slice, and nothing in here is asked of you twice.",
+   "w": "Read first by all six skills, preferring <code>.exec-os-config.local.yml</code> where it exists. Each reads a different slice, and nothing in here is asked of you twice.",
    "k": [
     [
      "workspace_ops.scope_paths",
@@ -1090,7 +1278,7 @@
   {
    "n": "Never delete",
    "f": "workspace-ops/references/safeguards.md",
-   "w": "Not now, not in v1.1, not ever, and the same rule binds <code>investor-ops</code>. A file that must leave its place is <b>moved</b> to a timestamped archive, never trashed. If you truly want it gone, you delete it from the archive yourself.",
+   "w": "Not now, not in v1.1, not ever, and the same rule binds <code>data-room-ops</code>. A file that must leave its place is <b>moved</b> to a timestamped archive, never trashed. If you truly want it gone, you delete it from the archive yourself.",
    "k": [
     [
      "§1",
@@ -1174,7 +1362,7 @@
  "title": "Exec OS: how to use it",
  "h1": "Exec OS",
  "h1sub": "how to actually use it",
- "sub": "Organised by <b>the job you are doing</b>, not by the skill. Three skills, one config, and four rules that cut across every mode of every one of them. Each job shows which skill to run in what order, what it hands to the next, the rules that make it work, and what breaks it. <b>For everything about one skill, open its <code>SKILL.md</code>; for what it will do before you run it, open <code>HANDBOOK.md</code></b>. This page is how the three fit together.",
+ "sub": "Organised by <b>the job you are doing</b>, not by the skill. Three skills, one config, and four rules that cut across every mode of every one of them. Each job shows which skill to run in what order, what it hands to the next, the rules that make it work, and what breaks it. <b>For everything about one skill, open its <code>SKILL.md</code>; for what it will do before you run it, open <code>HANDBOOK.md</code></b>. This page is how the six fit together.",
  "footer": "Exec OS &middot; everything about one skill lives in its <code>SKILL.md</code> &middot; what a skill needs and returns is in <code>HANDBOOK.md</code> &middot; why each rule exists is in <code>CHANGELOG.md</code> &middot; generated by <code>scripts/explorer/build.py</code>, do not edit by hand",
  "model": [
   {
