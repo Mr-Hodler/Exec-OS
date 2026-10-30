@@ -52,6 +52,8 @@ Monthly or quarterly, shorter than a board pack, 2 to 4 pages:
 
 Investors see `confidential` at most, never `restricted`.
 
+Files: `narrative-board-deck.pptx` (with its PDF) and `narrative-investor-letter.docx` in the `09-narratives/` folder of a Founder-OS project; `board-pack` and `investor-letter` beside the brief for any other subject.
+
 ## On demand or scheduled
 
 - **On demand (default):** for the requested period.

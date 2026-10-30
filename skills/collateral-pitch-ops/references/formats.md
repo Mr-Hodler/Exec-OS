@@ -60,3 +60,5 @@ The order that worked:
 ## File names
 
 The reader is in the name: `sales-deck`, `sales-one-pager`, `product-deck`, `roi-calculator`, `partner-deck`, `integration-brief`, `press-kit/`, `launch-page`. A PDF beside every pptx that leaves.
+
+**Where the files go.** For a company with a Founder-OS project: its `09-narratives/` folder, under the project's canonical names (`narrative-sales-deck`, `narrative-sales-one-pager`, `narrative-product-deck`, `narrative-roi-calculator` ...), because a filename does not follow a skill's move; the spine is `pitch-spine.yml` at the project root. For any other subject: beside its brief, under the names above. These are the only Exec-OS skills that write into a Founder-OS project.

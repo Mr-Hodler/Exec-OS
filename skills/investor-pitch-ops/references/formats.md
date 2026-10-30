@@ -95,3 +95,5 @@ A grant or competition application is the business plan cut to the funder's own 
 ## File names
 
 The reader is in the name, never a date unless the project runs dated filenames: `teaser`, `credit-teaser`, `investor-deck`, `investment-memo`, `credit-memo`, `business-plan-full`, `business-plan-lean`, `business-plan-operational`, `instrument-note`, `waterfall-memo`. A PDF beside every pptx and docx that leaves.
+
+**Where the files go.** For a company with a Founder-OS project: its `09-narratives/` folder, under the project's canonical names (`narrative-investor-deck`, `narrative-investor-teaser`, `narrative-credit-memo`, `narrative-business-plan-full` ...), because a filename does not follow a skill's move; the spine is `pitch-spine.yml` at the project root. For any other subject: beside its brief, under the names above. These are the only Exec-OS skills that write into a Founder-OS project.
