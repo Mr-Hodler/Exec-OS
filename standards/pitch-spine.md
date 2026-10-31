@@ -48,6 +48,7 @@ confidence:   {}                    # per block: Validated | Hypothesis | Missin
 | `brand-system` | the brand book | name, tagline, voice, visual identity |
 | `risk-strategy` | `risk-register.xlsx`, Risk Register; `risk-narrative.docx` | risks with mitigation |
 | `metrics-dashboard` | the latest snapshot | traction |
+| `marketing-ops` | the canvas Marketing KPIs and Channel Mix | traction (channel economics, content evidence) |
 
 **An asset, a vehicle or a company without a Founder-OS project:** the intake (`standards/deal-intake.md`) and the documents the principal supplies, each fact entering the claims ledger.
 
@@ -61,6 +62,9 @@ confidence:   {}                    # per block: Validated | Hypothesis | Missin
 4. **Provenance on every field**: source, version, date. A number without one cannot be defended in diligence.
 5. **Conflicts surface.** Two sources that disagree are both recorded and flagged before generation, never resolved quietly.
 6. **Never invent a missing field.** Mark it `MISSING`, name what fills it, and list the documents it blocks.
+7. **The first build prints a readiness scorecard**: blocks populated, their states and confidence, then "ready for: teaser, lean business plan · not yet for: investor deck (traction missing), full business plan" and the next step that unblocks each. **Scope follows the stage**: a solo founder before revenue gets a teaser and a lean plan, not the full catalogue.
+8. **Refresh, never rewrite.** When an upstream source changes, update the affected blocks, add a line to the spine's change log (date, block, old value, new value, source), raise the version, and flag every document built on an older spine version as stale.
+9. **A platform mirror** of the spine (a Notion page, a Google Doc) is pushed when the project's platform is not a repo; the YAML stays canonical.
 
 ## Consistency audit
 
@@ -75,13 +79,18 @@ On request, or before any round: read every published document about the subject
 
 ```yaml
 document: investor_deck            # or teaser, credit_memo, sales_deck ...
-reader: equity_investor            # lender, customer, partner, press, grant_evaluator, insider
+reader: equity_investor            # lender, existing_investor, customer, partner, press, grant_evaluator, insider
 subject: ""
 spine_version: 1.4
 ledger_version: 16
 model_version: 2026-10-19
 generated: ISO_TIMESTAMP
+source_skills: []                   # the owners the blocks came from
+confidence_summary: { validated: 0, hypothesis: 0, missing: 0 }
+voice_pass: PASS                    # brand voice check; above the threshold of deviations, the founder reviews before release
 verification: PASS                  # standards/verification.md
 ```
+
+**Every document's footer** carries its reader and its spine version (`Reader: lender · spine 1.6`), so a printed copy can be traced.
 
 `data-room-ops` reads this to file the document and print which version of the story the room holds.

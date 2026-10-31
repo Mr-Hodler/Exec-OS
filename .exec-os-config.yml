@@ -86,7 +86,7 @@ diligence:
 # write the board pack and the investor letter.
 # Full spec: skills/investor-management-ops/references/investor-sourcing-and-outreach.md
 outreach:
-  crm_location: "10_Fundraise/Investor_Pipeline"  # living tracker location in the data room
+  crm_location: "08_Cap_Table_&_Financing/Investor_Pipeline"  # inside the canonical tree; a path outside it is never created
   sources:                  # where the investor list is built from (warm network first)
     - warm_network
     - directories

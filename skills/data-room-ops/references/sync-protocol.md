@@ -9,15 +9,15 @@ Sync is **hybrid**: index everything by reference, copy only the approved finals
 | Source | How it is read |
 |---|---|
 | A **Founder-OS project** (`linked_founder_os_repos`) | `START-HERE` first, then the numbered subject folders (`00-strategy` to `11-brand`). The index row gives path, content, producing skill and a stale mark |
-| **Exec-OS outward documents** | the output folders of `investor-pitch-ops` and `collateral-pitch-ops`, with the source and ledger version they embed |
-| A **RealEstate-OS** project, for a real estate subject outside the company that owns RealEstate-OS | its project folder and `deal-intake.yml` |
+| **Exec-OS outward documents** | written by `investor-pitch-ops`, `collateral-pitch-ops` and `investor-management-ops`: in the `09-narratives/` folder of a Founder-OS project, otherwise beside the subject's brief; each embeds its spine, ledger and model version |
+| A **real estate project folder** in the RealEstate-OS layout (`deal-intake.yml`, the model, the claims ledger), for a subject that is not a project of the company that owns RealEstate-OS (those stay in `realestate-os:dd-dataroom`) | its project folder and `deal-intake.yml` |
 | **Any folder, drive, Notion space or connector** the user names | listed, then classified by content |
 | **Email attachments** and files the user hands over in the session | classified by content, `source_skill: manual` |
 
 - **Classify by content, not by producer.** The producing skill is metadata when it is declared; it is never a condition for entering the room. A signed lease from an email is as admissible as a generated memo.
 - **One subject per run** (`standards/evidence-standard.md` §5). In a mixed folder, list what belongs to the subject and what was excluded, before copying anything.
 - If a source is unreachable (not mounted, moved, offline, a connector on the wrong account), record it under "skipped: unreachable" with the reason and continue. Never abort the whole Sync for one source. A connector signed in to a different account than the one holding the files is reported at once, not worked around.
-- **The version signal is inside the file.** Founder-OS filenames carry no version; read the internal changelog block, and for outward documents the `source_version` and `ledger_version` they embed. The file date is the fallback and is labelled as such.
+- **The version signal is inside the file.** Founder-OS filenames carry no version; read the internal changelog block, and for outward documents the `spine_version`, `ledger_version` and `model_version` they embed (`standards/pitch-spine.md`). The file date is the fallback and is labelled as such.
 
 ## 2. Classify each deliverable
 
@@ -27,7 +27,8 @@ For each candidate file, decide:
 
 | Founder-OS folder | Room folder |
 |---|---|
-| Exec-OS `investor-pitch-ops` and `collateral-pitch-ops` outputs (investor deck, teaser, memo, business plan, one-pager); older projects keep them in `09-narratives/` | `00_Overview` |
+| `09-narratives/`: investor deck, teaser, memo, credit memo, business plan, one-pager, sales deck (written by the Exec-OS pitch skills) | `00_Overview` |
+| `09-narratives/`: board deck and investor letters (written by `investor-management-ops`) | `01_Corporate_&_Governance/Board_Minutes` for the board pack, `09_Traction_&_Metrics` for investor letters |
 | `06-legal/corporate/` (bylaws, SHA, cap table, live terms) | `01_Corporate_&_Governance`, cap table to `08_Cap_Table_&_Financing` |
 | `04-revenue-business-model/financials/` (statements, budget, use of funds) | `02_Financials` |
 | `04-revenue-business-model/` (business model, pricing) | `07_Market_&_Commercial` |
@@ -86,9 +87,9 @@ Keep the manifest in chat and, optionally, append it to the room index so there 
 
 The manifest says what moved. It does not say whether the room holds the current deck or last week's. Every Sync ends with a second table, printed and appended to the room index:
 
-| Outward document | Ledger and model version it carries | Generated | Version now at the source | Stale |
-|---|---|---|---|---|
-| investor-deck.pptx | ledger 14, model 2026-10-12 | 2026-10-12 | ledger 16 | yes |
-| teaser.pdf | ledger 16, model 2026-10-19 | 2026-10-19 | ledger 16 | no |
+| Outward document | Spine | Ledger | Model | Generated | Now at the source (spine, ledger, model) | Stale |
+|---|---|---|---|---|---|---|
+| narrative-investor-deck.pptx | 1.4 | 14 | 2026-10-12 | 2026-10-12 | 1.6, 16, 2026-10-19 | yes |
+| narrative-investor-teaser.pdf | 1.6 | 16 | 2026-10-19 | 2026-10-19 | 1.6, 16, 2026-10-19 | no |
 
 The versions are read from the metadata `investor-pitch-ops` and `collateral-pitch-ops` embed in every document (for older Founder-OS projects, the `spine_version`), never guessed from a date. **A stale row is a line in the Audit punch list and a flag on the item in the room.** A document that exists at the source and not in the room appears as *not filed*, with the reason.

@@ -62,7 +62,7 @@ Word budget about 110 visible words per slide; the rest in notes or appendix.
 
 ## Business plan
 
-Assembled from the spine; the Founder-OS skills that own each block are never re-run here. Header: "Reflects the sources as of [date], spine v[N]". Every section opens with its confidence badge (Validated / Hypothesis / Missing) and names the spine blocks it came from.
+Assembled from the spine; the Founder-OS skills that own each block are never re-run here. **Before writing, a short questionnaire of the decisions a plan depends on**: which tracks are kept, which revenue streams are dropped, which price anchors hold, which round and instrument. Discovered halfway through, they cost a rewrite. Header: "Reflects the sources as of [date], spine v[N]". Every section opens with its confidence badge (Validated / Hypothesis / Missing) and names the spine blocks it came from. **Solution (3) and Roadmap (11) are Hypothesis by default** until external evidence exists: the vision-derived content and the long-term roadmap are the parts a reader discounts first.
 
 | # | Section | Spine source | Content bar |
 |---|---|---|---|
@@ -96,4 +96,4 @@ A grant or competition application is the business plan cut to the funder's own 
 
 The reader is in the name, never a date unless the project runs dated filenames: `teaser`, `credit-teaser`, `investor-deck`, `investment-memo`, `credit-memo`, `business-plan-full`, `business-plan-lean`, `business-plan-operational`, `instrument-note`, `waterfall-memo`. A PDF beside every pptx and docx that leaves.
 
-**Where the files go.** For a company with a Founder-OS project: its `09-narratives/` folder, under the project's canonical names (`narrative-investor-deck`, `narrative-investor-teaser`, `narrative-credit-memo`, `narrative-business-plan-full` ...), because a filename does not follow a skill's move; the spine is `pitch-spine.yml` at the project root. For any other subject: beside its brief, under the names above. These are the only Exec-OS skills that write into a Founder-OS project.
+**Where the files go.** For a company with a Founder-OS project: its `09-narratives/` folder, under the project's canonical names (`narrative-investor-deck`, `narrative-investor-teaser`, `narrative-credit-memo`, `narrative-business-plan-full` ...), because a filename does not follow a skill's move; the spine is `pitch-spine.yml` at the project root. For any other subject: beside its brief, under the names above. With `investor-management-ops` (board pack, investor letter), these are the only Exec-OS skills that write into a Founder-OS project, and there they follow its output rules: the internal changelog block at the top, the previous version archived to `_OLD/YYYY-MM/`, one row per document in `START-HERE` (Founder-OS C11). `data-room-ops` reads those signals to decide what is final.

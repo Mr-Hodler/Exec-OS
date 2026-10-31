@@ -75,7 +75,7 @@ Read `.exec-os-config.yml` (prefer `.exec-os-config.local.yml`): `linked_founder
 | Instrument note, waterfall memo | an institutional investor | 1 to 2 pages | `references/formats.md` |
 | Insider summary | co-founder, core team | 2 pages | `references/readers.md` |
 
-Generate **one document per request**, never the whole catalogue. On a spine, ledger or model change, regenerate the affected document whole, never patch it with appended blocks.
+Generate **one document per request**, never the whole catalogue. **A format not in the catalogue** (a regulator briefing, an M&A target profile, a programme's own form): build its spec with the user in four to six questions (reader, length, must-have sections, what it must not contain), save it as `custom-formats/<name>.md` in the subject's folder, and reuse it on the next run. Never improvise a format silently. On a spine, ledger or model change, regenerate the affected document whole, never patch it with appended blocks.
 
 ---
 

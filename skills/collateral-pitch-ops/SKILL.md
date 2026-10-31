@@ -57,7 +57,7 @@ Read `.exec-os-config.yml` (prefer `.exec-os-config.local.yml`): `linked_founder
 | Partner deck, integration brief | partner, partner's technical team | 8 to 12 slides, 3 to 5 pages | `references/formats.md` |
 | Press kit, launch page | journalists, the public | folder, one page | `references/formats.md` |
 
-One document per request. On a spine or ledger change, regenerate the affected document whole.
+One document per request **A format not in the catalogue** (a regulator briefing, an M&A target profile, a programme's own form): build its spec with the user in four to six questions (reader, length, must-have sections, what it must not contain), save it as `custom-formats/<name>.md` in the subject's folder, and reuse it on the next run. Never improvise a format silently.. On a spine or ledger change, regenerate the affected document whole.
 
 ---
 

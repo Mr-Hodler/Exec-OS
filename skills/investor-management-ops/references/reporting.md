@@ -50,7 +50,7 @@ Monthly or quarterly, shorter than a board pack, 2 to 4 pages:
 5. **Asks.** Intros, hires, specific help.
 6. **Runway and plan.** Cash, burn, what the next period funds.
 
-Investors see `confidential` at most, never `restricted`.
+Investors see `confidential` at most, never `restricted`. **Distribution is logged** in the room's `Access_Log` (`data-room-ops`): who received which version, when.
 
 Files: `narrative-board-deck.pptx` (with its PDF) and `narrative-investor-letter.docx` in the `09-narratives/` folder of a Founder-OS project; `board-pack` and `investor-letter` beside the brief for any other subject.
 

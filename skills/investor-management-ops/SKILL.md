@@ -31,7 +31,7 @@ Rules that override everything else:
 
 1. **One subject per run.** One company, project or asset; never two pipelines mixed.
 2. **Grounded.** Thesis, ticket, portfolio, lending criteria: researched from real sources and cited, or marked `unknown`. Never fabricated.
-3. **Consented and logged.** Warm before cold; respect `outreach.daily_send_cap` and anti-spam norms; every touch logged with date, channel and summary.
+3. **Consented and logged.** Warm before cold; respect `outreach.daily_send_cap` and anti-spam norms; every touch logged in the CRM with date, channel and summary, and **every document sent is a disclosure logged in the room's `Access_Log`** (`data-room-ops`), with the version it carried.
 4. **Documents by reference.** Outreach sends the current file from the pitch skill and records which ledger version went out. A document whose verification line is not PASS is never sent.
 5. **Reports are plan against actual.** Board packs and letters lead with what was committed and what happened; numbers from their owner skills, never re-derived.
 6. **Restricted never leaves.** Outreach uses public and NDA-gated material only; reports never carry `restricted` content unless the board owns it and it is logged.

@@ -34,6 +34,10 @@ Investor and lender list, fit scoring, outreach, the raise as a CRM pipeline, pr
 - `standards/`: evidence standard (claims ledger, one source, denominators, external data with two sources and two dates, one subject per document), deal intake (sets for every subject, companies, assets), pitch spine, KPI definitions with the lender set, deck kit, print and build, verification. Bundled into every package by `scripts/build.py`, which now also checks citations into `standards/`.
 - `knowledge/` and the mirrored files: the RealEstate-OS investor teaser, build notes, data room method, templates and knowledge, copied unchanged by **`scripts/sync_re_mirror.py`**, which records the commit and the hashes in `knowledge/MIRROR.json`; `--check` reports drift. RealEstate-OS stays the only place that method is edited, and projects of the company that owns it stay in RealEstate-OS.
 
+### Second pass, before release
+
+An independent read found the seams the first pass left: all three writing skills named as the only ones that write into a Founder-OS project, and there they follow its output rules (changelog block, archive, START-HERE row); Sync reads spine, ledger and model version and the receipt prints all three; every document `investor-management-ops` sends is logged in the room's access log; a missing or stale room stops the package; the CRM default sits inside the room's tree; the reader lists agree. Recovered from `narrative-assets-ops`: the readiness scorecard and stage scoping, spine refresh with a change log and stale flags, the platform mirror, the voice pass and source skills in the metadata, the reader and spine version in every footer, pptx or HTML decided by review or presentation, custom formats on request, the decisions questionnaire before a business plan, and Solution and Roadmap as Hypothesis by default.
+
 ### Housekeeping
 
 - `investor-ops` moved to `_OLD/2026-10/` with its package; nothing deleted.

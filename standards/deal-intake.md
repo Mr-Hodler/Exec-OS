@@ -16,7 +16,7 @@ The failure this prevents repeats: a status inferred from a dated file, written 
 ## Set 0: every subject
 
 - **BLOCKING** Who is the subject: the legal entity, or the asset and its owner. One term for it, used everywhere (`lexicon.subject_term`, with its grammatical number).
-- **BLOCKING** Who is the reader: `equity_investor` | `lender` | `existing_investor` | `customer` | `partner` | `press` | `grant_evaluator`.
+- **BLOCKING** Who is the reader: `equity_investor` | `lender` | `existing_investor` | `customer` | `partner` | `press` | `grant_evaluator` | `insider`.
 - **BLOCKING** What is asked of the reader: amount, instrument (`equity` | `convertible` | `profit_share` | `senior_debt` | `subordinated_debt` | `lease` | `purchase` | `partnership` | `none`), and by when.
 - **BLOCKING** Which documents in the folder belong to the subject, and which are other projects (evidence-standard §5).
 - The issuer's own track record, if any: deals or periods closed, with realised figures. Never borrowed from another entity.

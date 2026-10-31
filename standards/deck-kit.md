@@ -39,6 +39,10 @@ The decks that worked share it:
 - **A date invented for a plan.** Where dates are not decided, the roadmap says so ("conditions, not dates") and shows the exit condition of each phase.
 - **A team page that hides the facts**: part-time, no entity yet, nobody full time are stated, because the reader will find out.
 
+## pptx or HTML
+
+**Ask once: review or presentation?** A deck that will be read, commented and forwarded is a review artefact: `pptx` with its PDF, because nobody can comment on HTML. A live walkthrough with embedded data and interaction is an HTML companion, built on the same tokens. `preferences.visual_artifact` decides the companion for everything else: `always` produce it beside the primary document, `ask` once per session, `never` skip it.
+
 ## Rendering is part of the run
 
 **Every slide is rendered to an image and viewed before the file is saved**; the check prints `slides rendered and viewed: N of N, overlaps found and fixed: K`. On one project eleven overlaps were found that way before the founder saw a file. Where rendering is not possible in the environment, say so and run the per-slide density check in its place. A **PDF goes beside every pptx**, same stem. Mechanics: `standards/print-and-build.md`.
