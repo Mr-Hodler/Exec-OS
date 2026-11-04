@@ -51,7 +51,7 @@ HEADER = (
     "<!-- MIRROR of RealEstate-OS `{src}` at commit {commit}, synced {date}. "
     "Do not edit here: edit it in RealEstate-OS and run scripts/sync_re_mirror.py. "
     "Inside Exec-OS, `knowledge/...` is this mirror; the RealEstate-OS skills named below "
-    "(business-plan, market-research, deal-validator, project-setup, foreign-investment-compliance, "
+    "(business-plan, market-research, deal-validator, folder-management, foreign-investment-compliance, "
     "capital-structuring, investor-teaser, dd-dataroom) run from the realestate-os plugin when it is "
     "installed, otherwise follow the routing table in the Exec-OS skill that cites this file.{extra} -->\n\n"
 )

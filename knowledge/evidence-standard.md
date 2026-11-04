@@ -1,4 +1,4 @@
-<!-- MIRROR of RealEstate-OS `knowledge/evidence-standard.md` at commit 11d83cd, synced 2026-10-31. Do not edit here: edit it in RealEstate-OS and run scripts/sync_re_mirror.py. Inside Exec-OS, `knowledge/...` is this mirror; the RealEstate-OS skills named below (business-plan, market-research, deal-validator, project-setup, foreign-investment-compliance, capital-structuring, investor-teaser, dd-dataroom) run from the realestate-os plugin when it is installed, otherwise follow the routing table in the Exec-OS skill that cites this file. -->
+<!-- MIRROR of RealEstate-OS `knowledge/evidence-standard.md` at commit 6f1953c, synced 2026-11-04. Do not edit here: edit it in RealEstate-OS and run scripts/sync_re_mirror.py. Inside Exec-OS, `knowledge/...` is this mirror; the RealEstate-OS skills named below (business-plan, market-research, deal-validator, folder-management, foreign-investment-compliance, capital-structuring, investor-teaser, dd-dataroom) run from the realestate-os plugin when it is installed, otherwise follow the routing table in the Exec-OS skill that cites this file. -->
 
 # Evidence standard — provenance, single source, naming
 
@@ -33,7 +33,7 @@ Every **non-numeric factual assertion** that enters an investor-facing document 
 3. **Confirmation needs a person and a channel**, not just a source. "The owner" is not provenance; "the owner, by message, on 13.08" is.
 4. **Hedge to the evidence.** The strength of the wording must match the strength of the source. A verbal indication is not "required by the bank"; it is "indicated verbally, to be confirmed".
 
-**Where it lives.** In `_Claude/`, with the project brief and alongside the numeric provenance produced by `project-setup`. Numbers and claims are the two halves of the same record.
+**Where it lives.** In `_Claude/`, with the project brief and alongside the numeric provenance produced by `folder-management`. Numbers and claims are the two halves of the same record.
 
 ---
 

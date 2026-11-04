@@ -1,12 +1,12 @@
 {
   "source": "RealEstate-OS",
-  "commit": "11d83cd",
-  "synced": "2026-10-31",
+  "commit": "6f1953c",
+  "synced": "2026-11-04",
   "note": "Hashes are of the source files. Mirrored .md files carry one HTML comment header; SKILL.md sources lose their frontmatter, because a mirror is a reference file, not a skill.",
   "files": {
     "knowledge/house-brain.md": "33ca65ddbe9c9ec0b5a05df58398facbe2860d1dd4af5fa60831fd998ee28892",
     "knowledge/deal-intake.md": "180c11e99dacf7d931eb872359133d8fd9cd6367c23c55db761b74fce3860497",
-    "knowledge/evidence-standard.md": "6b115c121e74e7035444016183950164f815abd76eb18ccfc5265dd159157163",
+    "knowledge/evidence-standard.md": "5bb3a9d171fd9aba472a2feb383d6ba590bb2d8f5078743300d9fde1b677cd30",
     "knowledge/kpi-definitions.md": "ec1b6622428e440b08569943a743f1ed2400a71008139875ef81427b0a01ce03",
     "knowledge/fee-waterfall-reference.md": "f53af686bc40f01a4b08fb284580c15d38dfd2a5079124601de67f406e3e0366",
     "knowledge/glossary.md": "bc1f2d2d0a1c1d257ee2105b7cce101bb854c221b2b7c6de579f6a451b07694b",
