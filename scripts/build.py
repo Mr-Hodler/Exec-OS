@@ -200,6 +200,16 @@ def main() -> None:
             warned += 1
             print(f"       cites {len(gaps)} file(s) that do not exist: {', '.join(gaps)}")
 
+    # A package git ignores is built, looks fine locally and never ships. That
+    # happened once: dist/ sat in .gitignore and four packages stayed on one disk.
+    if not check_only:
+        import subprocess
+        ignored = [n for n in names if subprocess.run(
+            ["git", "-C", str(ROOT), "check-ignore", "-q", f"dist/{n}.skill"]).returncode == 0]
+        if ignored:
+            failed += len(ignored)
+            print(f"\n  FAIL packages ignored by git, they will not ship: {', '.join(ignored)}")
+
     print(f"\n{len(names) - failed}/{len(names)} "
           f"{'verified' if check_only else 'built'}"
           f"{'' if not failed else f', {failed} FAILED'}"

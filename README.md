@@ -1,6 +1,6 @@
 # Exec-OS
 
-**Your AI executive team.** Where [Founder-OS](https://github.com/Mr-Hodler/founder-os) is the founder/CEO's strategic brain for building *one* company, Exec-OS is the executive team that *runs and presents* it: the CFO who writes the pitch, raises capital and handles the data room and due diligence, the CMO's desk that writes what customers and partners see, the COO who keeps files and operations in order, and the Chief People Officer who designs the team and runs hiring. It works across every company, project and asset you run, not just one.
+**Your AI executive team.** Where [Founder-OS](https://github.com/Mr-Hodler/founder-os) is the founder/CEO's strategic brain for building *one* company, Exec-OS is the executive team that *runs and presents* it: the CFO who writes the pitch, raises capital and handles the data room and due diligence, the CMO's desk that writes what customers and partners see, the CTO's desk that documents what is actually built, the COO who keeps files and operations in order, and the Chief People Officer who designs the team and runs hiring. It works across every company, project and asset you run, not just one.
 
 > Written for founders and C-level, not engineers. Read it in plain language. The one-time technical setup is at the very end.
 
@@ -26,7 +26,7 @@ The rule that keeps names clean: `-OS` is the system level, `-ops` is the skill 
 | --- | --- | --- |
 | Persona | the founder or CEO's strategic brain | the AI executive team that runs the company (CFO, COO, Chief People) |
 | Role | decides and designs: the mind | presents, operates and delivers: the voice and the hands |
-| Owns | validation, market, product, GTM, brand, business model, financial plan, legal, risk | pitch documents for investors, lenders, customers and partners; data room and due diligence; investor relations and board reporting; files, org, hiring |
+| Owns | validation, market, product, GTM, brand, business model, financial plan, legal, risk | pitch documents for investors, lenders, customers and partners; data room and due diligence; investor relations and board reporting; the technical dossier of the software; files, org, hiring |
 | Answers | what to build and why | get it done, keep it running, keep everyone connected |
 
 Exec-OS consumes Founder-OS outputs (it never re-does strategy). Founder-OS decides; Exec-OS turns the decisions into what outsiders read, files them and runs the relationships. Neither duplicates the other. Exec-OS also works without Founder-OS: an asset, a vehicle or a one-off deal starts from a one-page intake.
@@ -39,7 +39,7 @@ Both run one company per chat: you never mix two companies in one session. So th
 
 ## The skills
 
-Six skills, split by job and by reader.
+Seven skills, split by job and by reader.
 
 | Skill | Role | Job | Reader |
 | --- | --- | --- | --- |
@@ -47,10 +47,11 @@ Six skills, split by job and by reader.
 | **collateral-pitch-ops** | The pitch for the market | Sales deck, one-pager, product deck, ROI calculator, partner deck, integration brief, press kit, launch page | customers, partners, press |
 | **data-room-ops** | The library and the examination counter | The data room for one subject, from any source; gaps against a named checklist; DD answers from evidence; the FAQ; grant annexes; audit evidence; every disclosure logged. Profiles: company, real estate, asset | whoever examines you |
 | **investor-management-ops** | The investor relations desk | Investor and lender list, fit scoring, outreach, the raise as a CRM pipeline, prospect updates, board pack and investor letter | investors and lenders, before and after |
+| **software-dossier-ops** | The technical record | The documentation of a software product from its repository: full dossier (architecture, flows, data, roles, security, path to production), dated status update with a message ready to send, milestone report, repo sync of README, CHANGELOG.md, decisions log and version strings | developers and non-specialists: owner, partner, a technical due diligence |
 | **workspace-ops** | The substrate | Keep files and workspaces organized across all companies, audit generated deliverables for overlap and stale claims, infer the de-facto org from the file topology. Advice-only in v1.0 | you |
 | **functional-hr-ops** | The team architect | Org design, team operations, workforce planning, hiring, org rollout; the Organization Model workspace-ops mirrors | you |
 
-**Who writes, who files, who sends.** The two pitch skills write. data-room-ops files and answers examiners. investor-management-ops sends and keeps the relationship. None of them decides strategy, prices or terms: that is Founder-OS (term sheet, SAFE, SHA and cap table are Founder-OS `corporate-legal`).
+**Who writes, who files, who sends.** The two pitch skills write. data-room-ops files and answers examiners. investor-management-ops sends and keeps the relationship. software-dossier-ops documents what the repository holds and never changes the code. None of them decides strategy, the product, prices or terms: that is Founder-OS (term sheet, SAFE, SHA and cap table are Founder-OS `corporate-legal`; what the product should be and its version number are `product-design` and `product-manager`).
 
 **Which skill for a teaser, a deck, a memo, a term sheet, a DD:**
 
@@ -61,12 +62,13 @@ Six skills, split by job and by reader.
 | Data room, DD answers, FAQ | data-room-ops | data-room-ops (asset profile) | data-room-ops (mirror) | RealEstate-OS `dd-dataroom` |
 | Term sheet, SHA, cap table | Founder-OS `corporate-legal` | Founder-OS `corporate-legal` | Founder-OS `corporate-legal` | RealEstate-OS `dd-dataroom` |
 | DD on someone else's deal | Investor-OS | Investor-OS | Investor-OS | RealEstate-OS `deal-validator` |
+| Technical dossier, dev status update, README and CHANGELOG of a software product | software-dossier-ops | software-dossier-ops | software-dossier-ops | software-dossier-ops |
 
 **Shared standards** in `standards/` travel inside every package: the evidence standard (claims ledger, one source, denominators, one subject), the deal intake, the pitch spine, KPI definitions including the lender set, the deck kit, print and build, and verification. **The real estate method** in `knowledge/` and the mirrored files are copied unchanged from RealEstate-OS by `scripts/sync_re_mirror.py`; never edit them here.
 
 workspace-ops and functional-hr-ops form a bidirectional pair: workspace-ops's Architect infers the de-facto org from the file topology and hands it to functional-hr-ops; functional-hr-ops designs the target Organization Model and hands it back, via a shared `Organization-Model.md`.
 
-**Status:** all six skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1).
+**Status:** all seven skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1).
 
 ### workspace-ops (the substrate) - built, advice-only v1.0
 
@@ -94,11 +96,11 @@ Exec-OS is designed to grow into a full COO operations suite. Skills under consi
 - **security-ops / iam-ops** - identity and access management, Google Workspace and directory governance (groups, org units, roles, security policies). Consumes the governance signals workspace-ops's Architect surfaces, and owns the IAM decisions workspace-ops deliberately does not.
 - **reporting-ops** - a recurring-reporting engine if board and investor reporting outgrows being a mode inside investor-management-ops.
 
-These are intentionally *not* built yet. The repo ships the six skills above first and earns each addition.
+These are intentionally *not* built yet. The repo ships the seven skills above first and earns each addition.
 
 ## Repository layout
 
-This repo is a self-contained Claude plugin (and a one-plugin marketplace), so it installs directly. The six skills ship as one plugin; each also ships as a standalone `.skill` for one-click install.
+This repo is a self-contained Claude plugin (and a one-plugin marketplace), so it installs directly. The seven skills ship as one plugin; each also ships as a standalone `.skill` for one-click install.
 
 ```
 Exec-OS/                                 # repo root = the plugin AND the marketplace
@@ -113,6 +115,7 @@ Exec-OS/                                 # repo root = the plugin AND the market
 │   ├── collateral-pitch-ops/            # formats, readers
 │   ├── data-room-ops/                   # canonical-structure, sync, audit, checklists, packaging, qa-and-evidence, real-estate/ (mirror), templates/dataroom (mirror)
 │   ├── investor-management-ops/         # investor-sourcing-and-outreach, reporting
+│   ├── software-dossier-ops/            # one file: modes, structures, fact discipline, repo sync
 │   ├── workspace-ops/                   # advice-only v1.0
 │   └── functional-hr-ops/
 ├── dist/                                # one .skill package per skill, built by scripts/build.py
@@ -139,7 +142,7 @@ Open the relevant `.skill` file from [`dist/`](./dist) (e.g. `dist/investor-pitc
 /plugin install exec-os@exec-os
 ```
 
-The first command registers this repo as a marketplace; the second installs the plugin with all six skills.
+The first command registers this repo as a marketplace; the second installs the plugin with all seven skills.
 
 ### Option C - manual / local
 
@@ -155,6 +158,8 @@ The skills are not invented from first principles; each is calibrated on establi
 **Due diligence and data room** (data-room-ops) use a jurisdiction-neutral taxonomy, with the **reference standard selected at runtime from your configured jurisdiction**, because investor expectations for a seed data room differ materially by market and preparing to the wrong one makes a founder look unprepared to their actual investors. The worked example shipped with the skill is the Swiss one, derived from the [SICTIC / Swiss ICT Investor Club](https://www.sictic.ch/) due diligence checklist and the Swiss Angel Investor Handbook, [Innosuisse](https://www.innosuisse.admin.ch/) screening criteria, a Startup Board Academy governance due diligence list, and an M&A acquisition request list (corporate plus engineering and infrastructure). These map to the canonical data room taxonomy and the per-stage profiles (seed to M&A). The real estate profile and the real estate pitch mode are the RealEstate-OS method, mirrored unchanged.
 
 **Pitch documents** (investor-pitch-ops, collateral-pitch-ops) are calibrated on decks and teasers that were reviewed by the founder and an institution, and on market practice for teasers, investment memoranda and bank credit memos: one reader per document, every claim with its status, DSCR every year for a lender, the page count asserted, every slide rendered before it ships.
+
+**Technical documentation** (software-dossier-ops) uses the C4 vocabulary for its architecture levels (context, containers, components), the Keep a Changelog groups for the repository changelog, and a decisions log in the spirit of architecture decision records. Its own rule comes first: every number is produced by a command in the run, and the repository is the source.
 
 **Team and organization design** (functional-hr-ops) draws on [Team Topologies](https://teamtopologies.com/) (Skelton and Pais) for team types, interaction modes, and cognitive load; the Spotify engineering model (squads, tribes, chapters, guilds); Apple's functional organization as described in the Harvard Business Review article [How Apple Is Organized for Innovation](https://hbr.org/2020/11/how-apple-is-organized-for-innovation); Amazon's two-pizza and single-threaded-leader model; and the classic structural heuristics, Dunbar's number for group size, Conway's law for team-to-architecture alignment, span-of-control limits, and Tuckman's stages as the case for stable over project teams.
 
@@ -176,6 +181,6 @@ MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Aron Clementi.
 
 **Download [`guide/exec-os-explorer.html`](./guide/exec-os-explorer.html) and open it in a browser.** GitHub shows HTML as source, so use the download button. One self-contained file, no dependencies, and it ships inside every skill package.
 
-It is organised by **the job you are doing**, not by the skill. Four tabs: the 7 jobs with their chains, the rules that make each work and what breaks it · the 6 skills as cards with clickable boundaries · how it holds together · a glossary of 53 terms, one line each.
+It is organised by **the job you are doing**, not by the skill. Four tabs: the 8 jobs with their chains, the rules that make each work and what breaks it · the 7 skills as cards with clickable boundaries · how it holds together · a glossary of 59 terms, one line each.
 
 **For everything about one skill, open its `SKILL.md`.** The explorer is how they fit together and deliberately does not restate them.

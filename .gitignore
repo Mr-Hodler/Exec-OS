@@ -22,7 +22,7 @@ _archive/
 
 # Node / tooling (if added later)
 node_modules/
-dist/
+# dist/ is NOT ignored: it holds the built .skill packages, which are committed
 *.log
 *.bak
 *.bak[0-9]
@@ -30,3 +30,7 @@ dist/
 __pycache__/
 *.pyc
 .obsidian/
+
+# Segreti e file locali di Claude, mai nei commit
+.claude/settings.local.json
+CLAUDE.local.md

@@ -1,6 +1,6 @@
 # Setup
 
-Exec-OS is configuration-driven. Every skill reads `.exec-os-config.yml` **first**, before doing any work. Set that file up once and the six skills share it.
+Exec-OS is configuration-driven. Every skill reads `.exec-os-config.yml` **first**, before doing any work. Set that file up once and the seven skills share it.
 
 ## 1. Connect your platform
 
@@ -55,6 +55,8 @@ Prep a seed-stage data room for SICTIC investors.      # data-room-ops
 Write the bank teaser for the screen project.          # investor-pitch-ops
 Write the sales deck from my Founder-OS project.       # collateral-pitch-ops
 Build an investor list and score it.                   # investor-management-ops
+Write the technical dossier of this repository.        # software-dossier-ops
+Send a dev status update on the product.               # software-dossier-ops
 Scan my Documents folder and advise on cleanup.        # workspace-ops (read-only)
 ```
 

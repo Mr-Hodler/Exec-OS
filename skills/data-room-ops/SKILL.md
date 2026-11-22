@@ -20,7 +20,7 @@ The **library and the examination counter** of Exec-OS. It does two jobs, and yo
 1. **Data Room.** Gather every document about one subject into one canonical, examiner-ready room, from wherever the documents are, and keep it honest: no gaps, no stale files, no version conflicts, no duplicates.
 2. **Diligence.** Package the room for a named examiner (an investor, a lender, a board, an auditor, a jury, an acquirer), gate it by sensitivity, prove it against a named checklist, answer the questions, deliver, log.
 
-It writes no strategy and no outward pitch. Strategy, numbers and legal come from Founder-OS; teasers, decks and memos from `investor-pitch-ops`; customer material from `collateral-pitch-ops`. This skill collects them, checks them against what the examiner will ask, and shows each party exactly what it should see.
+It writes no strategy and no outward pitch. Strategy, numbers and legal come from Founder-OS; teasers, decks and memos from `investor-pitch-ops`; customer material from `collateral-pitch-ops`; the technical dossier of a software product from `software-dossier-ops`. This skill collects them, checks them against what the examiner will ask, and shows each party exactly what it should see.
 
 ---
 

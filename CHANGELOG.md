@@ -2,6 +2,30 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.9.0] - 2026-11 - software-dossier-ops: the technical record of what is built
+
+**A seventh skill, and the first one about the product itself.** It writes and keeps the technical documentation of a software product from its repository, for two readers at once: a developer, and a non-specialist who has to understand where every piece of data lives, what works today and what is missing. Four modes: full dossier (context, how it is built, production, sequences, data, rules, roles, stack, security, path to production, decisions), dated status update with a message of at most 12 lines to send, milestone report with twelve fixed sections, repo sync of README, `CHANGELOG.md`, decisions log and version strings.
+
+**Why it lives here and not in Founder-OS.** It decides nothing about the product: it presents what the repository holds, the same way the pitch skills present what Founder-OS decided. It is horizontal (any product, stack, host, team size, with or without a Founder-OS project), and its output is evidence three sibling skills already need: `data-room-ops` for a technical due diligence, the pitch skills for "what exists today", `investor-management-ops` for the board pack.
+
+**The rules that carry it:** every number is produced by a command in the run, and the commands are kept in the repo; three states only (done, partial, missing); exactly one current-state part in the document, replaced by each status update; the repository is the source and the reading copy is built from it; what was not done is said.
+
+**Added to the skill as received**, all of it project-independent:
+
+- **The frontmatter did not parse.** The description was a plain YAML scalar containing `: `, the same defect that kept another skill from installing. It is folded YAML now, 985 characters.
+- **A write boundary.** It writes the docs, the README, the changelog, the decisions log, the version strings and the reading copy; it never changes application code, tests, CI or infrastructure. Where code and document disagree, the code is the fact and the difference is reported.
+- **The version number is not its decision**: the owner or the release process picks it, the skill aligns the strings.
+- **A secret found in the repository or its history** is reported at once as a finding and never copied.
+- **The skeleton of the document is stated** (header, current-state part, chapters, historical parts, sources), and chapter 1 of a fresh dossier is the current-state part until the first status update replaces it, so a document can never carry two state tables.
+- **One product per dossier**, an external copy cut by chapter for its reader, the message drafted for the owner to send.
+- **Fallbacks**: no issue tracker (local git, and which facts could not be read), no headless browser for the diagrams, a connector on the wrong account.
+- Dependency licences in the stack chapter; accounts, backup and restore, and monitoring in the path to production; a single person who alone holds something the product needs named as a risk.
+- Canonical section names in English, written in the language of the document; no product, company or house-style names.
+
+**A packaging defect from v0.8.0, repaired.** `dist/` sat in `.gitignore` under a tooling comment, so the four packages built in v0.8.0 were never committed: the plugin installed correctly from `skills/`, but the one-click `.skill` files the README points to existed on one disk only. The rule is removed, all seven packages are committed, and `scripts/build.py` now fails when a package it built is ignored by git.
+
+**Wired into the rest:** `data-room-ops` files the dossier under product and technology and uses it as the evidence for the engineering and infrastructure diligence; the pitch spine reads its state table; the board pack reads its latest status update; in a Founder-OS project the reading copy is `03-product/technical-dossier`. README, SETUP, the plugin descriptions and the manual describe seven skills.
+
 ## [v0.8.0] - 2026-10 - Exec-OS presents: two pitch skills, the data room for any subject, investor-ops split
 
 **Founder-OS decides, Exec-OS presents and delivers.** The documents that outsiders read (teaser, deck, memo, business plan, sales deck) were authored in Founder-OS `narrative-assets-ops`, which is a presentation job, not a strategy job; a one-off bank teaser for a small vehicle had to go through a story backbone fed by ten upstream skills; the real estate teaser, the best-calibrated document in the suite, lived only in RealEstate-OS and could not serve anything else. Four skills now replace `investor-ops` and take over `narrative-assets-ops`, which leaves Founder-OS in the same release.

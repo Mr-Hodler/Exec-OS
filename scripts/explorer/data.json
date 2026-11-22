@@ -235,6 +235,48 @@
    "feeds": [
     "data-room-ops"
    ]
+  },
+  {
+   "n": "software-dossier-ops",
+   "g": "Product",
+   "q": "How is this software built, where does every piece of data live, what works today and what is missing?",
+   "reach": [
+    "A product needs its first technical documentation, or someone says document everything",
+    "Somebody asks where we are: a dated status update and a message ready to send",
+    "A milestone, a version or a sprint just closed",
+    "The README, the changelog or the version strings no longer match the code"
+   ],
+   "nf": [
+    {
+     "w": "deciding what the product should be",
+     "o": "Founder-OS product-design"
+    },
+    {
+     "w": "the version number, the product changelog for users",
+     "o": "Founder-OS product-manager"
+    },
+    {
+     "w": "filing it for a technical due diligence",
+     "o": "data-room-ops"
+    },
+    {
+     "w": "running a security test or an audit",
+     "o": "a specialist; the dossier reports what was tested and what was not"
+    }
+   ],
+   "gives": [
+    "Full dossier: context, how it is built, production, sequences, data, rules, roles, stack, security, path to production, decisions",
+    "Status update: a dated current-state part of about four pages, plus a message of at most 12 lines",
+    "Milestone report: one historical part with twelve fixed sections",
+    "Repo sync: README first screen, CHANGELOG entry, decisions log, version strings, all consistent"
+   ],
+   "rule": "<b>The repository is the source, the document is the reading copy, and every number is produced by a command in the run.</b> Three states only: done, partial, missing. It writes documentation and never changes application code.",
+   "feeds": [
+    "data-room-ops",
+    "investor-pitch-ops",
+    "collateral-pitch-ops",
+    "investor-management-ops"
+   ]
   }
  ],
  "gloss": [
@@ -608,6 +650,48 @@
    "e": "",
    "d": "The RealEstate-OS teaser, data room method and knowledge, copied unchanged by <code>scripts/sync_re_mirror.py</code>. Never edited in Exec-OS.",
    "o": "investor-pitch-ops · data-room-ops"
+  },
+  {
+   "g": "Software and its documentation",
+   "t": "Reading copy",
+   "e": "",
+   "d": "The one visual document per product, built from the repository and never typed by hand in parallel.",
+   "o": "software-dossier-ops"
+  },
+  {
+   "g": "Software and its documentation",
+   "t": "Current-state part",
+   "e": "",
+   "d": "The first, dated part of the dossier. There is exactly one; a status update replaces it.",
+   "o": "software-dossier-ops"
+  },
+  {
+   "g": "Software and its documentation",
+   "t": "Historical part",
+   "e": "",
+   "d": "One part per closed milestone, with twelve fixed sections. Appended, never reordered.",
+   "o": "software-dossier-ops"
+  },
+  {
+   "g": "Software and its documentation",
+   "t": "Repo sync",
+   "e": "",
+   "d": "README first screen, CHANGELOG entry, decisions log and version strings brought to one consistent state.",
+   "o": "software-dossier-ops"
+  },
+  {
+   "g": "Software and its documentation",
+   "t": "Decisions log",
+   "e": "",
+   "d": "One row per decision: number, date, decision, who took it. A changed decision is a new row.",
+   "o": "software-dossier-ops"
+  },
+  {
+   "g": "Software and its documentation",
+   "t": "Done, partial, missing",
+   "e": "",
+   "d": "The only three states. Partial names what exists and what does not.",
+   "o": "software-dossier-ops"
   }
  ],
  "own": [
@@ -684,6 +768,18 @@
   {
    "id": "claims-ledger.md",
    "o": "investor-pitch-ops"
+  },
+  {
+   "id": "the technical dossier",
+   "o": "software-dossier-ops",
+   "has": "what the repository holds, in three states, with every number measured in the run",
+   "not": "what the product should be, which is Founder-OS product-design"
+  },
+  {
+   "id": "CHANGELOG.md in the repo",
+   "o": "software-dossier-ops",
+   "has": "one line per merged change a user or a developer would notice",
+   "not": "the version number and the product changelog for users, which are Founder-OS product-manager"
   }
  ],
  "miss": [
@@ -730,6 +826,60 @@
    "br": [
     "Sending a pitch deck to a bank.",
     "Writing the teaser before the intake: the partner fee and the reserved slots arrive after the document went out."
+   ]
+  },
+  {
+   "id": "dossier",
+   "t": "Document the software",
+   "j": "A developer and a non-specialist both understand, at first read, what is built and what is not.",
+   "chain": [
+    {
+     "s": "software-dossier-ops <span style='color:var(--faint)'>Read</span>",
+     "h": "decisions log, README and changelog, the code map, the git history since the last report; the owner is asked only what no file holds"
+    },
+    {
+     "s": "software-dossier-ops <span style='color:var(--faint)'>Full dossier</span>",
+     "h": "repo docs with their Mermaid diagrams, then one visual reading copy built from them, every figure rendered and looked at"
+    },
+    {
+     "s": "software-dossier-ops <span style='color:var(--faint)'>Status update</span>",
+     "h": "the dated current-state part replaces the previous one, and a message of at most 12 lines is drafted for the owner to send"
+    },
+    {
+     "s": "software-dossier-ops <span style='color:var(--faint)'>Repo sync</span>",
+     "h": "README first screen, CHANGELOG entry, decisions log and version strings aligned, on a branch with a pull request"
+    },
+    {
+     "s": "data-room-ops <span style='color:var(--faint)'>Sync</span>",
+     "h": "files the reading copy under product and technology; a technical due diligence is answered from its chapters"
+    }
+   ],
+   "rules": [
+    {
+     "h": "Every number comes from a command in the run",
+     "b": "A count copied from the previous report is the commonest way a technical document stops being true. The commands are kept in the repo, so the next run measures the same way."
+    },
+    {
+     "h": "Exactly one current state",
+     "b": "A new status update replaces the old one. Its lasting facts already live in the historical parts and in the changelog."
+    },
+    {
+     "h": "Done, partial, missing",
+     "b": "<i>In progress</i> says nothing. Partial names what exists and what does not."
+    },
+    {
+     "h": "It never changes the code",
+     "b": "Where code and document disagree, the code is the fact, the document is corrected, and the difference is reported."
+    }
+   ],
+   "ex": {
+    "t": "",
+    "s": []
+   },
+   "br": [
+    "A second current state left beside the old one.",
+    "A diagram drawn by hand in the document and absent from the repo.",
+    "A security chapter that lists only what went well."
    ]
   },
   {
@@ -1219,7 +1369,7 @@
   }
  ],
  "lean": [
-  "<b>Fill in <code>.exec-os-config.yml</code> first.</b> Scope and blacklist, the jurisdiction, the linked Founder-OS repos, the target company. All six skills read it before doing anything, and one of them refuses to start without its safety boundary.",
+  "<b>Fill in <code>.exec-os-config.yml</code> first.</b> Scope and blacklist, the jurisdiction, the linked Founder-OS repos, the target company. All seven skills read it before doing anything, and one of them refuses to start without its safety boundary.",
   "<b>Run Scan, then Advise, before you touch anything.</b> Nothing changes on disk, and you get both the report and the plan that v1.1 will replay.",
   "<b>Write the Organization Model even if it is one page.</b> Units with what they own, roles with an explicit <i>not responsible for</i>, and one Accountable per decision. It is the contract the file placement is derived from.",
   "<b>Bootstrap the room once, then let Sync keep it current.</b> Bootstrap is idempotent, so re-running is safe when you are unsure.",
@@ -1231,7 +1381,7 @@
   {
    "n": "The config",
    "f": ".exec-os-config.yml",
-   "w": "Read first by all six skills, preferring <code>.exec-os-config.local.yml</code> where it exists. Each reads a different slice, and nothing in here is asked of you twice.",
+   "w": "Read first by all seven skills, preferring <code>.exec-os-config.local.yml</code> where it exists. Each reads a different slice, and nothing in here is asked of you twice.",
    "k": [
     [
      "workspace_ops.scope_paths",
@@ -1362,7 +1512,7 @@
  "title": "Exec OS: how to use it",
  "h1": "Exec OS",
  "h1sub": "how to actually use it",
- "sub": "Organised by <b>the job you are doing</b>, not by the skill. Six skills, one config, and the shared standards that cut across every mode of every one of them. Each job shows which skill to run in what order, what it hands to the next, the rules that make it work, and what breaks it. <b>For everything about one skill, open its <code>SKILL.md</code>; for what it will do before you run it, open <code>HANDBOOK.md</code></b>. This page is how the six fit together.",
+ "sub": "Organised by <b>the job you are doing</b>, not by the skill. Seven skills, one config, and the shared standards that cut across every mode of every one of them. Each job shows which skill to run in what order, what it hands to the next, the rules that make it work, and what breaks it. <b>For everything about one skill, open its <code>SKILL.md</code>; for what it will do before you run it, open <code>HANDBOOK.md</code></b>. This page is how the seven fit together.",
  "footer": "Exec OS &middot; everything about one skill lives in its <code>SKILL.md</code> &middot; what a skill needs and returns is in <code>HANDBOOK.md</code> &middot; why each rule exists is in <code>CHANGELOG.md</code> &middot; generated by <code>scripts/explorer/build.py</code>, do not edit by hand",
  "model": [
   {
