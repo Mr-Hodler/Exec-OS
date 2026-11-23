@@ -1,6 +1,6 @@
 # Print and build: how an outward document is rendered and proven
 
-Read by `investor-pitch-ops`, `collateral-pitch-ops` and `investor-management-ops` before producing any PDF, deck or HTML. The page-flow mechanics are the RealEstate-OS build notes, mirrored word for word in `investor-pitch-ops` as `references/build-notes.md`; this file adds the readability floor and the fallbacks that the RealEstate-OS notes assume away.
+Read by `investor-pitch-ops`, `collateral-pitch-ops`, `investor-management-ops` and `engineering-report` before producing any PDF, deck or HTML. The page-flow mechanics are the RealEstate-OS build notes, mirrored word for word in `investor-pitch-ops` as `references/build-notes.md`; this file adds the readability floor and the fallbacks that the RealEstate-OS notes assume away.
 
 ## Readability floor, printed
 

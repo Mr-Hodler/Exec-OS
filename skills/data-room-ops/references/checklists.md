@@ -123,7 +123,7 @@ Corporate request areas:
 - **C. Regulatory matters** -> 03_Legal and 04_Security. Licenses, regulatory filings, compliance posture.
 - **D / E. Material contracts, assets, real estate, etc.** -> 03_Legal, 07_Commercial as applicable.
 
-Engineering and infrastructure DD -> 06_Product_&_Technology. **Where `software-dossier-ops` has run, its dossier is the evidence**: stack and code structure, architecture and flows, development process and CI/CD, the security chapter with open findings, the path to production. An item the dossier marks `missing` is a gap with an owner, not a blank:
+Engineering and infrastructure DD -> 06_Product_&_Technology. **Where `engineering-report` has run, its dossier is the evidence**: stack and code structure, architecture and flows, development process and CI/CD, the security chapter with open findings, the path to production; its system page, in the external copy, shows the architecture as built, with what is observed running and what is only declared. An item the dossier marks `missing` is a gap with an owner, not a blank:
 
 - **EA General:** team size and structure (org chart), roles, experience and seniority mix, key-person dependencies, contractor vs employee ratio, locations, remote policy, retention/turnover.
 - **EB Technical expertise:** core competencies, languages/frameworks/tools, experience with the stack, skill gaps, security-practice familiarity.

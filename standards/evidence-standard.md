@@ -1,6 +1,6 @@
 # Evidence standard: provenance, one source, names that carry their denominator, one subject
 
-Read by every Exec-OS skill that writes or files something an outside party reads: `investor-pitch-ops`, `collateral-pitch-ops`, `data-room-ops`, `investor-management-ops`. Numbers in an outward document carry a source and a date. **Prose usually does not, and that is where the damage happens.** A miscalculated number is caught by a recomputation; a sentence asserting that a permit is pending, when it was granted, is caught by the recipient.
+Read by every Exec-OS skill that writes or files something an outside party reads: `investor-pitch-ops`, `collateral-pitch-ops`, `data-room-ops`, `investor-management-ops`, `engineering-report`. Numbers in an outward document carry a source and a date. **Prose usually does not, and that is where the damage happens.** A miscalculated number is caught by a recomputation; a sentence asserting that a permit is pending, when it was granted, is caught by the recipient.
 
 > Real estate deals follow the mirrored RealEstate-OS version of this file, `knowledge/evidence-standard.md`, word for word. This file is the same discipline written for any subject: a company, an asset, a vehicle, a project.
 

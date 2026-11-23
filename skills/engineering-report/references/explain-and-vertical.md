@@ -1,0 +1,54 @@
+# Explain and Vertical: the two documents written on request
+
+Both live in the repository, both point into the code instead of copying it, and both are short: a reader finishes one in ten minutes.
+
+## Explain (mode E): `docs/milestones/<id>.md`
+
+One unit of work, resolved to a commit range first (`references/discovery.md`, section 2). Header line: unit, state (planned, in progress at <date>, closed on <date>), how it was resolved.
+
+| # | Section | Content |
+|---|---|---|
+| 1 | In one line | What the product can do after this unit that it could not do before. Then a small table: dates, range, pull requests, commits, files changed, lines added and removed, people |
+| 2 | Why it existed | The goal **quoted from its owner** (tracker milestone, plan, roadmap item) with the link. No stated goal: say so, and label the goal read back from the code as an inference |
+| 3 | What changed, by area | Area of the system (the components of the system model or the top-level folders) · what it does now · pull requests. An area untouched is not listed |
+| 4 | The changes that carry it | Three to seven commits or pull requests, each with what it did and why it mattered. **The rest are counted, never listed**: "34 further commits: tests, dependency updates, formatting" |
+| 5 | Decisions taken | The rows of the decisions log dated inside the range, and any decision visible only in a pull request discussion, now written into the log. A product decision recorded by its owner is cited by its identifier, not restated |
+| 6 | Data and interfaces changed | Migrations, schema or contract changes, new or removed endpoints, configuration and environment variables **by name only**, anything a consumer or an operator must do |
+| 7 | Tests and checks | What was added, the state of the pipeline at the closing commit, what review found, what was not tested |
+| 8 | Left out or deferred | What was in the goal and did not enter, with where it went (issue, next unit) |
+| 9 | How to verify | The commands or the steps that show it working, on which environment |
+| 10 | Links | Issues, pull requests, release, the dossier chapters and the verticals this unit touched, the previous and the next unit |
+
+Rules:
+
+- **Choosing the changes that carry it.** In this order: a change that introduced a new entry point, entity, store or external dependency; one that changed a contract or a migration; one that a later change in the same unit depended on; one the review discussed at length. Size alone is never the criterion: a generated file can be the largest diff.
+- **Reverts and reworks are part of the story.** Something merged and reverted inside the unit is said in section 4 or 8, not hidden by the net diff.
+- **No judgement on people.** The document says what changed, not who was slow.
+- **The index.** `docs/milestones/README.md`: one row per unit, in order, with dates, state, the one line of section 1 and the link.
+- **A unit still open** is rewritten in place at each run, with its date in the header; when it closes, the header changes and nothing else is duplicated.
+- **The milestone report (mode C) links here.** Its section 2 becomes the one line and the table of section 1, plus the link.
+
+## Vertical (mode F): `docs/verticals/<topic>.md`
+
+One topic, followed through every layer it touches.
+
+| # | Section | Content |
+|---|---|---|
+| 1 | Scope | The topic in two lines, and what is deliberately out |
+| 2 | The path through the system | One sequence or flow diagram, from the entry point to storage and back, drawn from the system model where it exists |
+| 3 | Where it lives | Layer · file and function · what it does there. Pointers by path and name |
+| 4 | Data | What is read and written, in which store, what is personal data, how long it is kept |
+| 5 | Rules and edge cases | The rules the code enforces, each with its pointer; what happens at the limits |
+| 6 | Configuration and secrets | Names and where they are set, per environment. Never a value |
+| 7 | Failure modes | What can fail, what the user sees, what is logged, which alert fires |
+| 8 | Tests | What covers it, and the gaps |
+| 9 | History | The units of work that shaped it (links to their Explain documents) and the decisions |
+| 10 | Open points | With owner where there is one |
+
+Rules:
+
+- **A vertical is written when a reader needs the topic whole** and it is spread over three or more places. One file that already explains itself gets a link, not a document.
+- **It cites the dossier.** Chapter 6 owns the data model, chapter 8 the roles, chapter 10 the security findings. A vertical takes the slice it needs by reference.
+- **It expires.** The header carries the commit it was verified against. A later run that finds the cited functions moved or changed marks the vertical stale in the index until it is rewritten.
+- **The index.** `docs/verticals/README.md`: one row per topic, with the commit it was verified against and whether it is current or stale.
+- **Typical topics**, as examples only: sign-in and sessions, permissions, payments and billing, one entity from creation to deletion, the path of a deploy, one external integration, notifications, background jobs, search, import and export, how errors are handled.

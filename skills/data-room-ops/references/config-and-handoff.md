@@ -40,7 +40,7 @@ The diligence modes write only into `99_DD_QA_&_Trackers` (Q&A tracker, evidence
 When a checklist item or a DD question has no evidence in the room:
 
 1. It exists at a source: Sync it.
-2. It does not exist yet: route a **produce request** to the skill that owns it. Founder-OS for strategy, numbers, product and legal (for example `financial-planning`, `revenue-business-model`, `corporate-legal` for an SHA, term sheet or cap table); `investor-pitch-ops` for a teaser, memo, instrument note or waterfall memo; `collateral-pitch-ops` for customer-facing material; `software-dossier-ops` for the technical dossier, the architecture and the engineering and security evidence of a software product. A real estate project of the company that owns RealEstate-OS does not belong in this room at all: it stays in `realestate-os:dd-dataroom`.
+2. It does not exist yet: route a **produce request** to the skill that owns it. Founder-OS for strategy, numbers, product and legal (for example `financial-planning`, `revenue-business-model`, `corporate-legal` for an SHA, term sheet or cap table); `investor-pitch-ops` for a teaser, memo, instrument note or waterfall memo; `collateral-pitch-ops` for customer-facing material; `engineering-report` for the technical dossier, the architecture and the engineering and security evidence of a software product. A real estate project of the company that owns RealEstate-OS does not belong in this room at all: it stays in `realestate-os:dd-dataroom`.
 3. Mark the row **missing** with owner, route and expected date. Never answer from assumption.
 
 ## Handoffs with the other Exec-OS skills
