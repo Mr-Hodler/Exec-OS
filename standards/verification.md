@@ -14,6 +14,7 @@ A full adversarial pass is too heavy for a two-page teaser. Run these, print eac
 6. **One subject**: no fact from another project in the folder, unless labelled as a benchmark.
 7. **No em dash** anywhere in the output.
 8. **Print floor met** (`standards/print-and-build.md`) and the page count asserted.
+9. **For a technical document from `engineering-report`: the tier check.** The first page says which copy it is. No finding or alert in detail, no account holder, no identifier of a resource, no place where a secret is kept. Security appears as a posture summary and counts. Every link in it points to an outside copy.
 
 ## Long documents (memo, deck, business plan, FAQ, DD answers): the adversarial pass
 

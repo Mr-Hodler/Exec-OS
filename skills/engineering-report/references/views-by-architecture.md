@@ -1,0 +1,52 @@
+# Views, diagrams and figures by architecture
+
+The same nine views do not serve every product. A library has no runtime; an edge application is its routes and bindings; a data platform is its lineage. Detect the shape first (`references/discovery.md`), write it in the model as `profile`, then lead with the view that explains that shape and say which views do not apply, with the reason (`not_applicable` in the model). A view that does not apply is hidden; a view that applies and could not be read stays, and says what was not read.
+
+## 1. Profiles
+
+| Profile | How it shows in the repository | Lead view | Diagrams that explain it | Figures that matter | Usually not applicable |
+|---|---|---|---|---|---|
+| **Single application** (one deployable, layered or modular) | One main manifest, one entry point, one container or platform file | Code | Containers and components; one sequence for the main flow; the state machine if there is one | Code by module, churn hotspots, tests, migrations | Network beyond one entry point |
+| **Services** (several deployables calling each other) | Several manifests or a workspace, several container or service definitions, an interface description per service | Runtime | Service map with calls and queues; one sequence per critical flow; ownership per service | Deploys per service, failed runs, calls between services, queues | none |
+| **Event-driven or pipeline** | Queue, topic or stream definitions; workers; schedules | Runtime, grouped by flow | Event flow from producer to consumers; retry and dead-letter paths | Queue depth and failures where observable, job durations | Network |
+| **Serverless or edge** | Function or worker definitions, route tables, bindings to stores | Network, then runtime | Request path: domain, route, function, bindings; what runs at the edge and what at the origin | Routes, functions, bindings, last deploy per environment | Containers |
+| **Client and backend** (web, mobile or desktop client with a server) | A client package and a server package; store or bundle configuration | Code, then delivery | Client, programming interface, server; release channels and versions in the field | Interface versions, client releases, share of users per version where readable | none |
+| **Data or machine-learning platform** | Job graphs, transformations, schemas, model or dataset registries | Data | Lineage from sources to outputs; what is recomputed when | Jobs, datasets, freshness, failed runs | Network |
+| **Library, kit or command-line tool** | A package manifest with a public interface, no deploy definition | Code, then delivery | Public interface and its layers; supported versions | Releases and their cadence, public surface, open defects, dependents where readable | Runtime, network, data |
+| **Infrastructure repository** | Infrastructure definitions only | Runtime, by environment | Resources per environment; network zones and what crosses them | Resources by kind, drift between declared and observed | Code beyond modules |
+| **Static site or content** | A site generator, content folders, a hosting file | Delivery | Build and publish path; domains | Pages, build time, last publish | Runtime, data |
+| **Plugin, extension or skills repository** | Packages meant to be installed into a host application | Code, then delivery | Packages and what they share; the path from source to installed package | Packages, shared files, release cadence | Runtime, network, data |
+
+A product that fits two profiles (services with an edge front, a platform with a client) takes both lead views, in the order a new reader would need them. A shape not in the table is described in one line and gets the nine views in their default order.
+
+## 2. Charts on the overview
+
+Drawn by the page from `docs/facts.json`, with no library. Each appears only when its figure exists.
+
+| Chart | From | Reads as |
+|---|---|---|
+| Evidence | The level of every item | One stacked bar: how much of the system is observed, declared, planned, unknown |
+| Activity | Commits per week, last 26 weeks | Is the work continuous, bursty, stopped |
+| Where the code is | Lines by top-level folder | What the product is made of, by weight |
+| Languages | Lines by language | The stack in one glance |
+| Hotspots | Files changed most often in the period | Where change concentrates, and with it risk |
+| Units of work | Start, end and due date of each unit | A timeline: what closed when, what is late |
+| Findings and alerts | The security register | Internal build only: by area and severity. The repository build shows two totals as cards, the external build nothing |
+
+Rules, the same as for every figure in the report: bars only where the data has magnitude; one hue per chart; the value written beside the bar; an estimate marked as one; no decoration.
+
+## 3. The other formats
+
+The model is the source; the page is one rendering of it.
+
+| Need | Format | How |
+|---|---|---|
+| A diagram inside the README or a repo document | Diagram text, in the repository's diagram language | `build_system_view.py <model> --mermaid <view>` prints the flowchart of one view; other languages are written from the same model by hand |
+| A figure in the dossier | The same diagram, rendered | Rendered locally at 2x (SKILL.md section 9) |
+| A summary in a pull request, a chat or the README | A short table | `build_system_view.py <model> --summary` prints it as Markdown |
+| The whole system, to explore | The page | `build_system_view.py <model> <out.html>` |
+| The whole system, on paper | The page, printed | One view per page, every view built |
+| Another tool or skill | The model and the figures | `docs/system-model.json`, `docs/facts.json` |
+| A page that refreshes itself | The live page | Only where the environment hosts one (`references/system-model.md`, section 5) |
+
+Whatever the format, the tier rule holds (`references/safe-operation.md`): anything that goes to a public place is produced with `--external`, which keeps the open tier only (the code and delivery views, open figures, no hotspots, no security).

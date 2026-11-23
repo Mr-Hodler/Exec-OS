@@ -34,7 +34,7 @@ For each candidate file, decide:
 | `04-revenue-business-model/` (business model, pricing) | `07_Market_&_Commercial` |
 | `06-legal/product/` (ToS, privacy, AI and data compliance) | `03_Legal_&_Compliance` |
 | `06-legal/ip/` | `04_IP_Data_&_Security` |
-| `03-product/` (product definition, architecture page, roadmap, feature map, and the `technical-dossier` and the external build of `system-view` written by `engineering-report`) | `06_Product_&_Technology` |
+| `03-product/` (product definition, architecture page, roadmap, feature map, and the `technical-dossier` and `system-view` written by `engineering-report`: both are already the outside copies. A security register, an internal dossier or an internal build of the page found in a source folder is never synced: it is reported to the owner as misplaced) | `06_Product_&_Technology` |
 | `02-market-intel/`, `07-gtm/`, `01-validation/` (ICP register, value proposition, evidence) | `07_Market_&_Commercial` |
 | `10-metrics/` | `09_Traction_&_Metrics` |
 | `05-risk/` | `00_Overview` (risk narrative) and `99_DD_QA_&_Trackers` (register) |

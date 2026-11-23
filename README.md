@@ -47,11 +47,11 @@ Seven skills, split by job and by reader.
 | **collateral-pitch-ops** | The pitch for the market | Sales deck, one-pager, product deck, ROI calculator, partner deck, integration brief, press kit, launch page | customers, partners, press |
 | **data-room-ops** | The library and the examination counter | The data room for one subject, from any source; gaps against a named checklist; DD answers from evidence; the FAQ; grant annexes; audit evidence; every disclosure logged. Profiles: company, real estate, asset | whoever examines you |
 | **investor-management-ops** | The investor relations desk | Investor and lender list, fit scoring, outreach, the raise as a CRM pipeline, prospect updates, board pack and investor letter | investors and lenders, before and after |
-| **engineering-report** | The engineering desk | What is built and what runs, read from the repository and the resources around it. Seven modes: full technical dossier (architecture, flows, data, roles, security, path to production), dated status update with a message ready to send, milestone report, repo sync (README, changelog, decisions log, version strings), Explain (one document per milestone, epic or release: M1, M2 ...), Vertical (one topic across the stack), Live view (interactive system map and engineering dashboard with alerts and drift). Any stack, host, tracker or cloud, detected at each run | developers and non-specialists: owner, partner, a technical due diligence |
+| **engineering-report** | The engineering desk | What is built and what runs, read from the repository and the resources around it through whatever connector is there. Eight modes: full technical dossier (architecture, flows, data, roles, security, path to production), dated status update with a message ready to send, milestone report, repo sync (README, changelog, decisions log, version strings), Explain (one document per milestone, epic or release: M1, M2 ...), Vertical (one topic across the stack), Live view (interactive system map and engineering dashboard), Security review (read-only, ten areas, findings with severity and remedy). Read-only and safe by construction: metadata only, nothing sensitive kept in a repository, an internal dossier and an outside copy | developers and non-specialists: owner, partner, a technical due diligence |
 | **workspace-ops** | The substrate | Keep files and workspaces organized across all companies, audit generated deliverables for overlap and stale claims, infer the de-facto org from the file topology. Advice-only in v1.0 | you |
 | **functional-hr-ops** | The team architect | Org design, team operations, workforce planning, hiring, org rollout; the Organization Model workspace-ops mirrors | you |
 
-**Who writes, who files, who sends.** The two pitch skills write. data-room-ops files and answers examiners. investor-management-ops sends and keeps the relationship. engineering-report reports what the repository and the platforms hold and never changes the code, nor the state of anything it reads. None of them decides strategy, the product, prices or terms: that is Founder-OS (term sheet, SAFE, SHA and cap table are Founder-OS `corporate-legal`; what the product should be and its version number are `product-design` and `product-manager`).
+**Who writes, who files, who sends.** The two pitch skills write. data-room-ops files and answers examiners. investor-management-ops sends and keeps the relationship. engineering-report reports what the repository and the platforms hold, security included, and never changes the code, nor the state of anything it reads. None of them decides strategy, the product, prices or terms: that is Founder-OS (term sheet, SAFE, SHA and cap table are Founder-OS `corporate-legal`; what the product should be and its version number are `product-design` and `product-manager`).
 
 **Which skill for a teaser, a deck, a memo, a term sheet, a DD:**
 
@@ -62,7 +62,7 @@ Seven skills, split by job and by reader.
 | Data room, DD answers, FAQ | data-room-ops | data-room-ops (asset profile) | data-room-ops (mirror) | RealEstate-OS `dd-dataroom` |
 | Term sheet, SHA, cap table | Founder-OS `corporate-legal` | Founder-OS `corporate-legal` | Founder-OS `corporate-legal` | RealEstate-OS `dd-dataroom` |
 | DD on someone else's deal | Investor-OS | Investor-OS | Investor-OS | RealEstate-OS `deal-validator` |
-| Technical dossier, dev status update, a milestone or release explained, system map and alerts, README of a software product | engineering-report | engineering-report | engineering-report | engineering-report |
+| Technical dossier, dev status update, a milestone or release explained, system map, security review, README of a software product | engineering-report | engineering-report | engineering-report | engineering-report |
 
 **Shared standards** in `standards/` travel inside every package: the evidence standard (claims ledger, one source, denominators, one subject), the deal intake, the pitch spine, KPI definitions including the lender set, the deck kit, print and build, and verification. **The real estate method** in `knowledge/` and the mirrored files are copied unchanged from RealEstate-OS by `scripts/sync_re_mirror.py`; never edit them here.
 
@@ -115,7 +115,7 @@ Exec-OS/                                 # repo root = the plugin AND the market
 │   ├── collateral-pitch-ops/            # formats, readers
 │   ├── data-room-ops/                   # canonical-structure, sync, audit, checklists, packaging, qa-and-evidence, real-estate/ (mirror), templates/dataroom (mirror)
 │   ├── investor-management-ops/         # investor-sourcing-and-outreach, reporting
-│   ├── engineering-report/              # discovery, explain-and-vertical, system-model, signals; scripts/ (repo_facts, build_system_view)
+│   ├── engineering-report/              # safe-operation, security-review, discovery, explain-and-vertical, system-model, views-by-architecture, signals; scripts/ (repo_facts, build_system_view)
 │   ├── workspace-ops/                   # advice-only v1.0
 │   └── functional-hr-ops/
 ├── dist/                                # one .skill package per skill, built by scripts/build.py
@@ -159,7 +159,7 @@ The skills are not invented from first principles; each is calibrated on establi
 
 **Pitch documents** (investor-pitch-ops, collateral-pitch-ops) are calibrated on decks and teasers that were reviewed by the founder and an institution, and on market practice for teasers, investment memoranda and bank credit memos: one reader per document, every claim with its status, DSCR every year for a lender, the page count asserted, every slide rendered before it ships.
 
-**Engineering reporting** (engineering-report) uses the C4 vocabulary for its architecture levels (context, containers, components), the Keep a Changelog groups where it is the changelog's writer, a decisions log in the spirit of architecture decision records, and for anything that runs the distinction between what is declared in the repository, what was observed on the platform and what is only planned. Its own rules come first: every number is produced by a command in the run, the repository is the source, and nothing about the environment is assumed.
+**Engineering reporting** (engineering-report) uses the C4 vocabulary for its architecture levels (context, containers, components), the Keep a Changelog groups where it is the changelog's writer, a decisions log in the spirit of architecture decision records, and for anything that runs the distinction between what is declared in the repository, what was observed on the platform and what is only planned. Its security review follows the areas a technical due diligence asks about and uses a four-word severity scale of its own; it is a read-only review, not a penetration test or an audit, and it says so. Its own rules come first: every number is produced by a command in the run, the repository is the source, nothing about the environment is assumed, and nothing sensitive is left where more people can read it than should.
 
 **Team and organization design** (functional-hr-ops) draws on [Team Topologies](https://teamtopologies.com/) (Skelton and Pais) for team types, interaction modes, and cognitive load; the Spotify engineering model (squads, tribes, chapters, guilds); Apple's functional organization as described in the Harvard Business Review article [How Apple Is Organized for Innovation](https://hbr.org/2020/11/how-apple-is-organized-for-innovation); Amazon's two-pizza and single-threaded-leader model; and the classic structural heuristics, Dunbar's number for group size, Conway's law for team-to-architecture alignment, span-of-control limits, and Tuckman's stages as the case for stable over project teams.
 
@@ -181,6 +181,6 @@ MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Aron Clementi.
 
 **Download [`guide/exec-os-explorer.html`](./guide/exec-os-explorer.html) and open it in a browser.** GitHub shows HTML as source, so use the download button. One self-contained file, no dependencies, and it ships inside every skill package.
 
-It is organised by **the job you are doing**, not by the skill. Four tabs: the 8 jobs with their chains, the rules that make each work and what breaks it · the 7 skills as cards with clickable boundaries · how it holds together · a glossary of 69 terms, one line each.
+It is organised by **the job you are doing**, not by the skill. Four tabs: the 8 jobs with their chains, the rules that make each work and what breaks it · the 7 skills as cards with clickable boundaries · how it holds together · a glossary of 75 terms, one line each.
 
 **For everything about one skill, open its `SKILL.md`.** The explorer is how they fit together and deliberately does not restate them.

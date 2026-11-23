@@ -17,7 +17,7 @@ For a lender, the same discipline: covenant and DSCR actuals against the plan, w
 - **Metrics:** Founder-OS `metrics-dashboard`, the single source of the numbers, cited with its date. In the room: `09_Traction_&_Metrics`.
 - **Financials, runway, actual versus plan:** Founder-OS `financial-planning` (Actual vs Plan, Cash Flow, Summary). For an asset, its model and the lender covenants.
 - **Commercial pipeline:** `07_Market_&_Commercial`, and the CRM kept by this skill for the raise.
-- **Product, for a software company:** the latest status update from `engineering-report` (what exists, what is missing, next steps with owners), and the product state from Founder-OS `product-manager`.
+- **Product, for a software company:** the outside copy of the latest status update from `engineering-report` (what exists, what is missing, next steps with owners; security as a summary, never the findings), and the product state from Founder-OS `product-manager`.
 - **Risks:** Founder-OS `risk-strategy`, the register with owners and residual scores.
 - **Dates and gates:** Founder-OS `roadmap-ops`, the shared timeline (gates with their exit metric, the next 90 days).
 - **Prior minutes and agenda:** `01_Corporate_&_Governance/Board_Minutes` in the room.

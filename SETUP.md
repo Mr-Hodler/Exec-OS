@@ -59,6 +59,7 @@ Write the technical dossier of this repository.        # engineering-report
 Send a dev status update on the product.               # engineering-report
 Explain milestone M2: what it was for, what changed.   # engineering-report
 Map the system and show me the open alerts.            # engineering-report
+Review the security of this repository.                # engineering-report (read-only)
 Scan my Documents folder and advise on cleanup.        # workspace-ops (read-only)
 ```
 

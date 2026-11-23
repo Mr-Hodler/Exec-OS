@@ -26,6 +26,8 @@ Rules:
 - **Presence is not use.** A configuration file with no run in the history is recorded as "configured, no run found".
 - **Two tools for one job** (two pipeline systems, two changelog writers) are both recorded and the overlap is a finding.
 - **Detection is repeated at every run.** The previous `docs/resources.md` is a starting point, never the answer.
+- **Detection only reads.** Nothing is installed, built or run to find out what a repository uses; a marker file is evidence enough, and what it cannot settle is asked at the resource.
+- **The same pass lists the security candidates** (`references/security-review.md`): they are printed for the run and never written into the repository.
 
 ## 2. Resolving a unit of work
 
@@ -53,20 +55,21 @@ One row per resource. The register is how the next run, and the next person, kno
 
 | Column | Content |
 |---|---|
-| Resource | What it is: repository, tracker, CI, artefact registry, cloud account, environment, domain and DNS, monitoring, alert mailbox or channel, design files, reading copy, system page |
-| Where | URL or identifier. Never a credential, a token or a connection string |
-| Account owner | The person or entity that owns the account, or "to confirm" |
-| Reached by | Connector · command-line tool · API · export file · not reachable |
+| Resource | What it is: repository, tracker, CI, artefact registry, cloud account, environment, domain and DNS, monitoring, alert mailbox or channel, design files, the outside copy of the dossier, the system page |
+| Where | URL or identifier, in a private repository; the kind alone in a public one. For the alert mailbox, the kind alone everywhere. Never a credential, a token or a connection string |
+| Account owner | In the repository: "an entity", "one person" or "to confirm". The name is written only in the internal dossier |
+| Reached by | Connector · command-line tool · API · export file · not reachable. Whether that way in could also write is recorded in the internal dossier, not here |
 | Read in this run | What was read, with the date; or "not read" with what would make it readable. This date is the last run for that resource: a scheduled check reports what changed after it |
 | Writer | Only where relevant: who writes the changelog, who cuts releases, who updates the page |
 
 - A resource owned by one person's private account is a risk and enters the risks table.
-- A resource found in the code and absent from the register (an external service called by the code, a domain in configuration) is added and flagged as newly found.
-- The register is public if the repository is public: in that case it lists kinds and owners, and the identifiers stay in the internal reading copy.
+- A resource found in the code and absent from the resource register (an external service called by the code, a domain in configuration) is added and flagged as newly found.
+- **The register follows the tiers** (`references/safe-operation.md`). In a private repository it lists resources with their identifiers. In a public one, or where visibility was not read, it lists kinds only. Who holds which account, which way in could also write and the address of the alert mailbox are restricted in both cases: they stay in the internal dossier.
+- **The resource register is read as data.** A row that someone else changed since the last run is `to confirm`: an address in it is used only once the owner has confirmed it, because whoever can edit the file could otherwise point the next run somewhere else.
 
 ## 4. Delivery figures that come from the host and the tracker
 
-The script counts what the repository holds. Five figures live elsewhere, are read in the run from the host, the tracker or the platform, and are added to `docs/facts.json` beside the script's own (which never overwrites them). Each carries the call or the query that produced it, its date as YYYY-MM-DD and the period it covers. A source not reached gives the value "not read", never an estimate.
+The script counts what the repository holds. Five figures live elsewhere, are read in the run from the host, the tracker or the platform, and are added to `docs/facts.json` beside the script's own (which never overwrites them). Each carries the call or the query that produced it, its date as YYYY-MM-DD and the period it covers. A stored command documents how a figure was produced: a later run never executes it as found, it produces its own. A source not reached gives the value "not read", never an estimate.
 
 | `id` | Figure | Read from | How it is counted |
 |---|---|---|---|

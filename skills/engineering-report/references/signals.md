@@ -13,12 +13,12 @@ A product's tools produce a steady flow of warnings that mostly end in an inbox.
 | `runtime` | Errors, incidents, degraded performance, a failed health check |
 | `expiry` | A certificate, a domain, a token or a licence about to lapse |
 | `quota` | A usage, cost or rate limit reached or close |
-| `access` | A new collaborator, a changed permission, a sign-in from a new place, as the host reports it |
+| `access` | A new collaborator, a changed permission, a sign-in from a new place, as the host reports it in its own interface, never from a mail |
 
 ## 2. Where to read, in order
 
 1. **The source itself**: the host's or the platform's connector, command-line tool or API. This is the only place that gives the current state.
-2. **The notification mailbox or channel**, when the source is not reachable or to learn which sources exist: search the period for the senders and subjects the tools use. The register (`docs/resources.md`) records which mailbox receives them.
+2. **The notification mailbox or channel**, when the source is not reachable or to learn which sources exist: search the period for the tools' own senders, and only those. A message about signing in, a one-time link or a password is never opened, whatever its sender. The resource register records that a mailbox receives them, as a kind only; its address is in the internal dossier.
 3. **An export** the owner supplies.
 
 A signal read at step 2 or 3 is a pointer. Confirm it at the source when reachable; otherwise record `confirmed_at_source: false` and print "from mail, not confirmed at source" beside it. An alert already closed at the source is not reported as open because its email is still unread.
@@ -35,7 +35,7 @@ A signal read at step 2 or 3 is a pointer. Confirm it at the source when reachab
 
 ## 4. The record
 
-One row per signal, in the model's `signals` list and in the tables that use it:
+One row per signal, in the `signals` list of the restricted file (`references/system-model.md`) and in the tables of the internal dossier. **Never in the model, never in a repository**: there, only the count of open signals by severity.
 
 | Field | Content |
 |---|---|
@@ -47,17 +47,17 @@ One row per signal, in the model's `signals` list and in the tables that use it:
 | `first_seen` · `last_seen` | Dates as YYYY-MM-DD |
 | `state` | Open, fixed, dismissed, as the source reports it |
 | `confirmed_at_source` | `true` only when the state was read at the source in this run; `false` for anything known from mail or an export alone |
-| `link` | To the source |
+| `link` | To the source, kept only for a signal confirmed at its source and only on a host the owner listed (`link_hosts` in the security register). A link taken from a mail is never stored: the page shows a link by its host name, or not at all |
 
 ## 5. Where signals go
 
 | Signal | Lands in |
 |---|---|
-| Any open one | The alerts view; "Risks and open points" of the status update, grouped, with what reduces each |
+| Any open one | The security view of the internal page; "Risks and open points" of the status update, grouped, with what reduces each |
 | Security kinds (`dependency`, `code-scanning`, `secret`, `access`) | The security chapter of the dossier: open findings with severity, remedy and when |
 | `pipeline` and `runtime` | "DevSecOps: errors met and mitigations" of the milestone report covering the period |
 | Critical: a secret exposed, a critical vulnerability on a reachable path, production down, an expiry within seven days | The first line of the reply in chat, before the outcome |
 
-- **Open security findings never go into a public repository.** There the committed model carries no `signals` and the committed page is the `--external` build. The findings stay in the internal reading copy and in the host's private advisory; the public docs say only that a security process exists and where to report.
+- **Alert detail never goes into a repository, public or private** (`references/safe-operation.md`): in a private one the committed model carries the number of alerts open, or "not read", with no severity. In a public repository the page and the model are the `--external` build, with no number either; the public docs say only that a security process exists and where to report.
 - **Old and open is a finding in itself**: a signal open longer than the team's own stated limit, or longer than ninety days where no limit is stated, is listed apart.
 - **No signals source found** is written as a gap in the DevSecOps section, with the smallest useful one to add.

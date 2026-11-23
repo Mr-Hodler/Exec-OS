@@ -2,6 +2,8 @@
 
 Both live in the repository, both point into the code instead of copying it, and both are short: a reader finishes one in ten minutes.
 
+**Tiers** (`references/safe-operation.md`). Both are open tier by default, so they may sit in a public repository, with three limits. A secret or a variable is named in a private repository and referred to by its role in a public one; where it is kept is written in neither. A security defect met while writing is a finding: it goes to the security register (`security-register.json`, beside the internal dossier) and the document says only that one was recorded. A vertical on sign-in, permissions, payments or the deploy path is internal tier: private repository, or an annex of the internal dossier.
+
 ## Explain (mode E): `docs/milestones/<id>.md`
 
 One unit of work, resolved to a commit range first (`references/discovery.md`, section 2). Header line: unit, state (planned, in progress at <date>, closed on <date>), how it was resolved.
@@ -13,8 +15,8 @@ One unit of work, resolved to a commit range first (`references/discovery.md`, s
 | 3 | What changed, by area | Area of the system (the components of the system model or the top-level folders) · what it does now · pull requests. An area untouched is not listed |
 | 4 | The changes that carry it | Three to seven commits or pull requests, each with what it did and why it mattered. **The rest are counted, never listed**: "34 further commits: tests, dependency updates, formatting" |
 | 5 | Decisions taken | The rows of the decisions log dated inside the range, and any decision visible only in a pull request discussion, now written into the log. A product decision recorded by its owner is cited by its identifier, not restated |
-| 6 | Data and interfaces changed | Migrations, schema or contract changes, new or removed endpoints, configuration and environment variables **by name only**, anything a consumer or an operator must do |
-| 7 | Tests and checks | What was added, the state of the pipeline at the closing commit, what review found, what was not tested |
+| 6 | Data and interfaces changed | Migrations, schema or contract changes, new or removed endpoints, configuration and environment variables **by name only** (by role in a public repository), anything a consumer or an operator must do |
+| 7 | Tests and checks | What was added, the state of the pipeline at the closing commit, what review found (a security defect as "one finding recorded"), what was not tested |
 | 8 | Left out or deferred | What was in the goal and did not enter, with where it went (issue, next unit) |
 | 9 | How to verify | The commands or the steps that show it working, on which environment |
 | 10 | Links | Issues, pull requests, release, the dossier chapters and the verticals this unit touched, the previous and the next unit |
@@ -39,9 +41,9 @@ One topic, followed through every layer it touches.
 | 3 | Where it lives | Layer · file and function · what it does there. Pointers by path and name |
 | 4 | Data | What is read and written, in which store, what is personal data, how long it is kept |
 | 5 | Rules and edge cases | The rules the code enforces, each with its pointer; what happens at the limits |
-| 6 | Configuration and secrets | Names and where they are set, per environment. Never a value |
-| 7 | Failure modes | What can fail, what the user sees, what is logged, which alert fires |
-| 8 | Tests | What covers it, and the gaps |
+| 6 | Configuration and secrets | What must be set, per environment: by name in a private repository, by role in a public one. Never a value, never where a secret is kept |
+| 7 | Failure modes | What can fail, what the user sees, what is logged, which alert fires. A failure that opens a way in is a finding, recorded in the security register and counted here |
+| 8 | Tests | What covers it, and the gaps. A gap on an authorisation or a payment path is a finding, counted here |
 | 9 | History | The units of work that shaped it (links to their Explain documents) and the decisions |
 | 10 | Open points | With owner where there is one |
 
