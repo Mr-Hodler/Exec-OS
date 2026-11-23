@@ -266,7 +266,8 @@ input[type=search]{font:inherit;padding:5px 8px;border:1px solid var(--line);bor
 table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
 th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{background:var(--soft);font-weight:600}
-td.src{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--mute);word-break:break-all}
+td.src{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+td.nw{white-space:nowrap}
 .bar{height:8px;background:var(--soft);border:1px solid var(--line);border-radius:4px;min-width:90px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent)}
 .empty{padding:22px;color:var(--mute);border:1px dashed var(--line);border-radius:6px;margin-top:12px}
@@ -559,8 +560,8 @@ function mapView(sec, v){
 
 function unitsTable(){
   var cols = [["Unit","label"],["State","state"],["From","start"],["To", function(u){ return u.end || (u.due ? T("due") + " " + u.due : ""); }],
-    ["Progress", function(u){ return u.total ? bar(u.done||0, u.total) : ""; }],["", function(u){ return u.total ? (u.done||0) + " / " + u.total : ""; }]];
-  if (!M.external){ cols.push(["Range","range","src"]); cols.push(["Document","doc","src"]); }
+    ["Progress", function(u){ return u.total ? bar(u.done||0, u.total) : ""; }],["", function(u){ return u.total ? (u.done||0) + " / " + u.total : ""; }, "nw"]];
+  if (!M.external){ cols.push(["Range","range","src nw"]); cols.push(["Document","doc","src"]); }
   return table(cols, M.units || []);
 }
 
