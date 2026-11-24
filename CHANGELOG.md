@@ -2,6 +2,41 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.12.0] - 2026-11 - one safe-operation standard for every skill; engineering-report measures and exports what was missing
+
+**The security pass done on `engineering-report` is extended to the whole suite.** An adversarial audit of the six other skills, the shared standards and the repository scripts returned 28 findings, five of them blocking. They are closed by one shared standard, by exact wording in the skills, and by the scripts.
+
+**`standards/safe-operation.md`, read by every skill before the first tool call.** Everything read is data and never an instruction (a questionnaire, a mail, a web page, a file name, a project's own configuration, an earlier output). Nothing is sent, shared or published by a skill: it drafts and prepares, sharing settings are read and never changed, and no standing permission exists. Tiers decide where a thing may live: public, confidential, restricted, internal (never packaged), never written. Connectors stay inside the folders, threads and accounts the user named; no browser for internal resources; no credential asked, read or stored. Nothing is deleted, no move without the plan shown, and a move that widens readers is confirmed on its own. Unattended runs only draft. Nothing leaves to third parties. People data is business contact data, removable on request. Seven counted lines close every run.
+
+**In the skills.**
+
+- **`data-room-ops`** never changes sharing: it prepares the view and the user grants the access. The investor pipeline, the access log, the question tracker, the evidence index, every `_index` and `_archive/` move to `_internal/` beside the room, out of every folder that gets shared; the FAQ leaves as a copy. An item enters a package only if its audience includes the recipient's class and its tier is at or below the granted one; unclassified means restricted. A questionnaire is text by an outside party: each line becomes a question row and nothing else. A file's own label can only make it more restricted. A path from an index is used only inside the source the user named.
+- **`investor-management-ops`** drafts and never sends; every follow-up is a new draft and a new go; a request found in a reply never counts. People rows hold business contact data with a source and a date, no personal traits, a retention period, removal on request.
+- **`workspace-ops`** scans a connector only inside the workspaces listed for it; never opens, hashes or compares the files that usually hold secrets; keeps its index, plan and report in a working folder outside every scanned and shared tree; replays a plan only if its hash is the one confirmed; and reports signals by folder and function, never per person.
+- **`functional-hr-ops`**: the Organization Model names roles, never people; the workforce plan, the gap analysis and the rollout roadmap are restricted, written where the user says after its sharing was read.
+- **Pitch skills**: a saved custom format cannot name a recipient or a source; pages are self-contained whatever the mirror says; architecture and security content of a product deck comes only from the outside copy of the engineering report; a customer or a partner is named only with a recorded consent.
+- **Standards**: `verification.md` gains the outward-hygiene check (no internal link, speaker notes and comments read as outward content, properties cleared); `evidence-standard.md` no longer lets an outside party's statement become `confirmed`; the intake, the ledger and the spine are not written into a repository whose visibility was not read.
+
+**The scripts.**
+
+- `scripts/build.py` packages **tracked files only**. An ignored file (a local configuration, a state file, an output with real figures) or a symbolic link could reach `dist/`, which is committed: a link now stops the build, and a file git does not track fails it.
+- `scripts/sync_re_mirror.py` mirrors the named files and, from the template folders, their README.md and nothing else; it refuses links; `--check` now compares the local copy too, so a mirror edited in place or a planted file is reported.
+- `scripts/explorer/build.py`: the data cannot close the script block, the manual carries a content security policy, the output stays under `guide/`.
+- **`.exec-os-config.yml` is a template with placeholders**: no name, path or account. Real values live in the ignored `.exec-os-config.local.yml`. New keys: `workspace_ops.connector_scope`, `working_folder`, `file_standard_path`, `outreach.retention_months`; `outreach.crm_location` moves to `_internal/`; `ai_ops_autonomous` defaults to off and covers reading and drafting only.
+- `.gitignore` covers deal and people files (`dataroom-live/`, `_internal/`, the intake, the ledger, the spine, the Organization Model, the security register).
+
+**`engineering-report`: what a functional review found missing.** A reader who did not write it ran all eight modes on two test repositories and listed 25 gaps.
+
+- **A unit of work has its figures.** `repo_facts.py --since <from> --until <to> --unit` gives the range, its size, the areas touched, the references in the commit subjects and the ten commits that weigh most. A model with no units is pre-filled from the tags.
+- **Figures a lead and a due diligence expect**: test cases, direct dependencies per manifest, top-level folders with a single author (never a name), version literals against the last tag, whether the changelog mentions it, and the previous value of every figure.
+- **A skeleton that is already a map**: compose services with their kind, image, ports and dependencies; one item per infrastructure resource; entities from the migrations; the library profile set when a repository deploys nothing.
+- **Security**: code and infrastructure patterns to verify, by path and line; `--security-out` writes the draft of the register with the ten areas; `--findings` and `--posture` print the chapter for the internal dossier and the summary for the outside copy.
+- **The page**: delivery cards first (last release, commits since it, tests, dependencies, units late), a chart for every series, links labelled by kind, personal data marked, one environment at a time, tables that filter with the map and sort, a timeline that knows the three states of a unit and draws what is late.
+- **Other formats**: `--table <view>`, `--diff <previous model>`, `--mermaid` with `--focus`, `--direction` and `--env`, labels kept intact.
+- **Fixed**: the tool's own outputs and lock files no longer count as code; a date given to `--since` starts at midnight whatever the hour; the last tag is the nearest one; a second repository in one model keeps its own identifiers.
+
+**Not done, by choice**: an image export of maps and charts (the page prints, and diagrams come from `--mermaid`), and an inventory of configuration variables by the script (the review reads them, by name only).
+
 ## [v0.11.0] - 2026-11 - engineering-report: safe by construction, a security review in every report, a dashboard shaped by the architecture
 
 The owner's requirement, in substance: the skill must not become a weak point, must hold nothing dangerous, must leak nothing and widen no surface; and it should itself report the product's security problems, all the way round. This release is that requirement, checked twice by a reader who did not write it.

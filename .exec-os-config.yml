@@ -6,7 +6,7 @@
 version: 1
 
 founder:
-  name: "Aron Clementi"
+  name: "<your name>"
   language: en              # default output language for all skills
 
 # ── Platforms available for canonical storage / scanning ──────────────────────
@@ -25,10 +25,10 @@ platforms:
 # Sync is not limited to these: any folder, drive, Notion space or attachment named
 # in a run is a source (skills/data-room-ops/references/sync-protocol.md).
 linked_founder_os_repos:
-  - path: "/Users/aronclementi/Documents/Claude/Skill Factory/Founder-OS-Repo"
+  - path: "/Users/<you>/Documents/Claude/Skill Factory/Founder-OS-Repo"
     company: "Founder OS demo"
     company_type: []            # sector overlay(s): saas | hardware | crypto | fintech | ai (list, combinable; [] = base only)
-  # - path: "/Users/.../<company>-Founder-OS"
+  # - path: "/Users/<you>/<company>-Founder-OS"
   #   company: "<Company Name>"
   #   company_type: ["ai", "fintech"]
 
@@ -36,7 +36,7 @@ linked_founder_os_repos:
 # scripts/sync_re_mirror.py copies the investor teaser, the data room method and the
 # knowledge files from this repo, unchanged. Real estate projects of the company that
 # owns RealEstate-OS stay in RealEstate-OS; the mirror is for every other one.
-realestate_os_repo: "/Users/aronclementi/Documents/Claude/Skill Factory/RealEstate-OS-Repo"
+realestate_os_repo: ""   # empty: the folder ../RealEstate-OS-Repo beside this repository
 
 # ── data-room-ops: the data room (build, keep, package) ─────────────────────
 dataroom:
@@ -66,7 +66,7 @@ dataroom:
 # ── data-room-ops: diligence (package the room for whoever examines it) ──────
 diligence:
   # Stage profiles drive which checklist + folder subset applies. Calibrated on
-  # SICTIC (seed), Startup Board Academy (governance), Elysium Lab (M&A/exit).
+  # a seed investor checklist, a governance checklist and an acquisition request list from a software exit.
   default_jurisdiction: CH  # Swiss venture context: high-requirement
   stage_profiles:
     - pre_seed
@@ -74,7 +74,7 @@ diligence:
     - series_a
     - series_b
     - growth
-    - m_and_a               # Elysium-grade acquisition/exit
+    - m_and_a               # acquisition or exit
   sensitivity_tiers:        # what can be shown to whom, by data-room access level
     public: "shareable openly (pitch deck, public one-pager)"
     confidential: "NDA-gated (financials, contracts, cap table)"
@@ -86,7 +86,7 @@ diligence:
 # write the board pack and the investor letter.
 # Full spec: skills/investor-management-ops/references/investor-sourcing-and-outreach.md
 outreach:
-  crm_location: "08_Cap_Table_&_Financing/Investor_Pipeline"  # inside the canonical tree; a path outside it is never created
+  crm_location: "_internal/Investor_Pipeline"  # beside the room root, never inside a folder that gets shared
   sources:                  # where the investor list is built from (warm network first)
     - warm_network
     - directories
@@ -103,22 +103,28 @@ outreach:
     value_add: 10
     warm_path: 10
   update_cadence: monthly   # prospect nurture: weekly | biweekly | monthly | off
-  daily_send_cap: 15        # anti-spam guardrail: max new cold contacts per day
+  daily_send_cap: 15        # caps the drafts prepared per day; nothing is sent by a skill
+  retention_months: 24      # people rows are closed this long after the raise
 
 # ── workspace-ops: the substrate (organize files & workspaces) ──────────
 # Sandbox safety. v1.0 is advice-only (Scan/Advise/Standardize/Onboarding).
 # Execute mode (batch moves) lands in v1.1 and obeys every safeguard below.
 workspace_ops:
   scope_paths:              # folders the skill may scan / (v1.1) reorganize
-    - "/Users/aronclementi/Documents/"
-    - "/Users/aronclementi/Library/CloudStorage/GoogleDrive-clementi.aron@gmail.com/My Drive/"
+    - "/Users/<you>/Documents/"
+    - "/Users/<you>/Library/CloudStorage/GoogleDrive-<account>/My Drive/"
   never_touch:              # absolute blacklist; never read, never move, never touch
-    - "/Users/aronclementi/Library/Application Support/"
-    - "/Users/aronclementi/Library/Keychains/"
-    - "/Users/aronclementi/.ssh/"
+    - "/Users/<you>/Library/Application Support/"
+    - "/Users/<you>/Library/Keychains/"
+    - "/Users/<you>/.ssh/"
   archive_folder_name: "_archive"     # files are MOVED here (never deleted), timestamped
   snapshot_folder_name: "_snapshots"  # pre-action state snapshot for undo
-  confirm_batch_over: 5     # explicit confirmation required for batches larger than this
+  confirm_batch_over: 5     # splits a plan into batches; every batch needs the user's go
+  connector_scope:          # what a connector may scan; a provider with no entry is not scanned
+    notion: []              # workspace or page names
+    google_drive: []        # folder names or paths
+  file_standard_path: ""    # the pointer workspace-ops may write, in the local file only
+  working_folder: "~/.exec-os/workspace-ops/"   # index, plan, report: outside every scanned and shared tree
 
 # ── functional-hr-ops: team architecture (counterpart to workspace-ops Architect) ──
 # Produces Organization-Model.md, the shared artifact workspace-ops consumes
@@ -135,5 +141,5 @@ functional_hr_ops:
 
 preferences:
   visual_artifact: ask      # always | ask | never  (HTML dashboards / visual maps)
-  ai_ops_autonomous: on     # allow skills to chain steps without per-step confirmation
+  ai_ops_autonomous: off    # on: chains reading and drafting steps only. Never covers a send, a share, a change of access, a move or rename, a restricted override, a schedule or a write to this file
   language: en

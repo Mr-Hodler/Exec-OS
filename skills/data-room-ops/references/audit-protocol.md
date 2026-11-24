@@ -52,3 +52,5 @@ Deliver a single prioritized punch list:
 Each line carries: finding, canonical location, why it matters at this stage, and the one-click action (sync / archive / consolidate / request from the owning skill). End with a one-line readiness verdict relative to the named stage, for example: "Seed-ready except two blockers (cap table stale, IP assignment missing)."
 
 Offer to execute the safe actions (Sync refresh, archive move). Never execute consolidation or anything destructive without explicit confirmation, and never delete.
+
+A scheduled run drafts into its working folder and stops: no send, no share, no Sync into a room, no archive move, no new scheduled task. Registering one needs the user's go, with what it will read and write.

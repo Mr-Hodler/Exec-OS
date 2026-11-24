@@ -4,7 +4,7 @@
 
 `File-Organization-Standard.md` is a portable document that captures how files and workspaces should be organized across every company and project. It is derived first from how the user already organizes well, then topped up with best practice where their patterns are thin. It is the shared convention that keeps each new company consistent from day one, and the yardstick Advise aligns to.
 
-Default location: a document named `File-Organization-Standard.md` written to the workspace, with its path referenced in config so Advise and Onboarding can read it. It is versioned; bump the version when it changes.
+Default location: a document named `File-Organization-Standard.md` written to the workspace, with its path referenced in config so Advise and Onboarding can read it. It is versioned; bump the version when it changes. A skill writes at most its own pointer key (`functional_hr_ops.organization_model_path` or `workspace_ops.file_standard_path`), in `.exec-os-config.local.yml`, after showing the line. `scope_paths`, `never_touch`, `confirm_batch_over`, `sensitivity_tiers`, `outreach.*` and `preferences.*` are never written by a skill.
 
 ## Standardize mode: deriving it
 
@@ -23,13 +23,13 @@ Default location: a document named `File-Organization-Standard.md` written to th
    - **Active vs archive:** where finished and superseded material goes (`_archive/` convention, never deletion).
    - **Per-context variants:** a company, a personal area, a client project may differ; document each. Where Architect has inferred a functional map, make the company variant org-aware (functional areas, product lines, shared spaces) rather than generic.
    - **Cross-company consistency:** what must be identical across companies so tooling and habits transfer.
-5. **Version and reference.** Stamp a version and date. Update the config reference if the path or name changes.
+5. **Version and reference.** Stamp a version and date. Update the config reference if the path or name changes: the skill's own pointer key only, in `.exec-os-config.local.yml`, after showing the line.
 
 ## Onboarding mode: applying it
 
 1. **Confirm an empty/new target.** Onboarding is for a **new** company or project. If the target already has files, do not impose the structure: switch to Scan plus Advise and offer the structure as a recommendation instead.
 2. **Read the standard.** Load `File-Organization-Standard.md`. If it does not exist yet, offer to run Standardize first, or scaffold from the best-practice default and note that it is not yet personalized.
-3. **Create the structure.** Build the standard top-level folders for the new target. Create only new, empty folders. Never move, rename, or touch anything that exists.
+3. **Create the structure.** Build the standard top-level folders for the new target. Create only new, empty folders. Never move, rename, or touch anything that exists. Every operation carries `source_sharing` and `destination_sharing` (for a new folder, the sharing it inherits from its parent). An operation whose destination is readable by more people than its source needs its own confirmation and is listed first. Every batch needs the user's go; `confirm_batch_over` only splits the plan. The archive root is never inside a folder shared outside the owner.
 4. **Leave a seam for the data room.** For a company that will have a data room, do not recreate the canonical data room folders here; leave a clear place for `data-room-ops` Bootstrap to lay them down, so the two skills do not duplicate or fight over structure.
 5. **Report.** List exactly what was created and what was intentionally left to other skills (the data room to data-room-ops).
 

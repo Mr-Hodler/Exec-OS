@@ -85,11 +85,13 @@ def main() -> None:
 
     css = (HERE / "template.css").read_text()
     js = (HERE / "template.js").read_text().replace(
-        "__DATA__", json.dumps(d, ensure_ascii=False))
+        "__DATA__", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))   # the data cannot close the script block
     model = "".join(section(d, s) for s in d["model"])
 
     html = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{d["title"]}</title>
 <style>{css}</style></head><body><div class="wrap">
@@ -112,7 +114,9 @@ def main() -> None:
 <footer>{d.get("footer", "")}</footer>
 </div><script>{js}</script></body></html>"""
 
-    out = ROOT / d["out"]
+    out = (ROOT / d["out"]).resolve()
+    if (ROOT / "guide").resolve() not in out.parents or out.suffix != ".html" or out.is_symlink():
+        sys.exit("data.json: 'out' must be an .html file under guide/ in this repository")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
     print(f"  {d['out']}  {len(html)/1024:.0f} KB  {len(d['miss'])} jobs · "

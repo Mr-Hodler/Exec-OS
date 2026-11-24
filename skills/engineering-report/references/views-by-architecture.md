@@ -25,11 +25,15 @@ Drawn by the page from `docs/facts.json`, with no library. Each appears only whe
 
 | Chart | From | Reads as |
 |---|---|---|
+| Delivery cards | Last release, commits since it, tests, direct dependencies, units late; deploys, failed runs and open defects where the host was read | The state of delivery before anything else |
 | Evidence | The level of every item | One stacked bar: how much of the system is observed, declared, planned, unknown |
 | Activity | Commits per week, last 26 weeks | Is the work continuous, bursty, stopped |
 | Where the code is | Lines by top-level folder | What the product is made of, by weight |
 | Languages | Lines by language | The stack in one glance |
-| Hotspots | Files changed most often in the period | Where change concentrates, and with it risk |
+| Hotspots | Code files changed most often in the period | Where change concentrates, and with it risk |
+| Tests, dependencies | Test cases by folder, direct dependencies by manifest | Where the safety net is thin, where the supply chain is wide |
+| Single-author folders | Distinct authors per top-level folder | Where knowledge sits with one person |
+| Versions | Version literals against the last tag | Whether the product agrees with itself on its version |
 | Units of work | Start, end and due date of each unit | A timeline: what closed when, what is late |
 | Findings and alerts | The security register | Internal build only: by area and severity. The repository build shows two totals as cards, the external build nothing |
 
@@ -44,6 +48,10 @@ The model is the source; the page is one rendering of it.
 | A diagram inside the README or a repo document | Diagram text, in the repository's diagram language | `build_system_view.py <model> --mermaid <view>` prints the flowchart of one view; other languages are written from the same model by hand |
 | A figure in the dossier | The same diagram, rendered | Rendered locally at 2x (SKILL.md section 9) |
 | A summary in a pull request, a chat or the README | A short table | `build_system_view.py <model> --summary` prints it as Markdown |
+| The components table of the dossier, the state table | A table | `--table <view>` prints the items of a view with level and state |
+| What changed since the last report | A list | `--diff <previous model>` |
+| The path of one topic, for a vertical | Diagram text | `--mermaid all --focus <item> --depth N` |
+| The security chapter | Tables | `--restricted <register> --findings` for the internal dossier, `--posture` for the outside copy |
 | The whole system, to explore | The page | `build_system_view.py <model> <out.html>` |
 | The whole system, on paper | The page, printed | One view per page, every view built |
 | Another tool or skill | The model and the figures | `docs/system-model.json`, `docs/facts.json` |

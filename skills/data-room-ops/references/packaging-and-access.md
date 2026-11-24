@@ -1,14 +1,15 @@
 # Packaging and access
 
-Delivery is **hybrid**: a live, access-filtered view by default, plus a standalone export bundle on demand. Sensitivity is enforced hard, and every disclosure is logged.
+Delivery is **hybrid**: an access-filtered view by default, plus a standalone export bundle on demand. Sensitivity is enforced hard, and every disclosure is logged.
 
 ## Sensitivity tiers (the gate)
 
 Read `diligence.sensitivity_tiers`. The default meaning:
 
 - **public** - shareable openly (pitch deck, public one-pager). Goes into any package.
-- **confidential** - NDA-gated (financials, contracts, cap table, most of the room). Goes into a package only after the recipient is under NDA; the NDA status is recorded in the access log.
+- **confidential** - NDA-gated (financials, contracts, cap table, most of the room). Goes into a package only after the recipient is under NDA; the NDA status is recorded in the access log. NDA status is `signed` only when the signed NDA is a room item and the user confirmed the recipient.
 - **restricted** - principals and counsel only (employee PII, active litigation detail, core IP/source, anything whose leak is irreversible). **Hard-blocked from packages by default.**
+- **internal (never packaged, no override):** the investor pipeline, access log, Q&A tracker, evidence index, every `_index`, `_archive/`, claims ledger, `deal-intake.yml`, pitch spine, and board material for anyone but the board. They live under `_internal/` beside the room root, never in a shared folder. The FAQ leaves as a copy in `00_Overview`. An item enters a package only if its `audience` includes the recipient's class AND its tier is at or below the granted one.
 
 ## Hard-block rule for restricted
 
@@ -32,13 +33,13 @@ If an item's tier looks wrong for its content (PII tagged public, a deck tagged 
 
 ## Delivery mode A: access-filtered view (default)
 
-On the data room platform (`dataroom.platform`), build a view scoped to the recipient's access level:
+On the data room platform (`dataroom.platform`), prepare a view scoped to the recipient's access level:
 
-- **Notion:** a filtered view or a shared sub-page tree exposing only items at or below the granted tier; share with the recipient's access and capture the share event.
-- **Google Drive / SharePoint:** a shared folder (or a copy-curated folder) containing only the permitted items, with link sharing set to the recipient.
-- **Confluence:** a space or page tree with restricted permissions matching the tier.
+- **Notion:** a filtered view or a sub-page tree holding only items at or below the granted tier.
+- **Google Drive / SharePoint:** a copy-curated folder containing only the permitted items.
+- **Confluence:** a space or page tree holding only the items the tier permits.
 
-The view is live: as Sync brings updates, the recipient sees current versions. This is the preferred mode for an active process because it is current and fully logged.
+The skill prepares the view and stops. It never changes sharing, sends an invitation or creates a link. It lists items, recipient and tier; the user grants access. A recipient's view never receives a new or updated item from Sync: each addition is a new confirmation and a new access-log row. A room folder open by link or to a whole organisation stops the run.
 
 ## Delivery mode B: export bundle (on demand)
 
@@ -51,7 +52,7 @@ When the third party needs an offline package:
 
 ## The access log (non-negotiable)
 
-Maintained in `99_DD_QA_&_Trackers/Access_Log`. One row per disclosure:
+Maintained in `_internal/Access_Log`, beside the room root, never in a shared folder. One row per disclosure:
 
 - recipient (name, organization), process (which raise / DD / audit / board),
 - what was granted (view or export, which folders/items),

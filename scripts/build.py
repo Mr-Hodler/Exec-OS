@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -140,6 +141,50 @@ def dangling(name: str) -> list[str]:
     return sorted(missing)
 
 
+PACKABLE = {".md", ".py", ".css", ".html", ".json", ".svg", ".txt", ".yml", ".yaml", ".csv", ".js"}
+
+
+def tracked(base: Path) -> list[Path] | None:
+    """The files git tracks under a folder, or None when this is not a git checkout.
+    A package is built from these and nothing else: an ignored file (a local config, a state file,
+    an output with real figures) or a file nobody added must never reach dist/, which is committed.
+    A symbolic link stops the build: a package holds files, not pointers to somewhere else."""
+    try:
+        r = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "-s", "--", str(base.relative_to(ROOT))],
+                           capture_output=True, text=True)
+    except OSError:
+        return None
+    if r.returncode != 0:
+        return None
+    out = []
+    for rec in r.stdout.split("\0"):
+        if not rec:
+            continue
+        meta, _, path = rec.partition("\t")
+        if meta.split()[0] == "120000":
+            sys.exit(f"refused: {path} is a symbolic link; a package holds files, not pointers")
+        out.append(ROOT / path)
+    return out
+
+
+def untracked(base: Path) -> list[str]:
+    """Files under a bundled folder that git does not track and does not ignore: add them or remove them."""
+    try:
+        r = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--others", "--exclude-standard", "--",
+                            str(base.relative_to(ROOT))], capture_output=True, text=True)
+    except OSError:
+        return []
+    return [p for p in r.stdout.split("\0") if p and "__pycache__" not in p] if r.returncode == 0 else []
+
+
+def members(base: Path) -> list[Path]:
+    files = tracked(base)
+    if files is None:                                    # not a git checkout: the strict fallback
+        files = [f for f in sorted(base.rglob("*")) if f.is_file() and not f.is_symlink()
+                 and not f.name.startswith(".") and f.suffix.lower() in PACKABLE]
+    return sorted(f for f in files if f.is_file() and not f.is_symlink())
+
+
 def build(name: str) -> Path:
     skill_dir = SRC / name
     OUT.mkdir(exist_ok=True)
@@ -162,15 +207,13 @@ def build(name: str) -> Path:
         written.add(arc)
 
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in sorted(skill_dir.rglob("*")):
-            if f.is_file():
-                add(z, f, str(f.relative_to(skill_dir)))
+        for f in members(skill_dir):
+            add(z, f, str(f.relative_to(skill_dir)))
         for arc_prefix, base in SHARED.items():
             if not base.exists():
                 continue
-            for f in sorted(base.rglob("*")):
-                if f.is_file():
-                    add(z, f, f"{arc_prefix}/{f.relative_to(base)}")
+            for f in members(base):
+                add(z, f, f"{arc_prefix}/{f.relative_to(base)}")
     return target
 
 
@@ -180,6 +223,13 @@ def main() -> None:
     names = args or sorted(d.name for d in SRC.iterdir() if d.is_dir())
 
     failed, warned = 0, 0
+    loose = sorted({p for b in [SRC, *SHARED.values()] if b.exists() for p in untracked(b)})
+    if loose:
+        failed += 1
+        print("  FAIL files that git does not track sit in a bundled folder. Add them or remove them: a package is built "
+              "from tracked files only, so they would be silently missing.")
+        for p in loose[:20]:
+            print(f"       {p}")
     for n in names:
         problems = check(n)
         if problems:

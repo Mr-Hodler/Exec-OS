@@ -27,6 +27,8 @@ Order hires by dependency and stage: a manager before their reports, a platform/
 ### 5. Deliver
 A prioritized workforce plan: each gap, recommended option, reasoning, sequence position, and cost/runway implication. Confirmed hires route to Hiring Prep.
 
+The Organization Model names roles, never people. Workforce plan, gap analysis and rollout roadmap are restricted: written to a folder the user names after its sharing was read, never in a repository, never synced to a room without a per-item go, never saved to memory.
+
 ## Hiring Prep
 
 ### Role definition

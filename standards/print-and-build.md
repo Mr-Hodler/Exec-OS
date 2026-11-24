@@ -41,6 +41,8 @@ with sync_playwright() as p:
              margin={"top": "14mm", "bottom": "16mm", "left": "14mm", "right": "14mm"})
 ```
 
+Text from any source is inserted escaped. A renderer runs offline: it fetches nothing but the build folder and inline data, and runs no script from the content.
+
 **Measure the space left, do not guess it.** Before printing, run in the page:
 
 ```js

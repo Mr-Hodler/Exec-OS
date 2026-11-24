@@ -15,6 +15,7 @@ A full adversarial pass is too heavy for a two-page teaser. Run these, print eac
 7. **No em dash** anywhere in the output.
 8. **Print floor met** (`standards/print-and-build.md`) and the page count asserted.
 9. **For a technical document from `engineering-report`: the tier check.** The first page says which copy it is. No finding or alert in detail, no account holder, no identifier of a resource, no place where a secret is kept. Security appears as a posture summary and counts. Every link in it points to an outside copy.
+10. **Outward hygiene.** No link to a drive, a repository, a workspace page or a local path; a room pointer is the room's name. Speaker notes, comments, tracked changes, hidden slides and sheets, external workbook links are read as outward content or removed. Author, company and path properties cleared. Embedded metadata limited to the block `standards/pitch-spine.md` defines.
 
 ## Long documents (memo, deck, business plan, FAQ, DD answers): the adversarial pass
 

@@ -16,7 +16,7 @@ Always generate the visuals **from `Organization-Model.md`** so the picture and 
 
 Choose by use, and offer the others:
 
-- **HTML (default, best for onboarding).** A single self-contained page: org chart, interaction map, mind map, RACI, cross-team operations, and short "how we work" notes. Inline CSS and inline SVG (no external dependencies, or Mermaid from CDN only). Print-friendly so it exports to PDF from the browser. Interactive and reusable. This is the natural onboarding/training artifact.
+- **HTML (default, best for onboarding).** A single self-contained page: org chart, interaction map, mind map, RACI, cross-team operations, and short "how we work" notes. Inline CSS, diagrams as inline SVG: the page loads nothing from the network. Print-friendly so it exports to PDF from the browser. Interactive and reusable. This is the natural onboarding/training artifact.
 - **PDF.** For a fixed, shareable document, render with the pdf skill (or print the HTML). Good for a handbook page or a board appendix.
 - **PPT.** For a training session or all-hands, build a deck with the pptx skill: one slide per view (org chart, interaction map, key flows, the RACI), with speaker notes.
 

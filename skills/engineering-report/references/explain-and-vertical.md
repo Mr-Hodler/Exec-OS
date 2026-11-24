@@ -37,7 +37,7 @@ One topic, followed through every layer it touches.
 | # | Section | Content |
 |---|---|---|
 | 1 | Scope | The topic in two lines, and what is deliberately out |
-| 2 | The path through the system | One sequence or flow diagram, from the entry point to storage and back, drawn from the system model where it exists |
+| 2 | The path through the system | One sequence or flow diagram, from the entry point to storage and back, drawn from the system model where it exists: `build_system_view.py <model> --mermaid all --focus <item> --depth 2` gives the neighbourhood of the item the topic starts from |
 | 3 | Where it lives | Layer · file and function · what it does there. Pointers by path and name |
 | 4 | Data | What is read and written, in which store, what is personal data, how long it is kept |
 | 5 | Rules and edge cases | The rules the code enforces, each with its pointer; what happens at the limits |

@@ -18,7 +18,7 @@ The decks that worked share it:
 2. **A headline that is a statement**, not a topic: "The rules turn energy into revenue", not "Market drivers".
 3. **One visual carrying the content**: a diagram, a chart, a stat block or a table. Prose is the caption, never the content.
 4. **A status chip on every claim that is not yet fact**: `IN ALPHA`, `PROTOTYPE`, `PLANNED`, `HYPOTHESIS`, `A RULE`, `PUBLIC PRICE, VERIFIED <date>`, `ANALYST ESTIMATE`. The chip comes from the claims ledger status; a reader always knows what is built, what is planned and what is a guess.
-5. **Visible words under budget**: about **110 per slide in an investor or lender deck, 140 in a customer deck**. The rest goes to speaker notes, the appendix, or a `data-tip` in an HTML companion. Print the per-slide count; over budget is a FIX.
+5. **Visible words under budget**: about **110 per slide in an investor or lender deck, 140 in a customer deck**. The rest goes to speaker notes, the appendix, or a `data-tip` in an HTML companion. Speaker notes are outward content: they are checked like the slide, or removed (`standards/verification.md`). Print the per-slide count; over budget is a FIX.
 
 ## Slides that are mandatory where the data exists
 

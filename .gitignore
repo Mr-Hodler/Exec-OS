@@ -34,3 +34,15 @@ __pycache__/
 # Segreti e file locali di Claude, mai nei commit
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Deal and people data: never in this repository (standards/safe-operation.md, R3)
+dataroom-live/
+_native-models/
+_internal/
+deal-intake.yml
+claims-ledger.md
+pitch-spine.yml
+custom-formats/
+Organization-Model.md
+File-Organization-Standard.md
+security-register.json

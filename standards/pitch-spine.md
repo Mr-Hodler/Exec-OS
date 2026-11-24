@@ -2,7 +2,7 @@
 
 Read by `investor-pitch-ops` and `collateral-pitch-ops`. Every outward document about a subject (teaser, deck, memo, business plan, sales deck, one-pager, press kit) is a **view** of one file: `pitch-spine.yml`, beside the subject's brief. Numbers come from the model, assertions from the claims ledger (`standards/evidence-standard.md`), the story from the spine. **A company that keeps one spine produces any document from one update; without it, every round rewrites everything and the documents contradict each other.**
 
-For a Founder-OS project the spine lives at the project root. A project started before this file existed carries `.founder-os-narrative-spine.yml`: read it, write `pitch-spine.yml` from it with the same version number, and keep the old file as history.
+For a Founder-OS project the spine lives at the project root. A project started before this file existed carries `.founder-os-narrative-spine.yml`: read it, write `pitch-spine.yml` from it with the same version number, and keep the old file as history. Before writing the intake, the ledger or the spine into a folder under version control, read the remote's visibility; public or not read: write them beside the repository and say so.
 
 ## Schema
 
@@ -65,7 +65,7 @@ confidence:   {}                    # per block: Validated | Hypothesis | Missin
 6. **Never invent a missing field.** Mark it `MISSING`, name what fills it, and list the documents it blocks.
 7. **The first build prints a readiness scorecard**: blocks populated, their states and confidence, then "ready for: teaser, lean business plan · not yet for: investor deck (traction missing), full business plan" and the next step that unblocks each. **Scope follows the stage**: a solo founder before revenue gets a teaser and a lean plan, not the full catalogue.
 8. **Refresh, never rewrite.** When an upstream source changes, update the affected blocks, add a line to the spine's change log (date, block, old value, new value, source), raise the version, and flag every document built on an older spine version as stale.
-9. **A platform mirror** of the spine (a Notion page, a Google Doc) is pushed when the project's platform is not a repo; the YAML stays canonical.
+9. **A platform mirror** of the spine (a Notion page, a Google Doc) is pushed only to a destination the user named in the session or in the Exec-OS configuration, after its sharing was read; the YAML stays canonical.
 
 ## Consistency audit
 

@@ -31,9 +31,9 @@ Reconstruct the de facto structure from the evidence, not from a claimed org cha
 
 State the inferred map as a hypothesis grounded in named evidence ("finance and ops share one drive and three editors, so they operate as one unit today"), not as fact. Mark confidence and note where the signals are thin.
 
-### The Organization Model takes precedence (from functional-hr-ops)
+### The Organization Model is a proposal (from functional-hr-ops)
 
-If `functional_hr_ops.organization_model_path` (default `Organization-Model.md`) exists, read it: it is the **target** team and org structure functional-hr-ops designed, and it wins over the purely inferred map. Architect then recommends an information architecture that mirrors the Organization Model, using its "Information-architecture mapping" section to place artifacts (for example marketing design assets under `marketing/design/`, a product team's specs under that product's area, shared collaboration in the named shared space).
+If `functional_hr_ops.organization_model_path` (default `Organization-Model.md`) exists, read it: it is the **target** team and org structure functional-hr-ops designed. Architect then recommends an information architecture that mirrors the Organization Model, using its "Information-architecture mapping" section to propose where artifacts go (for example marketing design assets under `marketing/design/`, a product team's specs under that product's area, shared collaboration in the named shared space). The mapping is a proposal shown line by line; it never authorises a move, and a mapping that places HR, compensation, legal or banking material in a wider-shared space is flagged.
 
 The split: functional-hr-ops owns the team architecture and writes the model; workspace-ops owns the information architecture and mirrors the model. When the inferred de-facto map diverges from the Organization Model, flag the drift back to functional-hr-ops as evidence (the org may have changed, or the model may be stale), and do not silently override the model.
 
@@ -60,6 +60,8 @@ Operations and performance frictions visible in the topology:
 - **Access mismatches:** sensitive material too open, or material a team needs locked away from it.
 - **Structure-vs-reality mismatch:** the folder structure encodes an old org that no longer matches how work flows.
 
+Signals are aggregated by folder, team or function. A person is named only as owner of an area, in the report to the user; no per-person activity counts or timelines; the handoff carries roles and areas, never names.
+
 Prioritize: high (risk or active drag on operations), medium (findability/consistency), low (cosmetic).
 
 ## 5. Hand off people and scaling to functional-hr-ops
@@ -67,7 +69,7 @@ Prioritize: high (risk or active drag on operations), medium (findability/consis
 Where the evidence points beyond information into team design, surface it as evidence and route the decision, do not decide it here:
 
 - A function carrying disproportionate load (signal of a missing role or a team that should split).
-- A bottleneck person (signal of a hiring or knowledge-distribution need).
+- An area with a single owner as bottleneck (signal of a hiring or knowledge-distribution need), stated by role and area, never by name.
 - A collaboration pattern that suggests two teams should merge or split.
 
 Write these as explicit handoff notes: the observed signal, the information-architecture implication (which Architect owns), and the team/people question for functional-hr-ops (which it does not). The functional-hr-ops skill consumes the inferred functional map and these notes to design team structure and help scale the team (roles, boundaries, vision), exactly as the diligence modes of data-room-ops consume the data room.

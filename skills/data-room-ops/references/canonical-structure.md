@@ -2,7 +2,7 @@
 
 The taxonomy below is **jurisdiction-neutral and stable**. It is intentionally a superset: every folder maps to a question a serious examiner asks in any market (who owns the company, what does it earn, what is it exposed to, who owns the technology, who works there, what does it sell). Per-stage subsets below tell you which folders matter at which raise.
 
-It was derived and stress-tested against three Swiss venture references: the **SICTIC / Swiss ICT Investor Club** checklist (seed/angel grade), the **Startup Board Academy** DD list (governance grade), and an **Elysium Lab** acquisition request list (M&A/exit grade). Those are **one worked instantiation, not the standard**. The equivalent lists for another market (NVCA-style in the US, BVCA in the UK, German Startups Association in DE, France Invest in FR, AIFI in IT, SVCA in SG, or the national association researched at runtime) map onto the same folders. See **Reference standard selection** in `SKILL.md` for how the applied standard is chosen per run.
+It was derived and stress-tested against three Swiss venture references: the **SICTIC / Swiss ICT Investor Club** checklist (seed/angel grade), the **Startup Board Academy** DD list (governance grade), and an **a software exit** acquisition request list (M&A/exit grade). Those are **one worked instantiation, not the standard**. The equivalent lists for another market (NVCA-style in the US, BVCA in the UK, German Startups Association in DE, France Invest in FR, AIFI in IT, SVCA in SG, or the national association researched at runtime) map onto the same folders. See **Reference standard selection** in `SKILL.md` for how the applied standard is chosen per run.
 
 **What is stable and what is re-derived:**
 
@@ -39,7 +39,7 @@ Org chart, key people bios/CVs, employment contracts, contractor vs employee spl
 Subfolders: `Org_&_Key_People`, `Employment_Contracts`, `ESOP_&_Incentives`, `HR_Compliance`.
 
 ### 06_Product_&_Technology
-Product overview and roadmap, architecture, tech stack, engineering practices (methodology, version control, CI/CD, code review, release process), QA and testing (coverage, frameworks, production-incident rate), infrastructure and operations, compliance standards followed (ISO, SOC, which are international and do not vary by jurisdiction). Mirrors the engineering and infrastructure DD used in acquisition diligence; worked example: the Elysium Lab list in `checklists.md`.
+Product overview and roadmap, architecture, tech stack, engineering practices (methodology, version control, CI/CD, code review, release process), QA and testing (coverage, frameworks, production-incident rate), infrastructure and operations, compliance standards followed (ISO, SOC, which are international and do not vary by jurisdiction). Mirrors the engineering and infrastructure DD used in acquisition diligence; worked example: the a software exit list in `checklists.md`.
 Subfolders: `Product_&_Roadmap`, `Architecture_&_Stack`, `Engineering_Practices`, `Quality_&_Testing`, `Infrastructure`.
 
 ### 07_Market_&_Commercial
@@ -55,8 +55,8 @@ KPIs and the metrics dashboard (from Founder-OS `metrics-dashboard`), cohort/ret
 Subfolders: `KPIs_&_Dashboard`, `Unit_Economics`, `References`.
 
 ### 99_DD_QA_&_Trackers
-Created empty by Bootstrap and filled by the diligence modes: Q&A tracker (questions from a live process and their answers), evidence index, the access log (who was granted what, when), and the FAQ when one is published.
-Subfolders: `QA_Tracker`, `Evidence_Index`, `Access_Log`.
+Created empty by Bootstrap. It holds only what an examiner may open, such as the risk register. **The control files are internal and never sit in this folder or in any shared folder**: the Q&A tracker (questions from a live process and their answers), the evidence index and the access log (who was granted what, when) live under `_internal/` beside the room root, with the investor pipeline, every `_index` and `_archive/`. The diligence modes fill them there. The FAQ, when one is published, leaves as a copy in `00_Overview`.
+Under `_internal/`: `QA_Tracker`, `Evidence_Index`, `Access_Log`, `Investor_Pipeline`, `_index`, `_archive`.
 
 ## Profiles: what the subject is decides the folder set
 
@@ -91,7 +91,7 @@ The taxonomy above is the **base**, jurisdiction-neutral and always present rega
 Audit and Bootstrap scope to the active stage profile. A heavier stage is a superset of a lighter one. The folder subsets below are jurisdiction-neutral; the named standard that sets the expected depth inside them is selected at runtime (see `checklists.md`).
 
 - **pre_seed / seed:** 00_Overview, 01_Corporate (incorporation, statutes, cap table basics), 02_Financials (plan, budget, burn), 03_Legal (IP ownership, key contracts), 04_IP_Data_&_Security (ownership + FTO + data protection basics), 05_Team, 07_Market_&_Commercial, 08_Cap_Table, 09_Traction. Depth is light but the IP ownership chain and the cap table must be clean.
-- **series_a / series_b:** all of the above at greater depth, plus full 01_Corporate (board minutes, SHA, org rules), full 02_Financials (historicals, monthly cash flow, audit if applicable), 03_Legal (litigation, insurance incl. D&O, regulatory, tax), 06_Product_&_Technology (engineering and QA practices), 05_Team (ESOP, HR compliance), and a maintained 99_DD_QA tracker.
+- **series_a / series_b:** all of the above at greater depth, plus full 01_Corporate (board minutes, SHA, org rules), full 02_Financials (historicals, monthly cash flow, audit if applicable), 03_Legal (litigation, insurance incl. D&O, regulatory, tax), 06_Product_&_Technology (engineering and QA practices), 05_Team (ESOP, HR compliance), and a maintained Q&A tracker under `_internal/`.
 - **growth:** Series B set with stronger compliance (06 security standards, 03 regulatory) and clean multi-year historicals.
 - **m_and_a:** the full superset, with emphasis on 03_Legal (litigation and contingencies, product/service liability, warranty claims, liens and encumbrances), 01_Corporate (every register, all prior names, all agreements), 06_Product_&_Technology (full engineering and infrastructure DD), and complete contract and IP assignment trails. Expect line-item evidence requests.
 
@@ -100,7 +100,7 @@ Audit and Bootstrap scope to the active stage profile. A heavier stage is a supe
 Read `dataroom.platform` and act accordingly:
 
 - **Notion:** top-level folders are pages (or database rows in a "Data Room" database keyed by folder); subfolders are child pages. Metadata lives in page properties matching `metadata_schema`. Read the live schema, never assume property names.
-- **Google Drive / SharePoint:** folders mirror the taxonomy literally; metadata lives in a per-folder index file (a `_index.md` or a sheet) since native file metadata is thin.
+- **Google Drive / SharePoint:** folders mirror the taxonomy literally; metadata lives in a per-folder index file (a `_index.md` or a sheet) since native file metadata is thin. The index files are kept under `_internal/_index/` beside the room root, never inside the shared folder.
 - **Confluence:** spaces/pages mirror the taxonomy; labels carry `lens` and `sensitivity`.
 
 Bootstrap is idempotent on every platform: create only what is missing, never reorder or overwrite existing nodes.

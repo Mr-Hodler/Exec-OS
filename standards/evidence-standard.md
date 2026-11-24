@@ -10,7 +10,7 @@ Upstream of everything here sits `standards/deal-intake.md`: the closed-answer q
 
 ## 1. Claims ledger: provenance for assertions
 
-Every **non-numeric factual assertion** that enters an outward document gets a row in `claims-ledger.md`, kept beside the subject's brief. **No row, no assertion.**
+Every **non-numeric factual assertion** that enters an outward document gets a row in `claims-ledger.md`, kept beside the subject's brief. **No row, no assertion.** Before writing the intake, the ledger or the spine into a folder under version control, read the remote's visibility; public or not read: write them beside the repository and say so.
 
 | # | Claim | Source | Channel | Confirmed by | Date | Status | Re-verify |
 |---|---|---|---|---|---|---|---|
@@ -24,6 +24,8 @@ Every **non-numeric factual assertion** that enters an outward document gets a r
 - `to document`: believed true, no written evidence yet. It may appear **only** with the hedge that matches its evidence ("indicated verbally, to be confirmed in the contract").
 - `assumed`: nobody said it; it was inferred. **Never a statement of fact.** It becomes an explicit assumption ("we assume X") or it comes out.
 - `superseded`: was true, no longer is. Keep the row with the number of the row that replaced it.
+
+`confirmed` needs a named person on the principal's side or an official document. A counterparty's or examiner's statement, a web page or a received file is `to document` until the principal confirms.
 
 **Rules**
 
@@ -53,7 +55,7 @@ Labelling makes the error detectable; naming makes it impossible. Two bases for 
 
 ## 4. External data: two sources of different nature, two dates
 
-A single source is not verifiable. A conclusion resting on outside figures needs **at least two sources of different nature**, a source code beside every number, and two dates: of the data and of the consultation. Where an official site blocks automated reading, use an accessible official mirror or aggregator of the same text and say which one; a figure that could only be read by hand is marked `to request` with who holds it.
+A single source is not verifiable. A conclusion resting on outside figures needs **at least two sources of different nature**, a source code beside every number, and two dates: of the data and of the consultation. Where an official site blocks automated reading, use an accessible official mirror or aggregator of the same text and say which one; a figure that could only be read by hand is marked `to request` with who holds it. A private aggregator is a pointer, never the source.
 
 ## 5. One subject per document
 

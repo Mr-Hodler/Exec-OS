@@ -58,7 +58,7 @@ Files: `narrative-board-deck.pptx` (with its PDF) and `narrative-investor-letter
 ## On demand or scheduled
 
 - **On demand (default):** for the requested period.
-- **Scheduled:** a monthly letter or a quarterly pack can register a scheduled task; the source pull and the template stay here so every run is reproducible. Each run still gates sensitivity, and the filed copy goes to the room through `data-room-ops` Sync.
+- **Scheduled:** a monthly letter or a quarterly pack can register a scheduled task; the source pull and the template stay here so every run is reproducible. Each run still gates sensitivity. A scheduled run drafts into its working folder and stops: no send, no share, no Sync into a room, no archive move, no new scheduled task. Registering one needs the user's go, with what it will read and write. The filed copy goes to the room through `data-room-ops` Sync when the user says so.
 
 ## Honesty bar
 

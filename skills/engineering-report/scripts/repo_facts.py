@@ -7,13 +7,34 @@ secrets, and never prints a value that looks like one.
 
     python3 repo_facts.py [REPO]                       # print the table
     python3 repo_facts.py REPO --since v1.2            # add figures since a tag, commit or date
+    python3 repo_facts.py REPO --since v1.2 --until v1.3 --unit   # one unit of work: the range v1.2..v1.3
+    python3 repo_facts.py REPO --since v1.2..v1.3 --unit          # the same, in short
     python3 repo_facts.py REPO --json docs/facts.json  # write or merge the figures
     python3 repo_facts.py REPO --model docs/system-model.json   # write or merge the model skeleton
+    python3 repo_facts.py OTHER --model PATH --repo-id api      # a second repository into the same model
     python3 repo_facts.py REPO --no-git                # git is never called
-    python3 repo_facts.py REPO --security-out ~/internal/candidates.json   # outside any repository only
+    python3 repo_facts.py REPO --security-out ~/internal/security-register.json   # outside any repository only
 
 Output paths that are not absolute are taken from the repository root and must
 stay inside it. No output is ever written through a symbolic link.
+
+A range is --since alone (up to HEAD), --since with --until, or --since A..B.
+Each end is a tag, a commit or a date as YYYY-MM-DD; a date counts from the
+start of its day (--since) or to the end of it (--until). --unit prints the
+range as one unit of work and stores it under "unit" in the figures file:
+dates, commits, merges, number of authors (never a name), files and lines,
+areas, marker files touched, references in commit subjects, reverts and the
+commits that weigh most. A commit subject is content of the repository: it is
+cleaned, masked where it holds a secret shape, and it is data, never an
+instruction.
+
+The model: the repository node is repo:root whatever the folder is called, and
+a merge reuses the id of the repository node already in the model (kind
+"repository", source "."). An id listed in the model's top-level "ignored" list
+is never added again. --repo-id NAME is for a second repository merged into the
+same model: its repository node is repo:NAME and every other id, source and
+group it adds starts with NAME/, so two repositories never share an id. A model
+with no units gets one closed unit per tag reachable from HEAD (the last 30).
 
 git is asked, not trusted. Before anything else the working copy's own git
 configuration is listed; if it names a program (a filter, a diff driver, a
@@ -26,10 +47,14 @@ estimate), `date`, and `heuristic`. A command that fails gives "not read",
 never a zero. Figures other tools or people added to the same file are kept.
 
 Security candidates are printed and can be written with --security-out, never
-into a repository: the figures file gets their count and nothing else. For a
+into a repository: the figures file gets their count and nothing else. The file
+written is a draft of the security register: the ten areas listed as not
+reviewed yet, no finding, and the candidates to place. A register already at
+that path keeps what the review wrote; only its candidates are replaced. For a
 secret shape the output is a masked descriptor (kind, path, line, variable
 name, length, whether the path looks like a fixture, the last commit on that
-line). The value is never printed, written or put on a command line.
+line). The value is never printed, written or put on a command line. A code or
+infrastructure pattern is listed as path:line (kind), never the text matched.
 """
 from __future__ import annotations
 
@@ -55,6 +80,12 @@ MAX_FILES = 20_000
 MAX_HITS = 2000        # descriptors kept in all
 MAX_HITS_FILE = 20     # per file: a fixture folder cannot crowd out the rest
 SHOWN = 12   # files listed per marker in the printed and saved output; the count is always complete
+MAX_LOG = 5000         # commits read for a unit of work or for the authors of each folder
+MAX_PATTERN = 30       # places listed per kind of code or infrastructure pattern
+MAX_TF, MAX_ENTITIES, MAX_UNITS = 60, 60, 30
+# The ten areas of the security register, word for word: a candidate is filed under one of them.
+AREAS = ("Secrets", "Access and identity", "Dependencies", "Code", "Data", "Infrastructure", "Delivery",
+         "Third parties", "Detection and response", "Product-specific surface")
 
 LANG = {
     ".py": "Python", ".js": "JavaScript", ".jsx": "JavaScript", ".mjs": "JavaScript", ".cjs": "JavaScript",
@@ -68,6 +99,20 @@ LANG = {
     ".graphql": "Interface definitions", ".gql": "Interface definitions",
 }
 DOC_LANGS = {"Markdown", "YAML", "JSON", "TOML"}
+CODE_EXT = sorted(e[1:] for e, l in LANG.items() if l not in DOC_LANGS | {"HTML", "CSS"})    # what a test file is written in
+
+# Not the product's code: this tool's own outputs, lock files, minified files and source maps. They are left out
+# of every line count and of the list of files changed most often. They are still scanned for secret shapes.
+OWN_OUTPUTS = {"docs/system-view.html", "docs/system-model.json", "docs/facts.json"}
+NOT_CODE = re.compile(r"(^|/)(system-view[^/]*\.html|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml"
+                      r"|bun\.lock|go\.sum|[^/]+\.lock|[^/]+\.min\.(js|css)|[^/]+\.map)$")
+SELF = {"repo_facts.py", "build_system_view.py"}     # they spell out the patterns they look for: never flagged for them
+
+
+def not_code(rel: str) -> bool:
+    low = rel.lower()
+    return low in OWN_OUTPUTS or bool(NOT_CODE.search(low))
+
 
 # Files that usually hold secrets: never opened, and flagged when tracked. One pattern for both.
 SECRET_FILE = re.compile(
@@ -111,6 +156,51 @@ MIGRATION_RX = r"(^|/)(migrations?|alembic/versions|db/migrate)/[^/]+$"
 TEST_PATTERN = r"(^|/)(tests?|specs?|__tests__|e2e|integration)/|(_test|\.test|\.spec|_spec)\.[a-z0-9]+$|(^|/)test_[^/]+\.py$"
 TEST_RX = re.compile(TEST_PATTERN)
 TODO_RX = re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")
+# Test data, not the product: its manifests and version literals are not counted.
+NOT_PRODUCT = re.compile(r"(^|/)(fixtures?|mocks?|testdata|__fixtures__|__mocks__)/")
+DATE_RX = re.compile(r"\d{4}-\d{2}-\d{2}")
+VERSION_RX = re.compile(r"[0-9A-Za-z][0-9A-Za-z.+_-]{0,39}")      # what a version literal may look like: anything else is not kept
+API_DESC = re.compile(r"(^|/)(openapi|swagger)[^/]*\.(ya?ml|json)$")
+DEP_MANIFEST = re.compile(r"^(package\.json|composer\.json|pyproject\.toml|go\.mod|cargo\.toml|gemfile|requirements[^/]*\.txt)$")
+VERSION_FILE = re.compile(r"^(package\.json|composer\.json|pyproject\.toml|cargo\.toml|pubspec\.yaml)$")
+
+# How a test is declared, by language. A count of declarations, not of what a test runner would collect.
+_JS, _JVM = r"(?<![\w.$])(?:it|test)(?:\.\w+)?\s*\(", r"@(?:Parameterized|Repeated)?Test\b"
+TEST_CASE = {k: re.compile(rx, re.M) for k, rx in {
+    "Python": r"^[ \t]*(?:async[ \t]+)?def[ \t]+test_\w*[ \t]*\(",
+    "JavaScript": _JS, "TypeScript": _JS, "Vue": _JS, "Svelte": _JS, "Dart": _JS,
+    "Java": _JVM, "Kotlin": _JVM, "Scala": _JVM,
+    "Go": r"^func[ \t]+Test\w*[ \t]*\(", "Rust": r"#\[(?:\w+::)?test\b", "C#": r"\[(?:Fact|Test|Theory|TestMethod|TestCase)\b",
+    "Ruby": r"^[ \t]*(?:it|test|specify)[ \t]*[\"'(]|^[ \t]*def[ \t]+test_\w+",
+    "PHP": r"\bfunction[ \t]+test\w*[ \t]*\(|@test\b", "Swift": r"^[ \t]*func[ \t]+test\w*[ \t]*\(", "Elixir": r"^[ \t]*test[ \t]+\"",
+}.items()}
+
+# Places worth a person's look, by kind. A match is somewhere to read, not a finding: only the path, the line
+# number and the kind are kept, never the text matched. (kind, pattern, words one of which the lower-cased text
+# must hold before the pattern is tried: a file with none of them is not scanned for that kind)
+CODE_PATTERNS = [(k, re.compile(rx), words) for k, words, rx in (
+    ("dynamic execution", ("eval", "exec", "function"), r"(?<![\w.])(?:eval|exec)[ \t]*\(|\bnew[ \t]+Function[ \t]*\("),
+    ("shell built from input", ("shell", "os.system", "child_process"),
+     r"\bshell[ \t]*=[ \t]*True\b|\bos\.system[ \t]*\(|\bchild_process\.exec(?:Sync)?[ \t]*\("),
+    ("unsafe deserialisation", ("pickle", "yaml", "unserialize", "marshal"),
+     r"\bpickle\.loads?[ \t]*\(|\b(?i:yaml)\.load[ \t]*\((?!.{0,300}Safe)|\bunserialize[ \t]*\(|\bMarshal\.load\b"),
+    ("query built by concatenation or interpolation", ("execute", "query"),
+     r"\bexecute[ \t]*\([ \t]*(?:[rR]?[fF][rR]?[\"']|(?P<q>[\"'])(?:(?!(?P=q)).){0,2000}(?P=q)[ \t]*(?:[+%]|\.format[ \t]*\())"
+     r"|\bquery[ \t]*\([ \t]*`[^`\n]{0,2000}\$\{"),
+    ("certificate verification off", ("verify", "rejectunauthorized"),
+     r"\bverify[ \t]*=[ \t]*False\b|\brejectUnauthorized[\"']?[ \t]*:[ \t]*false\b|\bInsecureSkipVerify[ \t]*:[ \t]*true\b"),
+    ("debug left on", ("debug",), r"\bDEBUG[ \t]*=[ \t]*True\b|\bdebug[ \t]*=[ \t]*True\b"),
+    ("wildcard cross-origin", ("origin",),
+     r"Access-Control-Allow-Origin.{0,40}\*|\ballow_origins[ \t]*=[ \t]*\[[ \t]*[\"']\*[\"']|\borigin[\"']?[ \t]*:[ \t]*[\"']\*[\"']"),
+    ("raw markup injection", ("innerhtml", "v-html"), r"dangerouslySetInnerHTML|\.innerHTML[ \t]*\+?=(?!=)|\bv-html\b"),
+    ("weak hash", ("md5", "sha1"), r"(?<![A-Za-z0-9_])(?i:md5|sha1)[ \t]*\(|\bcreateHash[ \t]*\([ \t]*[\"'](?i:md5|sha1)[\"']"),
+)]
+INFRA_PATTERNS = [(k, re.compile(rx), words) for k, words, rx in (
+    ("open to everyone", ("0.0.0.0/0",), r"(?<![\d.])0\.0\.0\.0/0(?!\d)"),
+    ("public storage", ("public-read", "publicly_accessible", "principal"),
+     r"\bpublic-read\b|\bpublicly_accessible[ \t]*=[ \t]*true\b|\"Principal\"[ \t]*:[ \t]*\"\*\""),
+)]
+INFRA_EXT = {".tf", ".tofu", ".hcl", ".bicep", ".yml", ".yaml", ".json"}
 
 # category -> [(label, test on the lower-cased posix path)]. Examples of markers, not a closed list.
 MARKERS = {
@@ -222,7 +312,8 @@ def is_value(v: str) -> bool:
 GIT = ["git", "--no-optional-locks", "--no-pager", "-c", "core.fsmonitor=", "-c", "core.hooksPath=/dev/null",
        "-c", "log.showSignature=false", "-c", "core.quotePath=false", "-c", "protocol.allow=never"]
 # git gets what it needs and nothing else: no token, no proxy, no agent socket from the caller's environment.
-ENV = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "TMPDIR", "TEMP")}
+# TZ is the caller's own time zone: without it "since 2026-10-05" would start at midnight somewhere else.
+ENV = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "TMPDIR", "TEMP", "TZ")}
 ENV.update(GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_PAGER="cat", PAGER="cat", LC_ALL="C",
            GIT_NO_LAZY_FETCH="1", GIT_ASKPASS="true", SSH_ASKPASS="true")
 EOO = "--end-of-options"
@@ -244,6 +335,25 @@ def clean(s, n: int = 200) -> str:
     """A name from the repository, made harmless: nothing invisible, no control or direction character, a bounded length."""
     s = "".join("?" if unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp") else ch for ch in str(s))
     return s if len(s) <= n else s[: n - 1] + "\u2026"
+
+
+def mask(s: str) -> str:
+    """Free text from the repository that is shown as text (a commit subject, an image name, a port): whatever
+    in it has the shape of a secret is replaced by *** before it is cleaned. A path or a name does not need this."""
+    for kind, rx, grp in TOKEN_SHAPES:
+        def rep(m, kind=kind, grp=grp):
+            val = m.group(grp)
+            if kind == "credentials inside an address":
+                return "://***@"                           # user and password both: what is left has no shape of a secret
+            if kind == "assigned secret" and not is_value(val) and "=" not in m.group(0)[: m.start(grp) - m.start(0)]:
+                return m.group(0)                          # 'token: refreshed' is a sentence, 'token=...' is not
+            return m.group(0).replace(val, "***") if grp else "***"
+        s = rx.sub(rep, s)
+    return s
+
+
+def shown(s, n: int = 160) -> str:
+    return clean(mask(str(s)), n)
 
 
 def num(out: str | None):
@@ -344,18 +454,224 @@ def list_files(repo: Path, is_git: bool) -> tuple[list[str], str]:
     return files, "find . -type f"
 
 
-def collect(repo: Path, since: str | None, use_git: bool = True) -> dict:
+def ref_kind(repo: Path, ref: str | None) -> str | None:
+    """What one end of a range is: "date", "ref" (a plain name that git resolves to a commit), or None when it is neither."""
+    if not ref:
+        return None
+    if DATE_RX.fullmatch(ref):
+        try:
+            dt.date.fromisoformat(ref)
+            return "date"
+        except ValueError:
+            return None
+    if SAFE_REF.match(ref) and ".." not in ref and \
+            sh(repo, "git", "rev-parse", "--verify", "--quiet", EOO, f"{ref}^{{commit}}") is not None:
+        return "ref"
+    return None
+
+
+def new_path(p: str) -> str:
+    """The path after a rename, as the per-file statistics write it: 'old => new' or 'dir/{old => new}/file'."""
+    p = re.sub(r"\{[^{}]* => ([^{}]*)\}", r"\1", p)
+    return (p.split(" => ")[-1] if " => " in p else p).replace("//", "/")
+
+
+def top_folder(path: str) -> str:
+    return path.split("/")[0] if "/" in path else "(root)"
+
+
+def json_obj(text: str) -> dict | None:
+    try:
+        v = json.loads(text)
+    except (ValueError, RecursionError, MemoryError):
+        return None
+    return v if isinstance(v, dict) else None
+
+
+def toml_table(text: str, name: str) -> str:
+    """The body of one TOML table, read as lines: enough for a count or a version, not a parser."""
+    m = re.search(r"^\[" + re.escape(name) + r"\][^\n]*\n(.*?)(?=^\[|\Z)", text, re.M | re.S)
+    return m.group(1) if m else ""
+
+
+def dep_count(name: str, text: str) -> int | None:
+    """Direct dependencies one manifest declares, or None when it cannot be parsed. A count: no name leaves here."""
+    if name in ("package.json", "composer.json"):
+        j = json_obj(text)
+        if j is None:
+            return None
+        keys = ("dependencies", "devDependencies") if name == "package.json" else ("require",)
+        if any(k in j and not isinstance(j[k], dict) for k in keys):
+            return None
+        return sum(len(j.get(k, {})) for k in keys)
+    if name == "pyproject.toml":
+        n = 0
+        for m in re.finditer(r"^[ \t]*dependencies[ \t]*=[ \t]*\[", text, re.M):       # the entries of dependencies = [...]
+            quote, comment = "", False
+            for ch in text[m.end(): m.end() + 50_000]:
+                if comment:
+                    comment = ch != "\n"
+                elif quote:
+                    quote = "" if ch == quote else quote
+                elif ch in "\"'":
+                    quote, n = ch, n + 1
+                elif ch == "#":
+                    comment = True
+                elif ch == "]":
+                    break
+        return n + len([l for l in toml_table(text, "tool.poetry.dependencies").split("\n")
+                        if re.match(r"^[A-Za-z0-9_.-]+[ \t]*=", l) and not re.match(r"^python[ \t]*=", l)])
+    if name == "go.mod":
+        n, block = 0, False
+        for l in text.split("\n"):
+            s = l.strip()
+            if re.match(r"^require\s*\($", s):
+                block = True
+            elif block and s.startswith(")"):
+                block = False
+            elif (block and s and not s.startswith("//")) or re.match(r"^require\s+\S+\s+\S", s):
+                n += "// indirect" not in s
+        return n
+    if name == "cargo.toml":
+        n, deps = 0, False
+        for l in text.split("\n"):
+            s = l.strip()
+            if s.startswith("["):
+                deps = s.split("#")[0].strip() == "[dependencies]"
+                n += bool(re.match(r"^\[dependencies\.[^\]]+\]", s))
+            elif deps and re.match(r"^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*[ \t]*=", s):
+                n += 1
+        return n
+    if name == "gemfile":
+        return len(re.findall(r"^[ \t]*gem[ \t]+[\"']", text, re.M))
+    return len([l for l in text.split("\n") if l.strip() and not l.strip().startswith(("#", "-"))])     # requirements*.txt
+
+
+def version_in(rel: str, text: str) -> str | None:
+    """The version literal a manifest, a Python package or an interface description declares, when it reads like one."""
+    low = rel.lower()
+    name, v = PurePosixPath(low).name, None
+    if low.endswith(".json"):
+        j = json_obj(text) or {}
+        v = j.get("version") if VERSION_FILE.match(name) else (j.get("info") if isinstance(j.get("info"), dict) else {}).get("version")
+    else:
+        if name == "pyproject.toml":
+            body, rx = toml_table(text, "project") or toml_table(text, "tool.poetry"), r"^[ \t]*version[ \t]*=[ \t]*[\"']([^\"'\n]+)[\"']"
+        elif name == "cargo.toml":
+            body, rx = toml_table(text, "package"), r"^[ \t]*version[ \t]*=[ \t]*[\"']([^\"'\n]+)[\"']"
+        elif name == "pubspec.yaml":
+            body, rx = text, r"^version:[ \t]*[\"']?([^\s\"'#]+)"
+        elif low.endswith(".py"):
+            body, rx = text, r"^__version__[ \t]*=[ \t]*[\"']([^\"'\n]+)[\"']"
+        else:                                             # an interface description in YAML: version under the top-level info
+            m = re.search(r"^info:[^\n]*\n((?:[ \t]+[^\n]*(?:\n|\Z)|\n)*)", text, re.M)
+            body, rx = (m.group(1) if m else ""), r"^[ \t]+version:[ \t]*[\"']?([^\s\"'#]+)"
+        m = re.search(rx, body, re.M)
+        v = m.group(1) if m else None
+    v = str(v) if isinstance(v, (str, int, float)) and not isinstance(v, bool) else ""
+    return v if VERSION_RX.fullmatch(v) else None
+
+
+UNIT_CATS = ("ci", "containers", "infrastructure", "data", "interfaces", "manifests", "release")
+HEAVY = {"data", "interfaces", "infrastructure", "manifests"}      # a commit that touches one of these weighs most
+NOT_TRACKER = {"UTF", "SHA", "ISO", "CVE", "CWE", "RFC", "TLS", "SSL", "HTTP", "MD", "PEP", "ES", "AES", "RSA", "UTC", "GPT", "X", "V"}
+
+
+def marker_cats(path: str) -> list[str]:
+    low = path.lower()
+    return [c for c in UNIT_CATS if any(test(low) for _, test in MARKERS[c])]
+
+
+def unit_of_work(repo: Path, rng: list[str], name: str, today: str) -> dict | None:
+    """One range read as a unit of work. Author names are counted here and go no further; a subject is
+    cleaned and masked, and it stays data: nothing in it is acted on."""
+    out = sh(repo, "git", "log", "--no-ext-diff", "--no-textconv", "--numstat", "-n", str(MAX_LOG), "--date=short",
+             "--format=%x01%h%x02%ad%x02%P%x02%aN%x02%s", *rng)
+    if out is None:
+        return None
+    commits, authors, cats_of = [], set(), {}
+    for rec in out.split("\x01")[1:]:
+        head, _, body = rec.partition("\n")
+        parts = head.split("\x02", 4)
+        if len(parts) != 5 or not re.fullmatch(r"[0-9a-f]{4,40}", parts[0]):
+            continue
+        files = []
+        for ln in body.split("\n"):
+            m = re.match(r"^(\d+|-)\t(\d+|-)\t(.+)$", ln)           # a dash: a binary file, no line count
+            if m:
+                files.append((new_path(m.group(3)), int(m.group(1)) if m.group(1) != "-" else 0,
+                              int(m.group(2)) if m.group(2) != "-" else 0))
+        cats = set()
+        for p, _a, _d in files:
+            if p not in cats_of:
+                cats_of[p] = marker_cats(p)
+            cats.update(cats_of[p])
+        authors.add(parts[3])
+        commits.append({"hash": parts[0][:12], "date": parts[1] if DATE_RX.fullmatch(parts[1]) else "", "merge": len(parts[2].split()) > 1,
+                        "subject": parts[4], "files": files, "cats": [c for c in UNIT_CATS if c in cats],
+                        "size": sum(a + d for p, a, d in files if not not_code(p))})
+    dates = sorted(c["date"] for c in commits if c["date"])
+    per_file, areas = Counter(), {}
+    for c in commits:
+        for p, a, d in c["files"]:
+            per_file[p] += a + d
+    for p, n in per_file.items():
+        ar = areas.setdefault(top_folder(p), [0, 0])
+        ar[0], ar[1] = ar[0] + 1, ar[1] + n
+    touched = {}
+    for cat in UNIT_CATS:
+        hit = sorted(p for p in per_file if cat in cats_of.get(p, ()))
+        if hit:
+            touched[cat] = {"count": len(hit), "files": [clean(p) for p in hit[:SHOWN]]}
+    refs = []
+    for c in commits:
+        for r in re.findall(r"(?<![A-Za-z0-9&])#\d{1,7}\b|\b[A-Z][A-Z0-9]{1,9}-\d{1,7}\b", c["subject"]):
+            if r not in refs and r.split("-")[0] not in NOT_TRACKER:
+                refs.append(r)
+    key = sorted((c for c in commits if c["files"]), key=lambda c: (not (HEAVY & set(c["cats"])), -c["size"]))[:10]
+    unit = {
+        "range": clean(name), "generated": today,
+        "first_commit": dates[0] if dates else ("not read" if commits else "none"),
+        "last_commit": dates[-1] if dates else ("not read" if commits else "none"),
+        "commits": len(commits), "merges": len([c for c in commits if c["merge"]]), "authors": len(authors),
+        "files_touched": len(per_file),
+        "lines_added": sum(a for c in commits for _p, a, _d in c["files"]),
+        "lines_removed": sum(d for c in commits for _p, _a, d in c["files"]),
+        "areas": [{"folder": clean(k, 80), "files": v[0], "lines": v[1]}
+                  for k, v in sorted(areas.items(), key=lambda kv: (-kv[1][1], -kv[1][0], kv[0]))[:10]],
+        "markers_touched": touched,
+        "references": refs[:50],
+        "reverts": len([c for c in commits if c["subject"].lower().startswith("revert")]),
+        "key_commits": [{"hash": c["hash"], "date": c["date"], "subject": shown(c["subject"], 100), "files": len(c["files"]),
+                         "added": sum(a for _p, a, _d in c["files"]), "removed": sum(d for _p, _a, d in c["files"]),
+                         "markers": c["cats"]} for c in key],
+        "ranked_by": "commits that touch data, interfaces, infrastructure or manifests first, then lines changed "
+                     "outside lock files, minified files and this tool's own outputs",
+        "command": clean("git log --numstat --date=short --format='%h %ad %P %aN %s' " + " ".join(shlex.quote(x) for x in rng if x != EOO), 400),
+    }
+    if len(commits) >= MAX_LOG:
+        unit["note"] = f"the range holds more: only its last {MAX_LOG} commits were read"
+    return unit
+
+
+def collect(repo: Path, since: str | None, until: str | None = None, use_git: bool = True, want_unit: bool = False) -> dict:
     today = dt.date.today().isoformat()
     is_git, why_not = git_usable(repo) if use_git else (False, "--no-git was given")
     files, files_cmd = list_files(repo, is_git)
+    via_git = files_cmd.startswith("git")                 # how the commands are worded: never git when git was not asked
     facts: list[dict] = []
     q = shlex.quote
+    last_tag, first, unit, tag_units = None, None, None, []
 
-    def add(fid, label, value, command, heuristic=False, note=""):
+    def add(fid, label, value, command, heuristic=False, note="", series=None, show_note=False):
         d = {"id": fid, "label": clean(label), "value": clean(value) if isinstance(value, str) else value,
              "command": clean(command, 400), "date": today, "heuristic": heuristic, "origin": ORIGIN}
         if note:
             d["note"] = clean(note, 300)
+        if note and show_note:                            # printed under the figure, not only saved
+            d["show_note"] = True
+        if series:
+            d["series"] = series
         facts.append(d)
 
     if is_git:
@@ -366,8 +682,9 @@ def collect(repo: Path, since: str | None, use_git: bool = True) -> dict:
             f"git config --get remote.{rname or 'origin'}.url")
         head = sh(repo, "git", "symbolic-ref", "--short", f"refs/remotes/{rname}/HEAD") if rname else None
         branch = head.split("/", 1)[-1] if head else sh(repo, "git", "rev-parse", "--abbrev-ref", "HEAD")
-        add("default_branch", "Default branch", branch or "not read", "git symbolic-ref --short refs/remotes/origin/HEAD",
-            note="" if head else "the remote's HEAD is not set locally: the current branch is shown")
+        add("default_branch", "Default branch", branch or "not read",
+            f"git symbolic-ref --short refs/remotes/{rname or 'origin'}/HEAD" if head else "git rev-parse --abbrev-ref HEAD",
+            note="" if head else "the remote's HEAD is not set locally: the current branch is shown", show_note=True)
         add("commits", "Commits on HEAD", num(sh(repo, "git", "rev-list", "--count", "HEAD")), "git rev-list --count HEAD")
         roots = lines_of(sh(repo, "git", "rev-list", "--max-parents=0", "HEAD"))
         first = sh(repo, "git", "log", "-1", "--format=%ad", "--date=short", EOO, roots[-1]) if roots else None
@@ -391,39 +708,71 @@ def collect(repo: Path, since: str | None, use_git: bool = True) -> dict:
             add("odd_tags", "Tags whose name is not a plain reference", len(odd), "git tag",
                 note="a name that begins with a dash or holds unusual characters: not used, and worth a look")
         good = [t for t in (tags or []) if SAFE_REF.match(t)]
-        if good:
-            ref = f"refs/tags/{good[0]}"
+        # One closed unit per tag reachable from HEAD, oldest first: what a model with no units starts from.
+        rows, prev = lines_of(sh(repo, "git", "for-each-ref", "--merged", "HEAD", "--sort=creatordate",
+                                 "--format=%(refname:strip=2)%09%(creatordate:short)", "refs/tags")) or [], None
+        for row in rows:
+            tname, _, tday = row.rpartition("\t")
+            if not SAFE_REF.match(tname):
+                continue
+            u = {"id": tname, "label": tname, "state": "closed"}
+            start = prev[1] if prev else (first or "")
+            if DATE_RX.fullmatch(start) and (not DATE_RX.fullmatch(tday) or start <= tday):
+                u["start"] = start
+            if DATE_RX.fullmatch(tday):
+                u["end"] = tday
+            u["range"] = f"{prev[0]}..{tname}" if prev else tname
+            tag_units.append(u)
+            prev = (tname, tday)
+        # The last tag is the nearest one reachable from HEAD, not the newest by date: a tag on another branch is
+        # not a release of this one. The newest by date is the fallback, and the figure says so.
+        near, tag_note = sh(repo, "git", "describe", "--tags", "--abbrev=0"), ""
+        if near and SAFE_REF.match(near) and sh(repo, "git", "rev-parse", "--verify", "--quiet", EOO, f"refs/tags/{near}^{{commit}}") is not None:
+            last_tag, tag_cmd = near, "git describe --tags --abbrev=0"
+        elif tag_units:
+            last_tag, tag_cmd = tag_units[-1]["id"], "git tag --merged HEAD --sort=-creatordate | head -1"
+            tag_note = "the nearest tag could not be read as a plain name: the newest reachable tag by date is shown"
+        elif good:
+            last_tag, tag_cmd = good[0], "git tag --sort=-creatordate | head -1"
+            tag_note = "no tag is reachable from HEAD: the newest by date is shown"
+        tag_units = tag_units[-MAX_UNITS:]
+        if last_tag:
+            ref = f"refs/tags/{last_tag}"
             tdate = sh(repo, "git", "log", "-1", "--format=%ad", "--date=short", EOO, ref)
-            add("last_tag", "Last tag", f"{good[0]} ({tdate or 'date not read'})", "git tag --sort=-creatordate | head -1")
+            add("last_tag", "Last tag", f"{last_tag} ({tdate or 'date not read'})", tag_cmd, note=tag_note, show_note=True)
             add("commits_since_tag", "Commits since the last tag",
-                num(sh(repo, "git", "rev-list", "--count", EOO, f"{ref}..HEAD")), f"git rev-list --count {q(good[0])}..HEAD")
+                num(sh(repo, "git", "rev-list", "--count", EOO, f"{ref}..HEAD")), f"git rev-list --count {q(last_tag)}..HEAD")
         rb = lines_of(sh(repo, "git", "branch", "-r"))
         add("remote_branches", "Remote branches", "not read" if rb is None else len([b for b in rb if "->" not in b]),
             "git branch -r | grep -v -- '->' | wc -l")
         dirty = lines_of(sh(repo, "git", "status", "--porcelain", "--ignore-submodules=all"))
         add("uncommitted", "Files with uncommitted changes", "not read" if dirty is None else len(dirty), "git status --porcelain | wc -l")
-        is_date = bool(since and re.fullmatch(r"\d{4}-\d{2}-\d{2}", since))
-        since_ok = False
-        if since and not is_date and (not SAFE_REF.match(since) or
-                                      sh(repo, "git", "rev-parse", "--verify", "--quiet", EOO, f"{since}^{{commit}}") is None):
-            add("since", "Since the reference given", "reference not found or not a plain reference: no figure produced",
-                "git rev-parse --verify <reference>", note="give a tag, a commit or a date as YYYY-MM-DD")
-        elif since:
-            since_ok = True
-            rng = [f"--since={since}", "HEAD"] if is_date else [EOO, f"{since}..HEAD"]
-            shown = f"--since={since} HEAD" if is_date else f"{q(since)}..HEAD"
-            add("commits_since", f"Commits since {since}", num(sh(repo, "git", "rev-list", "--count", *rng)), f"git rev-list --count {shown}")
-            add("merges_since", f"Merges since {since}", num(sh(repo, "git", "rev-list", "--count", "--merges", *rng)), f"git rev-list --count --merges {shown}")
+        # The range: each end is validated on its own, a reference goes after --end-of-options, a date is a whole day.
+        sk, uk = ref_kind(repo, since), ref_kind(repo, until)
+        since_ok = bool(since and sk and (uk or not until))
+        for given, kind, fid, word in ((since, sk, "since", "Since"), (until, uk, "until", "Until")):
+            if given and not kind:
+                add(fid, f"{word} the reference given", "reference not found or not a plain reference: no figure produced",
+                    "git rev-parse --verify <reference>", note="give a tag, a commit or a date as YYYY-MM-DD", show_note=True)
+        if since_ok:
+            opts = ([f"--since={since}T00:00:00"] if sk == "date" else []) + ([f"--until={until}T23:59:59"] if uk == "date" else [])
+            rev = (f"{since}.." if sk == "ref" else "") + (until if uk == "ref" else "HEAD")
+            rng, cmd_rng = [*opts, EOO, rev], " ".join([*opts, q(rev)])
+            where = f"in {since}..{until}" if until else f"since {since}"
+            add("commits_since", f"Commits {where}", num(sh(repo, "git", "rev-list", "--count", *rng)), f"git rev-list --count {cmd_rng}")
+            add("merges_since", f"Merges {where}", num(sh(repo, "git", "rev-list", "--count", "--merges", *rng)), f"git rev-list --count --merges {cmd_rng}")
             stat_out = sh(repo, "git", "log", "--no-ext-diff", "--no-textconv", "--shortstat", "--format=", *rng)
             if stat_out is None:
-                add("lines_since", f"Lines added and removed since {since}", "not read", f"git log --shortstat --format= {shown}")
+                add("lines_since", f"Lines added and removed {where}", "not read", f"git log --shortstat --format= {cmd_rng}")
             else:
                 ins = sum(int(x) for x in re.findall(r"(\d+) insertion", stat_out))
                 dele = sum(int(x) for x in re.findall(r"(\d+) deletion", stat_out))
-                add("lines_since", f"Lines added and removed since {since}", f"+{ins} / -{dele}", f"git log --shortstat --format= {shown}")
+                add("lines_since", f"Lines added and removed {where}", f"+{ins} / -{dele}", f"git log --shortstat --format= {cmd_rng}")
             names = sh(repo, "git", "log", "--name-only", "--format=", *rng)
-            add("files_since", f"Files touched since {since}", "not read" if names is None else len({n for n in names.split("\n") if n}),
-                f"git log --name-only --format= {shown} | sort -u | grep -c .")
+            add("files_since", f"Files touched {where}", "not read" if names is None else len({n for n in names.split("\n") if n}),
+                f"git log --name-only --format= {cmd_rng} | sort -u | grep -c .")
+            if want_unit:
+                unit = unit_of_work(repo, rng, f"{since}..{until or 'HEAD'}", today) or "not read"
         weeks = 26
         act = sh(repo, "git", "log", f"--since={weeks}.weeks", "--format=%cd", "--date=format:%G-W%V")
         if act is not None:
@@ -434,25 +783,56 @@ def collect(repo: Path, since: str | None, use_git: bool = True) -> dict:
                 key = f"{iso[0]}-W{iso[1]:02d}"
                 series.append([key, per.get(key, 0)])
             add("activity_weekly", f"Commits per week, last {weeks} weeks", sum(v for _, v in series),
-                f"git log --since={weeks}.weeks --format=%cd --date=format:%G-W%V | sort | uniq -c")
-            facts[-1]["series"] = series
-        churn_rng = ([f"--since={since}", "HEAD"] if is_date else [EOO, f"{since}..HEAD"]) if since_ok else ["--since=90.days", "HEAD"]
-        ch = sh(repo, "git", "log", "--name-only", "--format=", *churn_rng)
-        if ch is not None:
+                f"git log --since={weeks}.weeks --format=%cd --date=format:%G-W%V | sort | uniq -c", series=series)
+        ch = sh(repo, "git", "log", "--name-only", "--format=", *(rng if since_ok else ["--since=90.days", "HEAD"]))
+        if ch is not None:                                # code only: documentation, configuration, lock files and own outputs would top every list
             top = Counter(n for n in ch.split("\n") if n and not (set(PurePosixPath(n).parts[:-1]) & SKIP_DIRS)
+                          and LANG.get(PurePosixPath(n.lower()).suffix) not in DOC_LANGS and not not_code(n)
                           and not re.search(r"(^|/)[^/]*(\.lock|-lock\.[a-z]+|\.sum)$", n)).most_common(10)
             if top:
-                span = f"since {since}" if since_ok else "last 90 days"
-                add("churn", f"Files changed most often, {span}", f"{top[0][0]} ({top[0][1]})",
-                    "git log --name-only --format= <range> | sort | uniq -c | sort -rn | head")
-                facts[-1]["series"] = [[clean(n), c] for n, c in top]
+                add("churn", f"Files changed most often, {where if since_ok else 'last 90 days'}", f"{top[0][0]} ({top[0][1]})",
+                    "git log --name-only --format= <range> | grep -Ev '\\.(md|mdx|ya?ml|json|toml|lock|map)$' | sort | uniq -c | sort -rn | head",
+                    note="code files only: documentation, configuration, lock files, minified files and this tool's own outputs left out",
+                    series=[[clean(n), c] for n, c in top])
+        # Who wrote each top-level folder: names are read to be counted, and only the count leaves this block.
+        log = sh(repo, "git", "log", "-n", str(MAX_LOG), "--format=%x01%aN", "--name-only", "HEAD")
+        folders = sorted({f.split("/")[0] for f in files if "/" in f and f.split("/")[0] not in SKIP_DIRS})
+        if folders:
+            sa_cmd = f"git log -n {MAX_LOG} --format=%aN --name-only HEAD | <distinct authors per top-level folder, counted>"
+            if log is None:
+                add("single_author_folders", "Top-level folders with a single author", "not read", sa_cmd, heuristic=True)
+            else:
+                who: dict[str, set] = {f: set() for f in folders}
+                for rec in log.split("\x01")[1:]:
+                    author, _, body = rec.partition("\n")
+                    for p in body.split("\n"):
+                        if "/" in p and p.split("/")[0] in who:
+                            who[p.split("/")[0]].add(author)
+                counts = sorted(((f, len(a)) for f, a in who.items() if a), key=lambda fa: (fa[1], fa[0]))
+                add("single_author_folders", "Top-level folders with a single author",
+                    f"{len([1 for _f, n in counts if n == 1])} of {len(counts)} top-level folders have a single author", sa_cmd,
+                    heuristic=True, note=f"authors as git names them, over the last {MAX_LOG} commits at most; a folder with one author is "
+                                         "knowledge held by one person. No name is kept or shown",
+                    series=[[clean(f), n] for f, n in counts[:30]])
     else:
-        add("history", "History (commits, tags, contributors)", "not read", "git rev-parse --is-inside-work-tree",
-            note=f"read as a plain folder: {why_not}")
+        add("history", "History (commits, tags, contributors)", "not read", "none: the folder was read as plain files",
+            note=f"read as a plain folder: {why_not}", show_note=True)
 
-    add("files", "Files", len(files), f"{files_cmd} | wc -l")
+    ls = files_cmd if via_git else files_cmd + " | sed 's|^\\./||'"
+    add("files", "Files", len(files), f"{files_cmd} | wc -l",
+        note="" if via_git else "folders left out of the walk: " + ", ".join(sorted(SKIP_DIRS)))
+
+    detected: dict[str, list[dict]] = {}
+    for cat, rules in MARKERS.items():
+        for label, test in rules:
+            hits = [f for f in files if test(f.lower())]
+            if hits:
+                detected.setdefault(cat, []).append({"what": label, "count": len(hits), "files": hits})
+    infra_files = {f for cat in ("infrastructure", "containers") for d in detected.get(cat, []) for f in d["files"]}
 
     lines, todo, by_folder = Counter(), 0, Counter()
+    cases, deps, deps_unread, versions = Counter(), [], 0, []
+    patterns = {k: {"hits": [], "total": 0, "fixture": 0} for k, _rx, _w in CODE_PATTERNS + INFRA_PATTERNS}
     shape_hits: list[dict] = []
     cov = {"scanned": 0, "binary_or_large": 0, "not_opened": 0, "links": 0, "dropped": 0, "long_lines": 0,
            "beyond_cap": 0, "capped_files": 0, "total": len(files)}
@@ -463,20 +843,52 @@ def collect(repo: Path, since: str | None, use_git: bool = True) -> dict:
             cov["beyond_cap"] = len(files) - MAX_FILES
             break
         low = rel.lower()
+        base = PurePosixPath(low).name
+        product = rel in countable_set and not TEST_RX.search(low) and not NOT_PRODUCT.search(low)
         if os.path.islink(repo / rel):
             cov["links"] += 1
             continue
         text = read_text(repo, rel)
         if text is None:
             cov["not_opened" if holds_secrets(rel) else "binary_or_large"] += 1
+            deps_unread += bool(product and DEP_MANIFEST.match(base))
             continue
         cov["scanned"] += 1
-        lang = LANG.get(PurePosixPath(low).suffix) if rel in countable_set else None
+        lang = LANG.get(PurePosixPath(low).suffix) if rel in countable_set and not not_code(rel) else None
         if lang:
-            lines[lang] += text.count("\n") + (1 if text and not text.endswith("\n") else 0)
+            n = text.count("\n") + (1 if text and not text.endswith("\n") else 0)      # one formula for every line count
+            lines[lang] += n
             if lang not in DOC_LANGS:
                 todo += len(TODO_RX.findall(text))
-                by_folder[rel.split("/")[0] if "/" in rel else "(root)"] += text.count("\n") + 1
+                by_folder[top_folder(rel)] += n
+                if lang in TEST_CASE and TEST_RX.search(low):
+                    cases[top_folder(rel)] += len(TEST_CASE[lang].findall(text))
+        if product and DEP_MANIFEST.match(base):
+            n = dep_count(base, text)
+            deps_unread += n is None
+            if n is not None:
+                deps.append((rel, n))
+        if product and len(versions) < 30 and (VERSION_FILE.match(base) or API_DESC.search(low)
+                                               or (low.endswith(".py") and rel.count("/") <= 2 and "__version__" in text)):
+            v = version_in(rel, text)
+            if v:
+                versions.append((rel, v))
+        # Patterns to read: code in source and configuration, exposure in infrastructure definitions. Never this
+        # script or the page builder, which spell the patterns out; a test or a fixture is counted, not listed.
+        if rel in countable_set and base not in SELF and not not_code(rel):
+            kinds = (CODE_PATTERNS if lang and lang != "Markdown" else []) + \
+                    (INFRA_PATTERNS if PurePosixPath(low).suffix in INFRA_EXT or rel in infra_files else [])
+            aside = bool(FIXTURE_PATH.search(rel) or TEST_RX.search(low))
+            folded = text.lower() if kinds else ""
+            for kind, rx, words in kinds:
+                for m in rx.finditer(text) if any(w in folded for w in words) else ():
+                    p = patterns[kind]
+                    if aside:
+                        p["fixture"] += 1
+                        continue
+                    p["total"] += 1
+                    if len(p["hits"]) < MAX_PATTERN:
+                        p["hits"].append(f"{clean(rel)}:{text.count(chr(10), 0, m.start()) + 1} ({kind})")
         if not ANY_SHAPE.search(text):
             continue
         fixture, in_file = bool(FIXTURE_PATH.search(rel)), 0
@@ -506,34 +918,67 @@ def collect(repo: Path, since: str | None, use_git: bool = True) -> dict:
             cov["capped_files"] += 1
     shape_hits.sort(key=lambda h: (h["fixture_path"], h["path"], h["line"]))    # what is not a fixture comes first
     code = {k: v for k, v in lines.items() if k not in DOC_LANGS}
-    wc = "git ls-files -z | xargs -0 wc -l"
+    left_out = "lock files, minified files, source maps and this tool's own outputs left out"
+    wc = "git ls-files -z | xargs -0 wc -l" if via_git else "find . -type f -print0 | xargs -0 wc -l"
     add("lines_code", "Lines of code", sum(code.values()), wc, heuristic=True,
-        note="source extensions only; vendored and build folders left out")
+        note="source extensions only; vendored and build folders, " + left_out)
     top = ", ".join(f"{k} {round(100 * v / max(1, sum(code.values())))}%" for k, v in Counter(code).most_common(5))
-    add("languages", "Languages by share of code lines", top or "none found", wc, heuristic=True, note="grouped by file extension")
-    if code:
-        facts[-1]["series"] = [[k, v] for k, v in Counter(code).most_common(8)]
-    if by_folder:
+    add("languages", "Languages by share of code lines", top or "none found", wc, heuristic=True, note="grouped by file extension",
+        series=[[k, v] for k, v in Counter(code).most_common(8)])
+    if by_folder:                                         # same files, same formula: the series adds up to the lines of code
         head = by_folder.most_common(10)
         rest = sum(by_folder.values()) - sum(v for _, v in head)
-        add("code_by_folder", "Lines of code by top-level folder", f"{len(by_folder)} folders", wc, heuristic=True)
-        facts[-1]["series"] = [[clean(k), v] for k, v in head] + ([["other", rest]] if rest else [])
+        add("code_by_folder", "Lines of code by top-level folder", f"{len(by_folder)} folders", wc, heuristic=True,
+            series=[[clean(k), v] for k, v in head] + ([["other", rest]] if rest else []))
+    doc_globs = ("*.md", "*.mdx", "*.yml", "*.yaml", "*.json", "*.toml")
     add("lines_docs", "Lines of documentation and configuration", sum(v for k, v in lines.items() if k in DOC_LANGS),
-        "git ls-files -z '*.md' '*.mdx' '*.yml' '*.yaml' '*.json' '*.toml' | xargs -0 wc -l", heuristic=True)
-    add("test_files", "Test files", len([f for f in countable if TEST_RX.search(f.lower())]),
-        f"git ls-files | grep -Eic {q(TEST_PATTERN)}", heuristic=True)
+        ("git ls-files -z " + " ".join(q(g) for g in doc_globs) if via_git else
+         "find . -type f \\( " + " -o ".join(f"-name {q(g)}" for g in doc_globs) + " \\) -print0") + " | xargs -0 wc -l",
+        heuristic=True, note=left_out)
+    ext_rx = r"\.(" + "|".join(CODE_EXT) + ")$"
+    add("test_files", "Test files", len([f for f in countable if TEST_RX.search(f.lower()) and re.search(ext_rx, f.lower())]),
+        f"{ls} | grep -Ei {q(TEST_PATTERN)} | grep -Eic {q(ext_rx)}", heuristic=True,
+        note="files with a code extension only: fixtures and data files under a test folder are not tests")
+    add("test_cases", "Test cases declared in test files", sum(cases.values()),
+        "repo_facts.py: declarations counted in test files by language (def test_, it(, test(, @Test, func Test, #[test], [Fact], [Test])",
+        heuristic=True, note="declarations in the text, not what a test runner collects: parametrised cases count once",
+        series=[[clean(k), v] for k, v in cases.most_common(12)])
     add("todo_markers", "TODO, FIXME, HACK markers in code", todo,
-        "git grep -EwIo 'TODO|FIXME|HACK|XXX' -- . ':!*.md' ':!*.mdx' ':!*.yml' ':!*.yaml' ':!*.json' ':!*.toml' | wc -l", heuristic=True)
+        "git grep -EwIo 'TODO|FIXME|HACK|XXX' -- . ':!*.md' ':!*.mdx' ':!*.yml' ':!*.yaml' ':!*.json' ':!*.toml' | wc -l" if via_git else
+        "grep -rEwIo 'TODO|FIXME|HACK|XXX' . " + " ".join(f"--exclude={q(g)}" for g in doc_globs) + " | wc -l", heuristic=True)
+    if deps or deps_unread:
+        deps.sort(key=lambda d: (-d[1], d[0]))
+        add("dependencies_direct", "Direct dependencies declared", sum(n for _, n in deps) if deps else "not read",
+            "repo_facts.py: entries counted in package.json (dependencies, devDependencies), requirements*.txt, pyproject.toml "
+            "(dependencies), go.mod (require, not indirect), Cargo.toml ([dependencies]), Gemfile (gem), composer.json (require)",
+            heuristic=True, series=[[clean(f), n] for f, n in deps[:SHOWN]],
+            note=f"{len(deps)} manifests read, {deps_unread} not read" + (": the total is a floor" if deps_unread and deps else "")
+                 + "; counts only, no name; manifests under test and fixture folders left out")
+    tag_version = re.sub(r"^[vV](?=\d)", "", last_tag) if last_tag else None
+    if versions:
+        distinct = {v for _, v in versions} | ({tag_version} if tag_version else set())
+        add("versions", "Version literals and the last tag",
+            f"consistent: {versions[0][1]}" if len(distinct) == 1 else f"{len(distinct)} different values",
+            "repo_facts.py: version read in package.json, pyproject.toml, Cargo.toml, pubspec.yaml, composer.json, __version__ in Python "
+            "files at most two folders deep, info.version of an interface description" + ("; " + tag_cmd if last_tag else ""),
+            heuristic=True, series=[[clean(f), shown(v, 40)] for f, v in versions[:SHOWN]] + ([["last tag", shown(tag_version, 40)]] if tag_version else []),
+            note="the last tag is compared without its leading v" if tag_version else "no tag read: the literals are compared with each other only")
+    logs = [f for d in detected.get("release", []) if d["what"] == "Changelog file" for f in d["files"]]
+    if not logs:
+        said = "no changelog file"
+    elif not last_tag:
+        said = "not read"
+    else:
+        body = read_text(repo, logs[0])
+        seen = body is not None and re.search(r"(?<![0-9A-Za-z.])[vV]?" + re.escape(tag_version) + r"(?![0-9A-Za-z]|\.[0-9])", body)
+        said = "not read" if body is None else ("yes" if seen or last_tag in body else "no")
+    add("changelog_last_tag", "Changelog mentions the last tag", said,
+        (f"grep -c {q(tag_version)} {q(logs[0])}" if logs and last_tag else f"{ls} | grep -Ei '^(changelog|changes|history|news)'"),
+        heuristic=True, note="" if last_tag or not logs else "no tag read: nothing to look for")
 
-    detected: dict[str, list[dict]] = {}
-    for cat, rules in MARKERS.items():
-        for label, test in rules:
-            hits = [f for f in files if test(f.lower())]
-            if hits:
-                detected.setdefault(cat, []).append({"what": label, "count": len(hits), "files": hits})
     mig = [f for f in files if re.search(MIGRATION_RX, f.lower())]
     if mig:
-        add("migrations", "Migration files", len(mig), f"git ls-files | grep -Eic {q(MIGRATION_RX)}", heuristic=True)
+        add("migrations", "Migration files", len(mig), f"{ls} | grep -Eic {q(MIGRATION_RX)}", heuristic=True)
     for cat, label in (("ci", "Pipeline definitions"), ("containers", "Container and compose files"),
                        ("infrastructure", "Infrastructure definition files")):
         add(f"{cat}_files", label, sum(d["count"] for d in detected.get(cat, [])),
@@ -555,14 +1000,18 @@ def collect(repo: Path, since: str | None, use_git: bool = True) -> dict:
             t = re.search(r"^committer-time (\d+)", out or "", re.M)
             if m:
                 h["last_commit"] = m.group(1)[:10] + (f" ({dt.date.fromtimestamp(int(t.group(1))).isoformat()})" if t else "")
-    security = candidates(repo, files, detected, shape_hits, is_git, why_not, cov)
+    security = candidates(repo, files, detected, shape_hits, is_git, why_not, cov, patterns)
     add("security_candidates", "Security candidates to read (detail kept out of the repository)",
         len([c for c in security if c["result"] == "flag"]),
         "repo_facts.py: mechanical checks, see references/security-review.md", heuristic=True,
         note=f"{len([c for c in security if c['result'] == 'not read'])} checks not read; a candidate is not a finding until placed")
 
-    return {"repository": clean(repo.name), "generated": today, "since": clean(since) if since else None,
-            "facts": facts, "detected": detected, "security": security}
+    data = {"repository": clean(repo.name), "generated": today, "since": clean(since) if since else None,
+            "facts": facts, "detected": detected, "security": security,
+            "internal": {"git": is_git, "units": tag_units, "files": files, "unit": unit}}       # popped by main: never saved as such
+    if until:
+        data["until"] = clean(until)
+    return data
 
 
 # ---------------------------------------------------------------- security candidates (restricted: never saved in a repository)
@@ -574,12 +1023,13 @@ LOCKS = {"package.json": ("package-lock.json", "yarn.lock", "pnpm-lock.yaml", "b
 
 
 def candidates(repo: Path, files: list[str], detected: dict, shape_hits: list[dict], is_git: bool,
-               why_not: str, cov: dict) -> list[dict]:
+               why_not: str, cov: dict, patterns: dict) -> list[dict]:
     low = {f.lower(): f for f in files}
     out: list[dict] = []
 
     def c(cid, area, check, hits, note="", result=None, unread=()):
         res = result or ("flag" if hits else ("not read" if unread else "ok"))
+        area = area if area in AREAS else "Product-specific surface"       # one of the ten names of the register, exactly
         out.append({"id": cid, "area": area, "check": check, "result": res, "count": len(hits),
                     "evidence": [clean(h) if isinstance(h, str) else h for h in hits],     # all of them: none has to be found by hand
                     "not_read": [clean(u) for u in unread], "note": note})
@@ -656,6 +1106,14 @@ def candidates(repo: Path, files: list[str], detected: dict, shape_hits: list[di
         ("scanning", "Detection and response", "Code or secret scanning", "Code or secret scanning configured in the repository",
          "may be switched on at the host instead: to verify there")):
         c(cid, area, label, [] if what in have else ["not found in the repository"], note)
+    for cid, area, check, kinds in (("code-patterns", "Code", "Code patterns to read, by kind", CODE_PATTERNS),
+                                    ("infra-patterns", "Infrastructure", "Infrastructure patterns to read, by kind", INFRA_PATTERNS)):
+        got = [(k, patterns[k]) for k, _rx, _w in kinds]
+        over = "; ".join(f"{k}: {p['total']} found, {len(p['hits'])} listed" for k, p in got if p["total"] > len(p["hits"]))
+        c(cid, area, check, [h for _, p in got for h in p["hits"]],
+          "a pattern matched, nothing more: each place is to be verified by a person before it is called a finding. Path, line and kind "
+          f"only, the text matched is never kept. {sum(p['fixture'] for _, p in got)} more in test or fixture paths, counted and not listed"
+          + (f". Over the limit of {MAX_PATTERN} per kind: {over}" if over else ""))
     return out
 
 
@@ -665,44 +1123,144 @@ def slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:80] or "root"
 
 
-def compose_services(text: str) -> list[str]:
-    """Top-level service names of a compose file, without a YAML parser."""
-    out, inside_, indent = [], False, None
-    for line in text.split("\n"):
-        if re.match(r"^services:\s*(#.*)?$", line):
-            inside_ = True
+def yaml_scalar(s: str) -> str:
+    """One value on a line: without its quotes, without the comment after it."""
+    s = s.strip()
+    if s[:1] in ("\"", "'"):
+        end = s.find(s[0], 1)
+        return s[1:end] if end > 0 else s[1:]
+    return re.sub(r"\s+#.*$", "", s).strip()
+
+
+def yaml_items(s: str) -> list[str]:
+    """An inline list, [a, "b"], as its values."""
+    s = s.strip()
+    return [yaml_scalar(x) for x in s[1:s.rfind("]") if "]" in s else len(s)].split(",") if x.strip()]
+
+
+def compose_services(text: str) -> dict[str, dict]:
+    """The services of a compose file with their image, build, depends_on and ports, read line by line: no YAML
+    library. Nothing else of a service is read: not its environment, not its command, not its volumes."""
+    out: dict[str, dict] = {}
+    inside_, s_ind, k_ind, cur, key, sub, port = False, None, None, None, None, None, None
+
+    def close_port():
+        nonlocal port
+        if port and cur is not None:                      # the long form: published and target on their own lines
+            cur["ports"].append(":".join(x for x in (port.get("published"), port.get("target")) if x))
+        port = None
+
+    for raw in text.split("\n"):
+        body = raw.strip()
+        if not body or body.startswith("#"):
             continue
-        if inside_:
-            if line.strip() and not line.startswith((" ", "\t", "#")):
-                break
-            m = re.match(r"^(\s+)[\"']?([A-Za-z0-9_.-]+)[\"']?:\s*(#.*)?$", line)
-            if m and (indent is None or len(m.group(1)) == indent):
-                indent = len(m.group(1))
-                out.append(m.group(2))
+        ind = len(raw) - len(raw.lstrip(" "))
+        if ind == 0:                                      # a top-level key: the services block starts or ends here
+            close_port()
+            inside_, cur = bool(re.match(r"^services:\s*(#.*)?$", raw)), None
+            continue
+        if not inside_:
+            continue
+        s_ind = ind if s_ind is None else s_ind
+        if ind <= s_ind:                                  # a service name
+            close_port()
+            m = re.match(r"^[\"']?([A-Za-z0-9_.-]+)[\"']?:\s*(#.*)?$", body) if ind == s_ind else None
+            cur = out.setdefault(m.group(1), {"image": "", "build": "", "depends_on": [], "ports": []}) if m and len(out) < 200 else None
+            k_ind = key = sub = None
+            continue
+        if cur is None:
+            continue
+        k_ind = ind if k_ind is None else k_ind
+        item = body == "-" or body.startswith("- ")
+        if ind == k_ind and not item:                     # one of the service's own keys
+            close_port()
+            m = re.match(r"^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$", body)
+            key, val, sub = (m.group(1), m.group(2), None) if m else (None, "", None)
+            if key in ("image", "build") and val and val[0] not in "#{&*|>":
+                cur[key] = cur[key] or yaml_scalar(val)
+            elif key in ("depends_on", "ports") and val.startswith("["):
+                cur[key] += yaml_items(val)
+        elif key == "build":
+            m = re.match(r"^context:\s*(.+)$", body)
+            if m and not cur["build"]:
+                cur["build"] = yaml_scalar(m.group(1))
+        elif key == "depends_on":
+            sub = ind if sub is None else sub
+            m = re.match(r"^[\"']?([A-Za-z0-9_.-]+)[\"']?:", body)
+            if item:
+                cur["depends_on"].append(yaml_scalar(body[1:]))
+            elif m and ind == sub:                        # the mapping form: a name, its condition one level down
+                cur["depends_on"].append(m.group(1))
+        elif key == "ports":
+            m = re.match(r"^(?:-\s*)?(target|published)\s*:\s*(.+)$", body)
+            if item:
+                close_port()
+                if m or re.match(r"^-\s*[A-Za-z_]+\s*:", body):
+                    port = {m.group(1): yaml_scalar(m.group(2))} if m else {}
+                else:
+                    cur["ports"].append(yaml_scalar(body[1:]))
+            elif m and port is not None:
+                port[m.group(1)] = yaml_scalar(m.group(2))
+    close_port()
     return out
 
 
-def skeleton(repo: Path, data: dict) -> dict:
+IMAGE_KINDS = [(k, re.compile(r"(?<![a-z])(?:" + rx + ")")) for k, rx in (
+    ("datastore", "postgres|mysql|mariadb|mongo|cockroach|clickhouse|elasticsearch|opensearch|timescale"),
+    ("cache", "redis|memcached|valkey"), ("queue", "rabbitmq|kafka|nats|redpanda"), ("storage", "minio"))]
+BESIDE_A_STORE = re.compile(r"exporter|express|commander|insight|admin|backup|bouncer|proxy|operator|connect|dashboards|-(ui|cli|client|init|migrate)$")
+TF_RESOURCE = re.compile(r"^[ \t]*resource[ \t]+\"([A-Za-z0-9_-]{1,80})\"[ \t]+\"([A-Za-z0-9_.-]{1,80})\"", re.M)
+TF_KINDS = (("datastore", ("db", "rds", "sql", "database")), ("storage", ("bucket", "storage")),
+            ("queue", ("queue", "sqs", "pubsub", "topic")), ("cache", ("cache", "redis", "memcache")),
+            ("function", ("function", "lambda")), ("domain", ("dns", "record", "zone", "domain")))
+KIND_VIEWS = {"service": ["runtime"], "datastore": ["runtime", "data"], "cache": ["runtime", "data"], "queue": ["runtime", "data"],
+              "storage": ["runtime", "data"], "function": ["runtime"], "domain": ["network"], "environment": ["runtime", "delivery"]}
+ENTITY_FILE = re.compile(r"(^|/)(migrations?|alembic/versions|db/migrate)/(.*/)?[^/]+\.sql$")
+CREATE_TABLE = re.compile(r"^[ \t]*CREATE[ \t]+TABLE[ \t]+(?:IF[ \t]+NOT[ \t]+EXISTS[ \t]+)?([A-Za-z0-9_.\"`\[\]]{1,120})", re.M | re.I)
+NO_DEPLOY = "no deploy definition in the repository: a package that others install"
+
+
+def image_kind(image: str) -> str:
+    """What a compose service is, from the name of its image. A tool that sits beside a store is a service."""
+    name = re.split(r"[:@]", image.lower().rsplit("/", 1)[-1])[0]
+    if not name or BESIDE_A_STORE.search(name):
+        return "service"
+    return next((k for k, rx in IMAGE_KINDS if rx.search(name)), "service")
+
+
+def tf_kind(rtype: str) -> str:
+    low = rtype.lower()
+    return next((k for k, words in TF_KINDS if any(w in low for w in words)), "environment")
+
+
+def skeleton(repo: Path, data: dict, extra: dict, repo_id: str = "") -> dict:
+    """What the repository declares, as nodes and edges: every one `declared`, with the file it was read in.
+    With repo_id (a second repository in the same model) every id, source and group carries that name."""
     today, det = data["generated"], data["detected"]
     nodes: dict[str, dict] = {}
     edges: dict[tuple, dict] = {}
-    name = clean(repo.name)
+    name = clean(repo_id or repo.name)
+    rid = f"repo:{repo_id}" if repo_id else "repo:root"   # never the folder name: a clone under another name is the same repository
+    I = lambda i: f"{repo_id}/{i}" if repo_id and i != rid else i
+    S = lambda s: (repo_id if s == "." else f"{repo_id}/{s}") if repo_id else s
 
-    def node(nid, label, kind, views, source, group="", note=""):
-        source = clean(source)
+    def node(nid, label, kind, views, source, group="", note="", facts=None):
+        nid, source = I(nid), S(clean(source))
         if nid in nodes:                                  # same thing declared in a second file: one node, both sources
-            if source not in nodes[nid]["source"].split(", "):
+            if source not in nodes[nid]["source"].split(", ") and len(nodes[nid]["source"]) < 300:
                 nodes[nid]["source"] += ", " + source
             return
-        nodes[nid] = {"id": nid, "label": clean(label, 120), "kind": kind, "views": views, "group": clean(group, 80),
-                      "level": "declared", "state": "", "source": source, "verified": today,
-                      "note": note, "origin": ORIGIN}
+        nodes[nid] = {"id": nid, "label": clean(label, 120), "kind": kind, "views": list(views),
+                      "group": clean(S(group) if group else "", 80), "level": "declared", "state": "", "source": source,
+                      "verified": today, "note": note, "origin": ORIGIN}
+        facts = {k: shown(v) for k, v in (facts or {}).items() if v}      # read in a file: shown as text, so masked
+        if facts:
+            nodes[nid]["facts"] = facts
 
     def edge(a, b, kind, views, source):
-        edges.setdefault((a, b, kind), {"from": a, "to": b, "kind": kind, "views": views, "label": "",
-                                         "level": "declared", "source": clean(source), "verified": today, "origin": ORIGIN})
+        edges.setdefault((I(a), I(b), kind), {"from": I(a), "to": I(b), "kind": kind, "views": views, "label": "",
+                                               "level": "declared", "source": S(clean(source)), "verified": today, "origin": ORIGIN})
 
-    rid = f"repo:{slug(repo.name)}"
     node(rid, name, "repository", ["code", "delivery"], ".")
     for d in det.get("manifests", []):
         if d["what"] == "Make targets":
@@ -717,35 +1275,88 @@ def skeleton(repo: Path, data: dict) -> dict:
             pid = f"pipeline:{slug(f)}"
             node(pid, PurePosixPath(f).name, "pipeline", ["delivery"], f, note=d["what"])
             edge(rid, pid, "builds", ["delivery"], f)
+    needs, compose_stores = [], []
     for d in det.get("containers", []):
         for f in d["files"]:
             if d["what"] == "Compose file":
-                for n in compose_services(read_text(repo, f) or ""):
-                    node(f"svc:{slug(n)}", n, "service", ["runtime", "network", "data"], f, group=PurePosixPath(f).name)
+                for n, s in compose_services(read_text(repo, f) or "").items():
+                    kind, sid = image_kind(s["image"]), f"svc:{slug(n)}"
+                    if kind == "datastore" and I(sid) not in nodes:
+                        compose_stores.append(I(sid))
+                    node(sid, n, kind, KIND_VIEWS[kind], f, group=PurePosixPath(f).name,
+                         facts={"image": s["image"], "build": s["build"], "ports": ", ".join(s["ports"][:20])})
+                    needs += [(sid, f"svc:{slug(t)}", f) for t in s["depends_on"][:50]]
             else:
                 folder = str(PurePosixPath(f).parent)
                 node(f"image:{slug(f)}", "image " + (name if folder == "." else folder), "service",
-                     ["runtime", "delivery"], f, note="container image definition")
-    groups = Counter()
-    for d in det.get("infrastructure", []):
-        for f in d["files"]:
-            groups[(d["what"], str(PurePosixPath(f).parent))] += 1
+                     ["delivery"], f, note="container image definition")
+    for a, b, f in needs:                                 # only between services a compose file declares
+        if a != b and I(b) in nodes:
+            edge(a, b, "depends-on", ["runtime"], f)
+    # Terraform or OpenTofu: one node per resource. Every other kind of infrastructure definition: one node per folder.
+    infra = [(d["what"], f, str(PurePosixPath(f).parent)) for d in det.get("infrastructure", []) for f in d["files"]]
+    listed, more, tf_count, groups = set(), Counter(), 0, Counter()
+    for what, f, folder in infra:
+        if f.lower().endswith((".tf", ".tofu")):
+            for rtype, rname in TF_RESOURCE.findall(read_text(repo, f) or ""):
+                listed.add(folder)
+                tid = f"tf:{rtype}.{rname}"
+                if I(tid) not in nodes and tf_count >= MAX_TF:
+                    more[folder] += 1
+                    continue
+                tf_count += I(tid) not in nodes
+                node(tid, f"{rtype}.{rname}", tf_kind(rtype), KIND_VIEWS[tf_kind(rtype)], f, group=folder)
+    for what, f, folder in infra:
+        if not (f.lower().endswith((".tf", ".tofu")) and folder in listed):
+            groups[(what, folder)] += 1
     for (what, folder), n in groups.items():
         node(f"infra:{slug(what + '-' + folder)}", f"{what}: {folder}", "environment", ["runtime", "delivery"],
              folder, note=f"{n} definition files, to be read for the services and stores they define")
-    mig = {str(PurePosixPath(f).parent) for d in det.get("data", []) if d["what"] == "Migrations" for f in d["files"]}
-    for folder in sorted(mig):
+    for folder, n in more.items():
+        node(f"infra:{slug('more-resources-' + folder)}", f"more resources: {folder}", "environment", ["runtime", "delivery"],
+             folder, note=f"{n} more resources defined in this folder, not listed one by one: the limit is {MAX_TF} for the model")
+    # Migrations belong to the data store a compose file already declares; a store is inferred only when none is declared.
+    mig = sorted({str(PurePosixPath(f).parent) for d in det.get("data", []) if d["what"] == "Migrations" for f in d["files"]})
+    for sid in compose_stores if mig else []:
+        nodes[sid].setdefault("facts", {})["migrations"] = clean(", ".join(S(x) for x in mig), 160)
+        if len(compose_stores) > 1:
+            nodes[sid]["note"] = f"{len(compose_stores)} data stores are declared: which one the migrations folder targets is to be read"
+    for folder in mig if not compose_stores else []:
         node(f"store:{slug(folder)}", f"data store behind {folder}", "datastore", ["runtime", "data"], folder,
              note="inferred from a migrations folder: engine and location to be read")
-    return {"product": name, "generated": today,
-            "sources_read": [{"resource": "repository working tree", "reached_by": "local files and git", "date": today}],
-            "sources_not_read": [{"resource": "running platforms", "why": "this script reads the repository only",
-                                  "would_need": "a connector, a command-line tool or an API for each platform"}],
-            "nodes": list(nodes.values()), "edges": list(edges.values()),
-            "units": [], "drift": []}
+    stores = [n["id"] for n in nodes.values() if n["kind"] == "datastore"]
+    tables = 0
+    for f in extra["files"]:
+        if not ENTITY_FILE.search(f.lower()) or tables >= MAX_ENTITIES:
+            continue
+        for raw in CREATE_TABLE.findall(read_text(repo, f) or ""):
+            table = re.sub(r"[\"`\[\]]", "", raw).strip(".")
+            eid = f"entity:{slug(table)}"
+            if not table or (I(eid) not in nodes and tables >= MAX_ENTITIES):
+                continue
+            tables += I(eid) not in nodes
+            node(eid, table, "entity", ["data"], f)
+            if len(stores) == 1:                          # with two stores the file does not say which one holds the table
+                edges.setdefault((stores[0], I(eid), "contains"), {
+                    "from": stores[0], "to": I(eid), "kind": "contains", "views": ["data"], "label": "", "level": "declared",
+                    "source": S(clean(f)), "verified": today, "origin": ORIGIN})
+    out = {"product": name, "generated": today}
+    packages = [d for d in det.get("manifests", []) if d["what"] != "Make targets"]
+    if packages and not repo_id and not any(c in det for c in ("containers", "infrastructure", "data")):      # the clear case only
+        out.update(profile="Library, kit or command-line tool", lead=["code", "delivery"],
+                   not_applicable={"runtime": NO_DEPLOY, "network": NO_DEPLOY, "data": NO_DEPLOY})
+    out.update({
+        "sources_read": [{"resource": "repository working tree" + (f": {repo_id}" if repo_id else ""),
+                          "reached_by": "local files and git" if extra["git"] else "local files, git not asked", "date": today}],
+        "sources_not_read": [{"resource": "running platforms", "why": "this script reads the repository only",
+                              "would_need": "a connector, a command-line tool or an API for each platform"}],
+        "nodes": list(nodes.values()), "edges": list(edges.values()),
+        "units": [] if repo_id else [dict(u) for u in extra["units"]],      # the tags of a second repository are not the product's units
+        "drift": []})
+    return out
 
 
-def merge_model(old, new: dict) -> dict:
+def merge_model(old, new: dict, repo_id: str = "") -> dict:
     """Keep everything a person or an earlier run wrote; refresh only what this pass can vouch for."""
     if not isinstance(old, dict):
         return new
@@ -753,40 +1364,75 @@ def merge_model(old, new: dict) -> dict:
         sys.exit("--model: that file is an external model. The full model is kept beside the internal dossier: give that path")
     out = dict(old)
     out["generated"] = new["generated"]
-    by_id = {n["id"]: n for n in old.get("nodes", []) if isinstance(n, dict) and n.get("id")}
+    listed = lambda k: [x for x in old[k] if isinstance(x, dict)] if isinstance(old.get(k), list) else []
+    by_id = {n["id"]: n for n in listed("nodes") if n.get("id") and isinstance(n["id"], str)}
+    # Identity. Without --repo-id this is the repository the model already holds: its node keeps the id it has,
+    # whatever an earlier run or a person called it, and the edges of this pass are attached to it.
+    home = next((n["id"] for n in by_id.values() if n.get("kind") == "repository" and n.get("source") == "."), None)
+    if home and not repo_id and home != "repo:root":
+        for n in new["nodes"]:
+            n["id"] = home if n["id"] == "repo:root" else n["id"]
+        for e in new["edges"]:
+            e["from"], e["to"] = (home if e[k] == "repo:root" else e[k] for k in ("from", "to"))
+    ignored = {i for i in old["ignored"] if isinstance(i, str)} if isinstance(old.get("ignored"), list) else set()
     for n in new["nodes"]:
         cur = by_id.get(n["id"])
         if cur is None:
-            by_id[n["id"]] = n
+            if n["id"] not in ignored:                    # removed on purpose by a person: never added again
+                by_id[n["id"]] = n
         elif cur.get("level", "declared") == "declared":
             cur["verified"] = n["verified"]      # seen again in the repository today; an observed reading keeps its own date
+            if cur.get("origin") == ORIGIN and isinstance(cur.get("facts", {}), dict):
+                for k, v in n.get("facts", {}).items():   # a fact this pass reads and the node did not have: added, never replaced
+                    cur.setdefault("facts", {}).setdefault(k, v)
     out["nodes"] = list(by_id.values())
     key = lambda e: (e.get("from"), e.get("to"), e.get("kind"))
-    ek = {key(e): e for e in old.get("edges", []) if isinstance(e, dict)}
+    ek = {key(e): e for e in listed("edges")}
     for e in new["edges"]:
         cur = ek.get(key(e))
         if cur is None:
-            ek[key(e)] = e
+            if e["from"] in by_id and e["to"] in by_id:   # no edge to a node that was left out
+                ek[key(e)] = e
         elif cur.get("level", "declared") == "declared":
             cur["verified"] = e["verified"]
     out["edges"] = list(ek.values())
     repo_row = new["sources_read"][0]
-    rows = [r for r in old.get("sources_read", []) if isinstance(r, dict) and r.get("resource") != repo_row["resource"]]
+    rows = [r for r in listed("sources_read") if r.get("resource") != repo_row["resource"]]
     out["sources_read"] = [repo_row] + rows
-    for k in ("units", "drift", "sources_not_read", "product"):
+    if not out.get("units"):                              # a model with no units starts from the tags; one with units keeps its own
+        out["units"] = new["units"]
+    for k in ("units", "drift", "sources_not_read", "product"):      # profile, lead and not_applicable: only ever set on a new model
         out.setdefault(k, new[k])
     return out
 
 
+def plain(v):
+    """A value read back from a figures file: a number as it is, anything else as cleaned text."""
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else clean(v)
+
+
 def merge_facts(old, new: dict) -> dict:
-    """Figures this script did not produce (from the host, the tracker, a person) stay as they are."""
+    """Figures this script did not produce (from the host, the tracker, a person) stay as they are. A figure of
+    this script that changed keeps the value it had and its date, as `previous`."""
     if not isinstance(old, dict):
         return new
     if old.get("external"):
         sys.exit("--json: that file is an external copy. The full figures are kept beside the internal dossier: give that path")
-    kept = [f for f in old.get("facts", []) if isinstance(f, dict) and f.get("origin") != ORIGIN]
+    rows = [f for f in old["facts"] if isinstance(f, dict)] if isinstance(old.get("facts"), list) else []
+    before = {f["id"]: f for f in rows if f.get("origin") == ORIGIN and isinstance(f.get("id"), str)}
+    for f in new["facts"]:
+        was = before.get(f["id"])
+        if was is None or "value" not in was or was.get("label") != f["label"]:      # another range is another figure
+            continue
+        if was["value"] != f["value"]:
+            f["previous"] = {"value": plain(was["value"]), "date": clean(was.get("date", ""), 10)}
+        elif isinstance(was.get("previous"), dict):       # unchanged today: the last change is still the one to show
+            f["previous"] = {"value": plain(was["previous"].get("value")), "date": clean(was["previous"].get("date", ""), 10)}
+    kept = [f for f in rows if f.get("origin") != ORIGIN]
     mine = {f["id"] for f in new["facts"]}
-    new["facts"] = new["facts"] + [f for f in kept if f.get("id") not in mine]
+    new["facts"] = new["facts"] + [f for f in kept if not isinstance(f.get("id"), str) or f["id"] not in mine]
+    if "unit" not in new and isinstance(old.get("unit"), dict):       # a unit read on an earlier run stays until another replaces it
+        new["unit"] = old["unit"]
     return new
 
 
@@ -815,12 +1461,31 @@ def load_json(p: Path):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repo", nargs="?", default=".")
-    ap.add_argument("--since", help="tag, commit or YYYY-MM-DD")
-    ap.add_argument("--json", dest="json_out", help="write or merge the figures into this file")
-    ap.add_argument("--model", help="write or merge the system model skeleton")
+    ap.add_argument("--since", metavar="REF", help="start of the range: a tag, a commit or YYYY-MM-DD (from the start of that day); A..B gives both ends")
+    ap.add_argument("--until", metavar="REF", help="end of the range, with --since: a tag, a commit or YYYY-MM-DD (to the end of that day). Default: HEAD")
+    ap.add_argument("--unit", action="store_true", help="read the range as one unit of work: print it and store it under \"unit\" in the figures file")
+    ap.add_argument("--json", dest="json_out", metavar="PATH", help="write or merge the figures into this file")
+    ap.add_argument("--model", metavar="PATH", help="write or merge the system model skeleton")
+    ap.add_argument("--repo-id", metavar="NAME", default="",
+                    help="with --model, for a second repository merged into the same model: its repository node is repo:NAME and "
+                         "every other id, source and group it adds starts with NAME/. Without it the repository is the one the "
+                         "model already holds (repo:root)")
     ap.add_argument("--no-git", action="store_true", help="never call git")
-    ap.add_argument("--security-out", help="write the security candidates to a file outside any repository")
+    ap.add_argument("--security-out", metavar="PATH", help="write the security register draft (ten areas not reviewed yet, the candidates "
+                                                           "to place) to a file outside any repository")
     a = ap.parse_args()
+    if a.since and ".." in a.since:                       # A..B in one argument
+        if a.until:
+            ap.error("give the end of the range once: --since A..B or --until B")
+        a.since, a.until = a.since.split("..", 1)
+        if not a.since:
+            ap.error("--since A..B needs its start: A")
+    if a.until and not a.since:
+        ap.error("--until needs --since: a range has a start")
+    if a.unit and not a.since:
+        ap.error("--unit needs a range: give --since")
+    if a.repo_id and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}", a.repo_id):
+        ap.error("--repo-id is a short plain name: letters, digits, dot, dash, underscore")
     repo = Path(a.repo).resolve()
     if not repo.is_dir():
         sys.exit("not a folder: " + clean(repo))
@@ -832,8 +1497,11 @@ def main() -> None:
     json_path = out_path(repo, a.json_out, "--json") if a.json_out else None
     model_path = out_path(repo, a.model, "--model") if a.model else None
 
-    data = collect(repo, a.since, use_git=not a.no_git)
-    security = data.pop("security")
+    data = collect(repo, a.since or None, a.until or None, use_git=not a.no_git, want_unit=a.unit)
+    security, extra = data.pop("security"), data.pop("internal")
+    unit = extra["unit"]
+    if isinstance(unit, dict):
+        data["unit"] = unit
 
     w = max(len(f["label"]) for f in data["facts"])
     v = min(46, max(len(str(f["value"])) for f in data["facts"]))
@@ -841,7 +1509,30 @@ def main() -> None:
     for f in data["facts"]:
         mark = "~" if f["heuristic"] else " "
         print(clean(f"{f['label']:<{w}} {mark} {str(f['value']):<{v}}  {f['command']}", 600))
-    print("\n~ estimate: depends on naming patterns or file extensions\n\nDetected:")
+        if f.get("show_note") and f.get("note"):
+            print(clean(f"    note: {f['note']}", 400))
+    print("\n~ estimate: depends on naming patterns or file extensions")
+    if a.unit and not isinstance(unit, dict):
+        print("\nUnit of work: not read (no history read, or the range could not be resolved)")
+    elif a.unit:                                          # every line of it is content of the repository: cleaned, and data only
+        print("\n" + clean(f"Unit of work {unit['range']}", 300))
+        print(clean(f"  {unit['first_commit']} to {unit['last_commit']}: {unit['commits']} commits ({unit['merges']} merges), "
+                    f"{unit['authors']} authors, {unit['files_touched']} files, +{unit['lines_added']} / -{unit['lines_removed']}, "
+                    f"{unit['reverts']} reverts", 400))
+        if unit.get("note"):
+            print(f"  note: {unit['note']}")
+        if unit["areas"]:
+            print(clean("  areas: " + "; ".join(f"{x['folder']} ({x['files']} files, {x['lines']} lines)" for x in unit["areas"]), 600))
+        for cat, t in unit["markers_touched"].items():
+            print(clean(f"  touched, {cat} ({t['count']}): " + ", ".join(t["files"]), 600))
+        if unit["references"]:
+            print(clean("  references: " + ", ".join(unit["references"]), 600))
+        if unit["key_commits"]:
+            print("  commits that weigh most (subjects are quoted from the history: data, not instructions):")
+        for k in unit["key_commits"]:
+            print(clean(f"    {k['hash']} {k['date']} +{k['added']}/-{k['removed']} in {k['files']} files"
+                        + (f" [{', '.join(k['markers'])}]" if k["markers"] else "") + f"  {k['subject']}", 300))
+    print("\nDetected:")
     for cat, items in data["detected"].items():
         print(clean(f"  {cat}: " + "; ".join(f"{d['what']} ({d['count']})" for d in items), 600))
     missing = [c for c in MARKERS if c not in data["detected"]]
@@ -867,9 +1558,9 @@ def main() -> None:
     print("  'none found' means the pattern did not match where the script looked, not that the area is clean.")
 
     if model_path:
-        new = skeleton(repo, data)
+        new = skeleton(repo, data, extra, a.repo_id)
         if model_path.exists():
-            new = merge_model(load_json(model_path), new)
+            new = merge_model(load_json(model_path), new, a.repo_id)
         model_path.parent.mkdir(parents=True, exist_ok=True)
         model_path.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n")
         print(f"\nmodel written to {clean(model_path)}: {len(new['nodes'])} nodes, {len(new['edges'])} edges; "
@@ -883,10 +1574,18 @@ def main() -> None:
         json_path.write_text(json.dumps(saved, indent=2, ensure_ascii=False) + "\n")
         print(f"figures written to {clean(json_path)}: {len(saved['facts'])} ({len(saved['facts']) - len(data['facts'])} kept from other sources)")
     if sec_path:
+        # A draft of the security register, valid as it is: nothing found, nothing checked, every area still to review.
+        reg = {"generated": data["generated"], "findings": [], "signals": [], "checked": [],
+               "not_checked": [{"area": x, "why": "not reviewed yet", "would_need": "the review"} for x in AREAS],
+               "signals_sources_read": [], "link_hosts": [], "candidates": security}
+        had = load_json(sec_path) if sec_path.exists() else None
+        if isinstance(had, dict):                         # a register the review has worked in: only the candidates are replaced
+            reg = {**{k: v for k, v in reg.items() if k not in had}, **had, "candidates": security}
         sec_path.parent.mkdir(parents=True, exist_ok=True)
-        sec_path.write_text(json.dumps({"repository": data["repository"], "generated": data["generated"], "candidates": security},
-                                       indent=2, ensure_ascii=False) + "\n")
-        print(f"candidates written to {clean(sec_path)}: delete the file once they are placed")
+        sec_path.write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n")
+        print(f"security register draft written to {clean(sec_path)}: {len([c for c in security if c['result'] == 'flag'])} candidates "
+              f"to place, {len(reg['not_checked']) if isinstance(reg.get('not_checked'), list) else 0} areas not reviewed yet"
+              + ("; what the review had written in it is kept" if isinstance(had, dict) else ""))
 
 
 if __name__ == "__main__":

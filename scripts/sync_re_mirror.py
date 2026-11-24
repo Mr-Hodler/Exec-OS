@@ -87,15 +87,55 @@ def strip_frontmatter(text: str) -> str:
     return re.sub(r"^---\n.*?\n---\n+", "", text, count=1, flags=re.S)
 
 
+def plain_file(src: Path, f: Path) -> bytes:
+    """A mirrored file is a regular file inside the source. A link could point at anything."""
+    if f.is_symlink() or not f.is_file() or src.resolve() not in f.resolve().parents:
+        sys.exit(f"refused: {f} is a link or lies outside the source. Nothing mirrored.")
+    return f.read_bytes()
+
+
 def source_files(src: Path) -> dict[str, bytes]:
+    """What is mirrored: the named files, and from the template folders their README.md and nothing else.
+    A template someone filled in place (an identity document, a bank file) must never travel."""
     out = {}
     for s in FILES:
-        out[s] = (src / s).read_bytes()
+        out[s] = plain_file(src, src / s)
     for s in DIRS:
         for f in sorted((src / s).rglob("*")):
-            if f.is_file() and f.name != ".DS_Store":
-                out[str(f.relative_to(src))] = f.read_bytes()
+            if f.is_symlink():
+                sys.exit(f"refused: {f} is a symbolic link inside a mirrored folder. Nothing mirrored.")
+            if f.is_dir() or f.name == ".DS_Store":
+                continue
+            if f.name != "README.md":
+                sys.exit(f"refused: {f.relative_to(src)} is not a README.md. Only the folder notes of the template are "
+                         "mirrored: move the file out of the template in the source repository.")
+            out[str(f.relative_to(src))] = plain_file(src, f)
     return out
+
+
+def body(text: str) -> str:
+    """A mirrored file without the one comment this script puts on top."""
+    return re.sub(r"^<!-- MIRROR of .*? -->\n\n", "", text, count=1, flags=re.S)
+
+
+def local_drift(src_files: dict[str, bytes]) -> list[str]:
+    """Mirror files edited or planted here: the copy must equal the source, and hold nothing else."""
+    bad = []
+    for s, d in FILES.items():
+        want = src_files[s].decode("utf-8", errors="replace")
+        if s.endswith("SKILL.md"):
+            want = strip_frontmatter(want)
+        dest = ROOT / d
+        if not dest.is_file() or dest.is_symlink() or body(dest.read_text(errors="replace")) != want:
+            bad.append(d)
+    for s, d in DIRS.items():
+        have = {str(f.relative_to(ROOT / d)) for f in (ROOT / d).rglob("*") if f.is_file() or f.is_symlink()} if (ROOT / d).exists() else set()
+        want = {k[len(s) + 1:]: v for k, v in src_files.items() if k.startswith(s + "/")}
+        for rel in sorted(have | set(want)):
+            f = ROOT / d / rel
+            if rel not in want or not f.is_file() or f.is_symlink() or f.read_bytes() != want[rel]:
+                bad.append(f"{d}/{rel}")
+    return bad
 
 
 def main(argv: list[str]) -> int:
@@ -118,15 +158,24 @@ def main(argv: list[str]) -> int:
                 print(f"  {k}")
             print("run: python3 scripts/sync_re_mirror.py")
             return 1
-        print(f"real-estate mirror in sync ({len(current)} files)")
+        local = local_drift(source_files(src))
+        if local:
+            print(f"the mirror was edited here, or holds a file the source does not have, on {len(local)} file(s):")
+            for k in local:
+                print(f"  {k}")
+            print("a mirror is never edited in place: run python3 scripts/sync_re_mirror.py")
+            return 1
+        print(f"real-estate mirror in sync ({len(current)} files, source and local copy)")
         return 0
 
-    commit = subprocess.run(["git", "-C", str(src), "rev-parse", "--short", "HEAD"],
+    commit = subprocess.run(["git", "--no-optional-locks", "-c", "core.fsmonitor=", "-c", "core.hooksPath=/dev/null",
+                             "-C", str(src), "rev-parse", "--short", "HEAD"],
                             capture_output=True, text=True).stdout.strip() or "unknown"
+    files = source_files(src)                               # read once, with every refusal, before anything is written
     date = dt.date.today().isoformat()
 
     for s, d in FILES.items():
-        text = (src / s).read_text()
+        text = files[s].decode("utf-8")
         if s.endswith("SKILL.md"):
             text = strip_frontmatter(text)
         dest = ROOT / d
@@ -136,7 +185,11 @@ def main(argv: list[str]) -> int:
         dest = ROOT / d
         if dest.exists():
             shutil.rmtree(dest)
-        shutil.copytree(src / s, dest, ignore=shutil.ignore_patterns(".DS_Store"))
+        for k, v in files.items():                          # one file at a time: nothing but what was read above
+            if k.startswith(s + "/"):
+                out = dest / k[len(s) + 1:]
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(v)
 
     manifest = {
         "source": "RealEstate-OS",

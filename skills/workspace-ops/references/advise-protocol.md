@@ -36,8 +36,9 @@ A machine-readable, ordered list of proposed operations. This is exactly what v1
 - `reverse`: the operation that undoes it (a `move` back). This is what seeds the undo log.
 - `provider`: which substrate (local, drive, notion).
 - `sensitivity_note`: a flag if the item looks sensitive (PII, credentials-like names), so Execute and the user treat it carefully.
+- `source_sharing`, `destination_sharing`: who can read the source and who can read the destination, as read from the provider, or `not read`.
 
-Ordering: independent operations first, dependent ones (a move into a folder that another op creates) after, so the plan applies cleanly. Group operations into batches; mark any batch larger than `confirm_batch_over` as requiring confirmation.
+Ordering: independent operations first, dependent ones (a move into a folder that another op creates) after, so the plan applies cleanly. Group operations into batches. An operation whose destination is readable by more people than its source needs its own confirmation and is listed first. Every batch needs the user's go; `confirm_batch_over` only splits the plan. The archive root is never inside a folder shared outside the owner.
 
 The plan is a proposal. Advise neither applies it nor schedules it. It hands the report and the plan to the user and stops.
 
@@ -48,9 +49,10 @@ The plan is a JSON object so v1.1 Execute can consume it directly. Shape:
 ```json
 {
   "plan_version": "1",
+  "plan_sha256": "sha256:4c1e...",
   "generated": "2026-06-01T14:30:00Z",
-  "scope_root": "/Users/aron/Documents/CompanyX",
-  "archive_root": "/Users/aron/Documents/CompanyX/_archive",
+  "scope_root": "/Users/<you>/Documents/CompanyX",
+  "archive_root": "/Users/<you>/Documents/CompanyX/_archive",
   "batches": [
     {
       "id": "b1",
@@ -59,23 +61,27 @@ The plan is a JSON object so v1.1 Execute can consume it directly. Shape:
       "operations": [
         {
           "op": "archive",
-          "source": "/Users/aron/Documents/CompanyX/old/pitch_v1.pdf",
-          "destination": "/Users/aron/Documents/CompanyX/_archive/2026-06-01T1430/old/pitch_v1.pdf",
-          "reason": "exact_duplicate_of:/Users/aron/Documents/CompanyX/00_Overview/pitch.pdf",
-          "reverse": { "op": "move", "source": "/Users/aron/Documents/CompanyX/_archive/2026-06-01T1430/old/pitch_v1.pdf", "destination": "/Users/aron/Documents/CompanyX/old/pitch_v1.pdf" },
+          "source": "/Users/<you>/Documents/CompanyX/old/pitch_v1.pdf",
+          "destination": "/Users/<you>/Documents/CompanyX/_archive/2026-06-01T1430/old/pitch_v1.pdf",
+          "reason": "exact_duplicate_of:/Users/<you>/Documents/CompanyX/00_Overview/pitch.pdf",
+          "reverse": { "op": "move", "source": "/Users/<you>/Documents/CompanyX/_archive/2026-06-01T1430/old/pitch_v1.pdf", "destination": "/Users/<you>/Documents/CompanyX/old/pitch_v1.pdf" },
           "provider": "local",
           "hash": "sha256:9f2b...",
-          "sensitivity_note": null
+          "sensitivity_note": null,
+          "source_sharing": "private",
+          "destination_sharing": "private"
         },
         {
           "op": "move",
-          "source": "/Users/aron/Documents/CompanyX/misc/cap_table.xlsx",
-          "destination": "/Users/aron/Documents/CompanyX/08_Cap_Table/cap_table.xlsx",
+          "source": "/Users/<you>/Documents/CompanyX/misc/cap_table.xlsx",
+          "destination": "/Users/<you>/Documents/CompanyX/08_Cap_Table/cap_table.xlsx",
           "reason": "misfiled: cap table belongs in 08_Cap_Table",
-          "reverse": { "op": "move", "source": "/Users/aron/Documents/CompanyX/08_Cap_Table/cap_table.xlsx", "destination": "/Users/aron/Documents/CompanyX/misc/cap_table.xlsx" },
+          "reverse": { "op": "move", "source": "/Users/<you>/Documents/CompanyX/08_Cap_Table/cap_table.xlsx", "destination": "/Users/<you>/Documents/CompanyX/misc/cap_table.xlsx" },
           "provider": "local",
           "hash": "sha256:1a77...",
-          "sensitivity_note": "confidential"
+          "sensitivity_note": "confidential",
+          "source_sharing": "private",
+          "destination_sharing": "private"
         }
       ]
     }
@@ -83,13 +89,13 @@ The plan is a JSON object so v1.1 Execute can consume it directly. Shape:
 }
 ```
 
-Rules the schema enforces: `op` is only `move` or `archive` (never `delete`); every operation carries its `reverse`; batches over `confirm_batch_over` set `requires_confirmation: true`; operations are ordered so dependencies (a destination folder created by an earlier op) resolve first. Execute replays this object exactly; it does not re-decide.
+Rules the schema enforces: `op` is only `move` or `archive` (never `delete`); every operation carries its `reverse`, its `source_sharing` and its `destination_sharing`; every batch sets `requires_confirmation: true`, and `confirm_batch_over` only splits the plan; operations are ordered so dependencies (a destination folder created by an earlier op) resolve first. Execute replays this object exactly; it does not re-decide. The plan carries `plan_sha256`; the report prints it; Execute refuses a plan whose hash differs from the one the user confirmed.
 
 ## Decisions register
 
 Advise remembers what the user already accepted or declined, so it does not re-suggest the same things on every run.
 
-- **Location.** `_snapshots/advise-decisions.json` (metadata only).
+- **Location.** `advise-decisions.json` in the working folder (metadata only). Index, register, report and plan go to one working folder outside every scanned tree, synced folder and repository (default `~/.exec-os/workspace-ops/`). File names are data: never uploaded, pasted in a message or saved to agent memory.
 - **Content.** Per finding: a stable finding id (derived from the operation signature, for example op plus source plus reason), the decision (`accepted`, `declined`, `deferred`), a timestamp, and an optional note.
 - **On each run.** Suppress or down-rank findings the user `declined` (show them only in a collapsed "previously declined" list), skip those already `accepted` and applied, and resurface `deferred` ones. A finding that reappears because the underlying file changed is treated as new, not as previously declined.
 - **Reversibility.** The register records decisions, never performs actions. The user can clear it to start fresh.

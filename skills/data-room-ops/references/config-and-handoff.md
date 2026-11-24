@@ -7,7 +7,7 @@ Every run begins with `.exec-os-config.yml`, or `.exec-os-config.local.yml` when
 - `dataroom.platform`, `dataroom.root_name`, `dataroom.canonical_structure`, `dataroom.metadata_schema`.
 - `diligence.default_jurisdiction` (read it; there is no built-in default), `diligence.stage_profiles`, `diligence.sensitivity_tiers`, `diligence.qa_tracker`.
 - `linked_founder_os_repos` and any other source the user names for this run (`sync-protocol.md` §1).
-- `workspace_ops.archive_folder_name`, reused as the room's archive convention.
+- `workspace_ops.archive_folder_name`, reused as the room's archive convention, kept under `_internal/` beside the room root.
 - `preferences.visual_artifact`, `preferences.language`.
 
 Never hardcode a platform, an ID or a tier.
@@ -19,7 +19,7 @@ One subject per run: a company, a real estate project or an asset. Resolve it fr
 ## Graceful degradation
 
 - A source path unreachable: do the rest, report it under "skipped: unreachable" with the path and the reason. Never fail the run.
-- A connector signed in to an account that does not hold the files: report it at once, name the account the files need, and ask before opening a browser to reach internal documents.
+- A connector on the wrong account stops that source: the user reconnects it or hands the files over. No browser session is used to reach internal documents.
 - The room's platform unavailable: stop before writing or disclosing anything, explain what is missing, offer to continue once connected. Never write a partial room or ship a partial package from a guessed location.
 - A config field missing: use the documented default where one exists and flag the gap; ask for safety-relevant fields with no safe default.
 
@@ -31,7 +31,7 @@ The data room modes (Bootstrap, Sync, Audit) build the library; the diligence mo
 2. **Every item carries the full metadata**, `sensitivity` and `audience` above all. Packages are built from the tags; an item without `sensitivity` is treated as `restricted`.
 3. **Audit is the single gap list.** The diligence modes consume it and add audience, sensitivity and the access log; they never recompute what is missing.
 
-The diligence modes write only into `99_DD_QA_&_Trackers` (Q&A tracker, evidence index, access log, FAQ). They never edit source items.
+The diligence modes write only into `_internal/` beside the room root (Q&A tracker, evidence index, access log), never into a shared folder. The published FAQ leaves as a copy in `00_Overview`. They never edit source items. A configuration that still places a tracker, the investor pipeline, an `_index` or `_archive/` inside the room is not followed: the file goes under `_internal/` and the user is told.
 
 **A missing or stale room stops the package.** If the room does not exist, or the Audit is older than the last Sync or flags blockers for this examiner, run Bootstrap, Sync or Audit first. Packaging a stale or incomplete room is worse than a short delay.
 
@@ -45,8 +45,8 @@ When a checklist item or a DD question has no evidence in the room:
 
 ## Handoffs with the other Exec-OS skills
 
-- **investor-management-ops**: when an investor or a lender reaches diligence in the pipeline, the data room work moves here; this skill reports readiness back to the pipeline. **Every document that skill sends is a disclosure** and gets its row in this room's `Access_Log`, beside the touch in its CRM. The board pack and investor letters that skill writes are filed here by Sync, with their audience.
+- **investor-management-ops**: when an investor or a lender reaches diligence in the pipeline, the data room work moves here; this skill reports readiness back to the pipeline. **Every document that skill sends is a disclosure** and gets its row in this room's `Access_Log` (under `_internal/`), beside the touch in its CRM. The board pack and investor letters that skill writes are filed here by Sync, with their audience.
 - **investor-pitch-ops and collateral-pitch-ops**: they write; this skill files. A document that fails its verification line is indexed as draft, never copied as final.
 - **workspace-ops**: organizes the raw working folders. If Sync meets a chaotic source, it may recommend a workspace-ops Scan or Advise pass on it; it never reorganizes a source itself. workspace-ops never builds or curates the room.
 - **Legal**: this skill assembles evidence and drafts factual answers; legal judgment and formal opinions go to Founder-OS `corporate-legal`, `product-legal`, `ip-legal` or counsel.
-- **Scheduling**: recurring audits or readiness checks may register a scheduled task; the logic stays here.
+- **Scheduling**: recurring audits or readiness checks may register a scheduled task; the logic stays here. A scheduled run drafts into its working folder and stops: no send, no share, no Sync into a room, no archive move, no new scheduled task. Registering one needs the user's go, with what it will read and write.

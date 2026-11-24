@@ -112,7 +112,7 @@ Superset of seed plus governance. Expect depth on: full 01_Corporate (board minu
 ## M&A / exit
 
 **Standard applied:** the acquirer's own request list, which is the standard in an exit. Take it as received and map it, rather than pre-judging it against any national template.
-**Worked example:** the Elysium Lab acquisition request list (corporate DD plus an engineering and infrastructure DD), with explicit data-room folder mapping and per-item priority. Use it as the shape of what to expect before the real list arrives.
+**Worked example:** the a software exit acquisition request list (corporate DD plus an engineering and infrastructure DD), with explicit data-room folder mapping and per-item priority. Use it as the shape of what to expect before the real list arrives.
 
 Expect line-item evidence requests. The corporate areas below are close to universal in acquisition diligence; the specific registers, filings, and liability regimes named are jurisdiction-sensitive.
 
@@ -136,7 +136,7 @@ On top of the stage checklist, inherit the **sector overlay** DD items for the c
 
 ## Audit frameworks
 
-Map controls to evidence already in the room; the Evidence Index in `99_DD_QA_&_Trackers` records which item and version satisfies each control. SOC 2 and ISO 27001 are international and do not vary by jurisdiction. Financial audit and privacy do: name the accounting framework and the privacy regime that actually bind this company before mapping.
+Map controls to evidence already in the room; the Evidence Index in `_internal/` records which item and version satisfies each control. SOC 2 and ISO 27001 are international and do not vary by jurisdiction. Financial audit and privacy do: name the accounting framework and the privacy regime that actually bind this company before mapping.
 
 - **Financial audit** -> 02_Financials. Financial statements under the applicable framework (local GAAP, IFRS, US GAAP, Swiss CO or Swiss GAAP FER), GL, reconciliations, revenue recognition, bank confirmations, auditor letters. Whether an audit is required at all is a jurisdiction and size question: check the statutory threshold before flagging a missing audit as a gap.
 - **SOC 2** -> 06_Product, 04_Security, 03_Legal. Trust Services Criteria: security, availability, processing integrity, confidentiality, privacy. Access control, change management, monitoring, incident response, vendor management, HR/onboarding-offboarding.

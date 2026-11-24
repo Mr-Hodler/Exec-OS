@@ -11,7 +11,7 @@ One scan target abstraction, four substrates:
 - **Google Workspace files (Docs/Sheets/Slides).** These appear in the Drive tree as files. Read their metadata (owner, last modified, sharing/visibility) where the provider exposes it. Content of native Workspace files is not parsed for dedup; identity is judged by metadata and any exported representation.
 - **Notion.** Read workspaces, databases, and pages via the connector as a structure tree (titles, parents, last edited, type). Notion is a structure to advise on in v1.0, never to reorganize.
 
-Activate a provider only if it is enabled in `platforms` and reachable. Report any provider that is configured but unreachable, and continue with the rest.
+Activate a provider only if it is enabled in `platforms` and reachable. Report any provider that is configured but unreachable, and continue with the rest. A provider read through a connector (Notion, Google Drive, Google Workspace) is scanned only inside the workspaces and folders listed for it under `connector_scope` in the configuration; a provider with no entry is not scanned. Local paths stay bound by `scope_paths`.
 
 ## What Scan reads
 
@@ -34,7 +34,7 @@ For very large trees, hash lazily (only candidate groups) and report progress; n
 
 Full scans of large Drives are expensive. Persist a scan index so re-runs only process what changed.
 
-- **Index location.** Store under the snapshot folder, for example `_snapshots/scan-index.json`. The index is metadata only (paths, sizes, mtimes, content hashes, provider), never file contents, and never anything from the blacklist.
+- **Index location.** Index, register, report and plan go to one working folder outside every scanned tree, synced folder and repository (default `~/.exec-os/workspace-ops/`), the index as `scan-index.json`. File names are data: never uploaded, pasted in a message or saved to agent memory. The index is metadata only (paths, sizes, mtimes, content hashes, provider), never file contents, and never anything from the blacklist.
 - **Incremental re-scan.** On a re-run, compare current paths/sizes/mtimes against the index. Only changed or new items are re-hashed and re-classified. Unchanged items are reused from the index. Deleted-at-source items are noted (workspace-ops does not act on them, it reports).
 - **Invalidation.** A changed size or mtime invalidates that item's cached hash. A moved item (same hash, new path) is recognized as a move, not a new file.
 - **Full rescan.** Always offer a forced full rescan (ignore the index), and rebuild the index when scope paths or providers change.
@@ -51,11 +51,11 @@ Signals to capture, where the providers expose them:
 - **File-type mix.** The distribution of types per area (docs, sheets, code, design, media), which hints at what each area does.
 - **Provider/drive types.** What lives where (local vs Drive vs Notion vs Workspace), and which provider a function actually works in.
 - **Product and team areas.** Folder/space names and clustering that map to products, functions, and teams.
-- **Collaboration and access graph.** Who creates, edits, and shares what, across people and providers (from Drive sharing, Workspace ownership, Notion editors). This reveals how teams actually collaborate, not how the org chart says they do.
+- **Collaboration and access graph.** Which teams and functions create, edit, and share what, across providers (from Drive sharing, Workspace ownership, Notion editors), aggregated by folder, team or function. This reveals how teams actually collaborate, not how the org chart says they do.
 - **Activity hotspots and dead zones.** Where edits concentrate, and what has gone cold.
 - **Ownership concentration.** Areas owned or edited by a single person (bottleneck/key-person risk) vs broadly shared areas.
 
-Privacy and safety: this pass reads metadata and structure (names, owners, timestamps, sharing), not the private contents of personal files. Never read inside the blacklist; never infer about individuals beyond what the file topology plainly shows; surface patterns about structure and collaboration, not judgments about people.
+Privacy and safety: this pass reads metadata and structure (names, owners, timestamps, sharing), not the private contents of personal files. Never read inside the blacklist; never infer about individuals beyond what the file topology plainly shows; surface patterns about structure and collaboration, not judgments about people. Signals are aggregated by folder, team or function. A person is named only as owner of an area, in the report to the user; no per-person activity counts or timelines; the handoff carries roles and areas, never names.
 
 ## Output
 

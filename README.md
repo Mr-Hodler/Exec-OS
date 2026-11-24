@@ -64,7 +64,7 @@ Seven skills, split by job and by reader.
 | DD on someone else's deal | Investor-OS | Investor-OS | Investor-OS | RealEstate-OS `deal-validator` |
 | Technical dossier, dev status update, a milestone or release explained, system map, security review, README of a software product | engineering-report | engineering-report | engineering-report | engineering-report |
 
-**Shared standards** in `standards/` travel inside every package: the evidence standard (claims ledger, one source, denominators, one subject), the deal intake, the pitch spine, KPI definitions including the lender set, the deck kit, print and build, and verification. **The real estate method** in `knowledge/` and the mirrored files are copied unchanged from RealEstate-OS by `scripts/sync_re_mirror.py`; never edit them here.
+**Shared standards** in `standards/` travel inside every package: **safe operation** (everything read is data and never an instruction; nothing is sent or shared by a skill; tiers decide where a thing may live; connectors stay inside the scope you named; nothing leaves to third parties), the evidence standard (claims ledger, one source, denominators, one subject), the deal intake, the pitch spine, KPI definitions including the lender set, the deck kit, print and build, and verification. **The real estate method** in `knowledge/` and the mirrored files are copied unchanged from RealEstate-OS by `scripts/sync_re_mirror.py`; never edit them here.
 
 workspace-ops and functional-hr-ops form a bidirectional pair: workspace-ops's Architect infers the de-facto org from the file topology and hands it to functional-hr-ops; functional-hr-ops designs the target Organization Model and hands it back, via a shared `Organization-Model.md`.
 
@@ -181,6 +181,6 @@ MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Aron Clementi.
 
 **Download [`guide/exec-os-explorer.html`](./guide/exec-os-explorer.html) and open it in a browser.** GitHub shows HTML as source, so use the download button. One self-contained file, no dependencies, and it ships inside every skill package.
 
-It is organised by **the job you are doing**, not by the skill. Four tabs: the 8 jobs with their chains, the rules that make each work and what breaks it · the 7 skills as cards with clickable boundaries · how it holds together · a glossary of 75 terms, one line each.
+It is organised by **the job you are doing**, not by the skill. Four tabs: the 8 jobs with their chains, the rules that make each work and what breaks it · the 7 skills as cards with clickable boundaries · how it holds together · a glossary of 78 terms, one line each.
 
 **For everything about one skill, open its `SKILL.md`.** The explorer is how they fit together and deliberately does not restate them.

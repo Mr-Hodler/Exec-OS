@@ -17,7 +17,7 @@ The order that worked:
 7. **Works with what you have**: integrations, equipment, data, named.
 8. **Rules, not settings**: the promises that hold whatever the plan (approval, data ownership, no training on their data), each a `A RULE` chip.
 9. **Honest status**: what is available now, what is coming, side by side.
-10. **Proof, honestly**: the evidence there is, its size stated ("one contractor, one data centre, our own building").
+10. **Proof, honestly**: the evidence there is, its size stated ("one contractor, one data centre, our own building"). A customer, partner, logo or quote appears only with a ledger row "consent to be named"; otherwise proof is stated by size and segment.
 11. **Where we sit**: the positioning map, two questions, every alternative a dot.
 12. **Feature by feature against the alternatives**: the columns where they win today kept in, verified on a date.
 13. **How to start and what it costs**: the entry path (a free session, a pilot on one real project), the price ladder in the customer's units.
@@ -35,7 +35,7 @@ The order that worked:
 
 ## Product deck
 
-**Reader:** a buyer's technical or operational team. **15 to 30 slides**, `product-deck.pptx`. Capability map with status chips · scenario walkthroughs · architecture and security · integrations · data handling · roadmap with conditions, not dates.
+**Reader:** a buyer's technical or operational team. **15 to 30 slides**, `product-deck.pptx`. Capability map with status chips · scenario walkthroughs · architecture and security · integrations · data handling · roadmap with conditions, not dates. Architecture, security and authentication content comes only from the outside copy of `engineering-report` and from published API documentation: no hostname, resource identifier, account or finding.
 
 ## ROI calculator
 
@@ -47,11 +47,11 @@ The order that worked:
 
 ## Integration brief
 
-**Reader:** the partner's technical team. **3 to 5 pages**, `integration-brief.docx`. Technical surface · data flow · authentication · support model · joint go-to-market.
+**Reader:** the partner's technical team. **3 to 5 pages**, `integration-brief.docx`. Technical surface · data flow · authentication · support model · joint go-to-market. Architecture, security and authentication content comes only from the outside copy of `engineering-report` and from published API documentation: no hostname, resource identifier, account or finding.
 
 ## Press kit
 
-**Reader:** journalists. Folder `press-kit/`: boilerplate · founder bios · fact sheet (every figure with its source and date, consistent with the investor documents) · approved quotes · images and logos with their rights · contact.
+**Reader:** journalists. Folder `press-kit/`: boilerplate · founder bios · fact sheet (every figure with its source and date, consistent with the investor documents) · approved quotes · images and logos with their rights · contact. A customer, partner, logo or quote appears only with a ledger row "consent to be named"; otherwise proof is stated by size and segment.
 
 ## Launch page
 

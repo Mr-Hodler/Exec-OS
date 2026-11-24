@@ -10,6 +10,7 @@
   "generated": "YYYY-MM-DD",
   "profile": "",
   "lead": ["code"],
+  "ignored": ["an item id the skeleton must not add again"],
   "not_applicable": {"runtime": "why this view does not apply"},
   "lang": "en",
   "labels": {"Overview": ""},
@@ -18,7 +19,7 @@
   "nodes": [
     {"id": "", "label": "", "kind": "", "views": ["code"], "group": "",
      "level": "declared", "state": "", "source": "", "verified": "YYYY-MM-DD",
-     "boundary": "", "personal_data": false, "note": "", "facts": {"key": "value"}}
+     "boundary": "", "personal_data": false, "env": "", "note": "", "facts": {"key": "value"}}
   ],
   "edges": [
     {"from": "", "to": "", "kind": "", "views": ["runtime"], "label": "",
@@ -56,9 +57,11 @@
 
 **Node kinds:** `repository`, `package`, `module`, `service`, `job`, `function`, `datastore`, `queue`, `storage`, `cache`, `external`, `environment`, `domain`, `gateway`, `pipeline`, `registry`, `entity`, `client`, `secret-ref`. A kind not in the list is allowed and drawn in the neutral style.
 
+**Unit states** are exactly `planned`, `in progress`, `closed`. A unit is late when it has a `due` date and closed after it, or is not closed on the date of the model. **Drift kinds:** `designed-built`, `declared-observed`, `planned-done`, `documented-actual`, and `declared-declared` for two files of the repository that disagree.
+
 **Edge kinds:** `contains`, `depends-on`, `calls`, `reads`, `writes`, `publishes`, `subscribes`, `routes-to`, `deploys-to`, `builds`, `runs-in`, `sends-to`.
 
-**Views** a node or an edge appears in: `code`, `runtime`, `network`, `data`, `delivery`, `third-parties`. A node that names none gets the views of its kind. The overview, the alerts and the drift views are built from the whole model.
+**Views** a node or an edge appears in: `code`, `runtime`, `network`, `data`, `delivery`, `third-parties`. A node that names none gets the views of its kind, plus `network` when it has a `routes-to` link and `data` when it reads, writes, publishes or subscribes. `env` names the environment an item or a link belongs to (the map can show one at a time); `ignored` lists skeleton items the owner removed, so the next pass does not bring them back. The overview, the alerts and the drift views are built from the whole model.
 
 **Optional fields that shape the page:** `profile` (the product's architecture, in words), `lead` (the views to put first), `not_applicable` (views this architecture does not have, each with its reason: the page hides them and says why on the overview). See `references/views-by-architecture.md`.
 
@@ -98,7 +101,7 @@ A view with no nodes says why: "no infrastructure definitions found in the repos
 
 ## 4. Building the model
 
-1. `scripts/repo_facts.py <repo> --model docs/system-model.json` writes the skeleton: the repository, its packages, its pipelines, its container and infrastructure definitions, every node `declared` with its file as the source. An existing model is merged, never overwritten: nodes are matched by `id`, hand-written fields are kept, and an `observed` reading keeps its own date.
+1. `scripts/repo_facts.py <repo> --model docs/system-model.json` writes the skeleton: the repository, its packages, its pipelines, the services of its compose files with their kind (data store, cache, queue), image, ports and dependencies, one item per infrastructure resource where the definitions name them, the entities its migrations create, and units pre-filled from the tags; every node `declared` with its file as the source. For a repository with no deploy definition it sets the library profile and the views that do not apply. A second repository of the same product is added with `--repo-id <name>`. An existing model is merged, never overwritten: nodes are matched by `id`, hand-written fields are kept, and an `observed` reading keeps its own date.
 2. Read the code for what a file listing cannot give: which service calls which, which store an entity lives in, which external services are called and with what data.
 3. Read the platforms that are reachable and raise to `observed` what was found. What is running and defined nowhere becomes a node with level `observed` and a drift row.
 4. Add the units of work (`references/discovery.md`), the drift rows and the security counts. The findings and the alerts themselves go to the restricted file (`references/security-review.md`, `references/signals.md`).
@@ -114,6 +117,11 @@ python3 scripts/build_system_view.py docs/system-model.json <internal folder>/sy
 python3 scripts/build_system_view.py docs/system-model.json <out>.html --external                      # the copy that leaves
 python3 scripts/build_system_view.py docs/system-model.json --mermaid runtime                          # diagram text of one view
 python3 scripts/build_system_view.py docs/system-model.json --summary                                  # a short Markdown table
+python3 scripts/build_system_view.py docs/system-model.json --table runtime                            # the items of one view, with their state
+python3 scripts/build_system_view.py docs/system-model.json --mermaid all --focus <item> --depth 2     # the neighbourhood of one item
+python3 scripts/build_system_view.py docs/system-model.json --diff <previous model>                    # what changed
+python3 scripts/build_system_view.py docs/system-model.json --restricted <register> --findings         # chapter 10, internal dossier
+python3 scripts/build_system_view.py docs/system-model.json --restricted <register> --posture          # the summary for the outside copy
 ```
 
 - One file, no dependency: it opens from disk and offline in any browser with scripts enabled, follows the reader's light or dark setting, and prints, one view per page.

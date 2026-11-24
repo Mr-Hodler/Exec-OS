@@ -8,7 +8,7 @@ The failure this prevents repeats: a status inferred from a dated file, written 
 
 ## How to run it
 
-- **One block, before generating.** Not drip-fed. Answers go to `deal-intake.yml` beside the subject's brief, and every deliverable reads that one file: teaser, deck, memo, FAQ, DD answers, data room index. Nobody asks twice, nobody answers differently.
+- **One block, before generating.** Not drip-fed. Answers go to `deal-intake.yml` beside the subject's brief, and every deliverable reads that one file: teaser, deck, memo, FAQ, DD answers, data room index. Nobody asks twice, nobody answers differently. Before writing the intake, the ledger or the spine into a folder under version control, read the remote's visibility; public or not read: write them beside the repository and say so.
 - **Closed answers** where an enum is given. Local terminology maps *into* the enum, recorded beside it, never instead of it.
 - **BLOCKING vs recorded.** A `BLOCKING` item stops any outward document until answered: these are the ones where a wrong inference produces a false statement rather than a missing number. Unanswered blocking items stamp the output `DRAFT, NOT FOR CIRCULATION` with the open questions on page one. Other items are recorded and marked `[not provided]` if absent.
 - **Light path.** A one-off document for a small vehicle does not need the whole machinery of a company project: this intake, the claims ledger and the model are enough. Nothing else is created.
@@ -28,7 +28,7 @@ The failure this prevents repeats: a status inferred from a dated file, written 
 - **BLOCKING** Runway today, from the financial plan, with its date.
 - **BLOCKING** Cap table before and after, fully diluted, with the option pool.
 - **BLOCKING** Traction claims the document will make, each with its source (contract, invoice, dashboard, letter of intent).
-- The Founder-OS project path, if one exists: then vision, problem, market, competitors, pricing, plan and voice are read from it (see the routing in `investor-pitch-ops`), and only what it cannot answer is asked.
+- The Founder-OS project path, if one exists: then vision, problem, market, competitors, pricing, plan and voice are read from it (see the routing in `investor-pitch-ops`), and only what it cannot answer is asked. The intake is written into that project only after its remote's visibility was read (How to run it).
 
 ## Set B: an operating asset or a vehicle financed by debt
 
