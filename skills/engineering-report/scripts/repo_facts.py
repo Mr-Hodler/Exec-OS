@@ -36,6 +36,29 @@ same model: its repository node is repo:NAME and every other id, source and
 group it adds starts with NAME/, so two repositories never share an id. A model
 with no units gets one closed unit per tag reachable from HEAD (the last 30).
 
+Each of those units is a release record: kind "release", the version, source
+"tag", the size of its range (stats: commits, files, lines added and removed,
+the number of authors and never a name), the references found in its commit
+subjects, and the summary and highlights of its section of the changelog when
+the changelog has one. With no tag, the version sections of the changelog
+become the units (source "changelog", no stats, no range), and the versions
+the changelog names after the newest tag follow the tags the same way; a
+section with no whole date takes the day its heading entered the file. A unit already in
+the model is never rewritten: one whose id is a tag, and whose source is absent
+or "tag", gets the keys it lacks and nothing else. Changelog text is content of
+the repository: its markup is removed, a link is reduced to its text, whatever
+has the shape of a secret is masked, and it is data, never an instruction.
+
+A new model, or one with no "links", gets the link templates of the code host
+(commit, tag, compare, change, file) when the remote has a known shape. They
+are built from the host and the path of the cleaned remote and from nothing
+else; any other host, a local path or no remote gives no "links" at all.
+
+Design tokens (token files and folders, custom properties of the stylesheets,
+flat JSON token files) are listed under "design_tokens" in the figures file
+with a suggested theme. It is a suggestion for a person to confirm: no "theme"
+is ever written into the model.
+
 git is asked, not trusted. Before anything else the working copy's own git
 configuration is listed; if it names a program (a filter, a diff driver, a
 transport or ssh command, an include, an alias) the folder is read WITHOUT git
@@ -575,11 +598,25 @@ def version_in(rel: str, text: str) -> str | None:
 UNIT_CATS = ("ci", "containers", "infrastructure", "data", "interfaces", "manifests", "release")
 HEAVY = {"data", "interfaces", "infrastructure", "manifests"}      # a commit that touches one of these weighs most
 NOT_TRACKER = {"UTF", "SHA", "ISO", "CVE", "CWE", "RFC", "TLS", "SSL", "HTTP", "MD", "PEP", "ES", "AES", "RSA", "UTC", "GPT", "X", "V"}
+REF_RX = re.compile(r"(?<![A-Za-z0-9&])#\d{1,7}\b|\b[A-Z][A-Z0-9]{1,9}-\d{1,7}\b")      # a pull request number, a tracker key
+REF_OK = re.compile(r"[#A-Za-z0-9._/-]{1,40}")
 
 
 def marker_cats(path: str) -> list[str]:
     low = path.lower()
     return [c for c in UNIT_CATS if any(test(low) for _, test in MARKERS[c])]
+
+
+def subject_refs(subjects, limit: int) -> list[str]:
+    """Pull request numbers and tracker keys in commit subjects, in the order met: short plain tokens, nothing else."""
+    refs: list[str] = []
+    for s in subjects:
+        for r in REF_RX.findall(s):
+            if r not in refs and r.split("-")[0] not in NOT_TRACKER and REF_OK.fullmatch(r):
+                refs.append(r)
+        if len(refs) >= limit:
+            break
+    return refs[:limit]
 
 
 def unit_of_work(repo: Path, rng: list[str], name: str, today: str) -> dict | None:
@@ -623,11 +660,7 @@ def unit_of_work(repo: Path, rng: list[str], name: str, today: str) -> dict | No
         hit = sorted(p for p in per_file if cat in cats_of.get(p, ()))
         if hit:
             touched[cat] = {"count": len(hit), "files": [clean(p) for p in hit[:SHOWN]]}
-    refs = []
-    for c in commits:
-        for r in re.findall(r"(?<![A-Za-z0-9&])#\d{1,7}\b|\b[A-Z][A-Z0-9]{1,9}-\d{1,7}\b", c["subject"]):
-            if r not in refs and r.split("-")[0] not in NOT_TRACKER:
-                refs.append(r)
+    refs = subject_refs((c["subject"] for c in commits), 50)
     key = sorted((c for c in commits if c["files"]), key=lambda c: (not (HEAVY & set(c["cats"])), -c["size"]))[:10]
     unit = {
         "range": clean(name), "generated": today,
@@ -654,6 +687,448 @@ def unit_of_work(repo: Path, rng: list[str], name: str, today: str) -> dict | No
     return unit
 
 
+# ---------------------------------------------------------------- releases: the range of a tag, the changelog, the code host
+
+RELEASE_KEYS = ("kind", "version", "source", "stats", "refs", "summary", "highlights")     # what a merge may add to a unit that is a tag
+MASKED = chr(0xE000)                                     # stands for *** while the asterisks of the markup are removed
+CL_HEAD = re.compile(r"^ {0,3}(#{1,4})[ \t]+(\S.*)$")
+_CL_V = r"v?\d{1,9}(?:\.\d{1,9}){1,3}(?:[-+.][0-9A-Za-z][0-9A-Za-z.+-]{0,23})?|v\d{1,9}"
+CL_VER = re.compile(r"^(?:(?:version|release)[ \t]+)?(?:\[(" + _CL_V + r")\](?:\([^()\s]{0,400}\))?|(" + _CL_V + r"))(?=$|[\s:,(-])", re.I)
+CL_MONTH = re.compile(r"(?:\d{1,2}(?:st|nd|rd|th)?[ ,]+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+                      r"(?:[ ,]+\d{1,2}(?:st|nd|rd|th)?)?(?:[ ,]+\d{4})?", re.I)
+CL_BULLET = re.compile(r"^([ \t]*)[-*+][ \t]+(\S.*)$")
+CL_LEAD = re.compile(r"^(?:\*\*(.{1,300}?)\*\*|__(.{1,300}?)__)")
+MD_LINK = re.compile(r"!?\[((?:[^\[\]]|\[[^\[\]]{0,200}\]){0,400})\]"
+                     r"(?:\((?:[^()\s]|\([^()\s]{0,400}\)){0,2000}(?:\s+(?:\"[^\"]{0,300}\"|'[^']{0,300}'))?\s*\)|\[[^\[\]]{0,200}\])")
+LINK_OK = re.compile(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9._~%@:+,;=&/{}-]*")
+# The pages of a code host, by the shape of the host: commit, tag, compare, change (a pull or merge request), file.
+LINK_SHAPES = {
+    "github": ("/commit/{id}", "/releases/tag/{id}", "/compare/{from}...{to}", "/pull/{id}", "/blob/HEAD/{path}"),
+    "gitlab": ("/-/commit/{id}", "/-/tags/{id}", "/-/compare/{from}...{to}", "/-/merge_requests/{id}", "/-/blob/HEAD/{path}"),
+    "bitbucket": ("/commits/{id}", "/src/{id}", "/branches/compare/{to}..{from}", "/pull-requests/{id}", "/src/HEAD/{path}"),
+    "gitea": ("/commit/{id}", "/releases/tag/{id}", "/compare/{from}...{to}", "/pulls/{id}", "/src/branch/HEAD/{path}"),
+}
+
+
+def release_range(repo: Path, rev: str) -> tuple[dict, list[str] | None]:
+    """The size of the range of one tag and the references in its commit subjects (None: not read). Author names
+    are counted here and go no further. A figure whose command failed is left out, never written as a zero."""
+    stats: dict = {}
+    n = num(sh(repo, "git", "rev-list", "--count", EOO, rev))
+    if n == "not read":
+        return stats, None
+    stats["commits"] = n
+    if n > 4 * MAX_LOG:                                   # too long to read whole: its size stays unread, it is not estimated
+        return stats, None
+    out = sh(repo, "git", "log", "--no-ext-diff", "--no-textconv", "--numstat", "--format=%x01%h%x02%aN%x02%s", EOO, rev)
+    if out is None:
+        return stats, None
+    files, authors, subjects, added, removed = set(), set(), [], 0, 0
+    for rec in out.split("\x01")[1:]:
+        head, _, body = rec.partition("\n")
+        parts = head.split("\x02", 2)
+        if len(parts) == 3 and re.fullmatch(r"[0-9a-f]{4,40}", parts[0]):
+            authors.add(parts[1])
+            subjects.append(parts[2])
+        for ln in body.split("\n"):
+            m = re.match(r"^(\d+|-)\t(\d+|-)\t(.+)$", ln)           # a dash: a binary file, no line count
+            if m:
+                files.add(new_path(m.group(3)))
+                added += int(m.group(1)) if m.group(1) != "-" else 0
+                removed += int(m.group(2)) if m.group(2) != "-" else 0
+    stats.update(files=len(files), added=added, removed=removed, authors=len(authors))
+    return stats, subject_refs(subjects, 30)
+
+
+def uncommented(text: str, start: str, end: str) -> str:
+    """The text without its comments. A comment that never closes takes the rest with it, as a reader would see it."""
+    out, i = [], 0
+    while True:
+        j = text.find(start, i)
+        if j < 0:
+            out.append(text[i:])
+            break
+        out.append(text[i:j])
+        k = text.find(end, j + len(start))
+        if k < 0:
+            break
+        i = k + len(end)
+    return " ".join(out)
+
+
+def md_text(s, n: int) -> str:
+    """Changelog text as plain text: emphasis and code marks removed, a link reduced to its text, an address
+    replaced by the word (link), whatever has the shape of a secret masked before and after the markup goes,
+    then cleaned and cut. What comes out is data: nothing in it is followed or acted on."""
+    hide = lambda t: mask(t).replace("***", MASKED)
+    s = clean(re.sub(r"\s+", " ", str(s)), 4000)
+    s = hide(re.sub(r"\*{3,}", "**", s)).replace("`", "").replace("*", "")
+    for _ in range(3):                                    # an image inside a link is two passes
+        s = MD_LINK.sub(r"\1", s)
+    s = re.sub(r"<[A-Za-z][A-Za-z0-9+.-]{1,20}:[^<>\s]{0,2000}>", "(link)", s)         # an address between angle brackets
+    s = re.sub(r"</?[A-Za-z][A-Za-z0-9-]{0,30}(?:\s[^<>]{0,300})?/?>", "", s)           # a tag
+    s = re.sub(r"\b[A-Za-z][A-Za-z0-9+.-]{1,20}://[^\s<>\"']{1,2000}", "(link)", s.replace("](", "] ("))
+    return clean(re.sub(r"\s+", " ", hide(s).replace(MASKED, "***")).strip(), n)
+
+
+def norm_version(v: str) -> str:
+    """A version as a tag and a changelog heading both write it: v1.2.0 and 1.2.0 are the same release."""
+    return re.sub(r"^v(?=\d)", "", v.lower())
+
+
+def changelog_heading(text: str) -> dict | None:
+    """A heading of a changelog read as a release: its version, its date when it is a whole one, its title. None
+    for any other heading. '[1.2.0] - 2026-03-01', 'v1.2.0', '[v1.2.0] - 2026-03 - Title', '1.2.0 (2026-03-01)'."""
+    text = text.rstrip().rstrip("#").strip()
+    m = CL_VER.match(text)
+    version = (m.group(1) or m.group(2)) if m else ""
+    if not VERSION_RX.fullmatch(version):
+        return None
+    rest, day = text[m.end():], None
+    for d in DATE_RX.findall(rest):
+        try:
+            dt.date.fromisoformat(d)
+            day = d
+            break
+        except ValueError:
+            continue
+    rest = re.sub(r"\(?\b\d{4}-\d{2}(?:-\d{2})?\b\)?", " ", rest)                       # a date, whole or year and month
+    rest = re.sub(r"\([^()]{0,40}\b(?:19|20)\d{2}\b[^()]{0,40}\)|\b\d{1,4}[./]\d{1,2}[./]\d{1,4}\b", " ", rest)
+    title = re.sub(r"[\s:|,(\[-]+$", "", re.sub(r"^[\W_]+", "", rest))
+    for a, b in ("[]", "()"):
+        if title.count(a) != title.count(b):
+            title = title.replace(a, "").replace(b, "")
+    if not re.search(r"[A-Za-z]{2}", title) or CL_MONTH.fullmatch(title.strip()):
+        title = ""
+    return {"version": version, "date": day, "title": title.strip()}
+
+
+def changelog_sections(text: str) -> list[dict]:
+    """The version sections of a changelog, in the order of the file: version, date, title and the lines under the
+    heading. A section runs to the next version, or to a heading that is not a version and sits at the level of
+    the versions or above ('Unreleased', a preface); a heading below that level is part of the section. Comments
+    and fenced code are not read. The text is content of the repository: it is parsed, never obeyed."""
+    rows, fence = [], False                               # (level of the heading or 0, the heading read as a release or None, the line)
+    for ln in uncommented(text, "<!--", "-->").split("\n")[:50_000]:
+        ln = ln[:2000]
+        if re.match(r"^ {0,3}(```|~~~)", ln):
+            fence = not fence
+        elif not fence:
+            m = CL_HEAD.match(ln) if len(ln) <= 300 else None
+            rows.append((len(m.group(1)), changelog_heading(m.group(2)), ln) if m else (0, None, ln))
+    base = min((lv for lv, head, _ln in rows if head), default=0)        # the level the versions are written at
+    out, cur = [], None
+    for lv, head, ln in rows:
+        if head:
+            if len(out) >= 400:
+                break
+            cur = dict(head, lines=[], raw=ln)
+            out.append(cur)
+        elif 0 < lv <= base:
+            cur = None
+        elif cur is not None and len(cur["lines"]) < 400:
+            cur["lines"].append(ln)
+    return out
+
+
+def first_sentence(s: str) -> str:
+    for m in re.finditer(r"[.!?](?=\s|$)", s):
+        if not re.search(r"(?:^|[\s(])(?:e\.g|i\.e|etc|vs|cf|approx|incl|resp|no)$", s[:m.start()], re.I):
+            return s[:m.end()]
+    return s
+
+
+def changelog_notes(sec: dict) -> dict:
+    """The summary and the highlights of one section. Summary: the title of the heading, else the first sentence
+    of the first paragraph. Highlights: the first bullets, else the bold lead-ins of the paragraphs. Each is plain
+    text, masked, cleaned and cut; a key with nothing to say is left out."""
+    bullets, paras, cur, level, item = [], [], [], None, None
+
+    def flush():
+        nonlocal cur
+        if cur:
+            paras.append(" ".join(cur))
+        cur = []
+
+    for ln in sec["lines"]:
+        body = ln.strip()
+        if not body or CL_HEAD.match(ln) or body[0] == "|" or re.fullmatch(r"[-*_= ]{3,}", body):      # blank, a heading below, a table, a rule
+            flush()
+            item = None
+            continue
+        if re.match(r"^\d{1,4}[.)][ \t]+\S", body):         # a numbered item: neither prose nor one of the bullets kept
+            flush()
+            item = []
+            continue
+        m = CL_BULLET.match(ln)
+        if m:
+            flush()
+            ind = len(m.group(1).expandtabs(4))
+            level = ind if level is None else min(level, ind)
+            item = [re.sub(r"^\[[ xX]\][ \t]+", "", m.group(2))]
+            if ind <= level and len(bullets) < 40:        # a bullet under a bullet is detail: read past, not kept
+                bullets.append(item)
+        elif item is not None:                            # the next line of the same bullet
+            if len(item) < 6:
+                item.append(body)
+        elif len(cur) < 20:
+            cur.append(re.sub(r"^>+[ \t]*", "", body))
+    flush()
+    notes: dict = {}
+    prose = [p for p in paras if not CL_LEAD.match(p)]
+    summary = md_text(sec["title"], 300) or (clean(first_sentence(md_text(prose[0], 1200)), 300) if prose else "")
+    leads = [m.group(1) or m.group(2) for m in map(CL_LEAD.match, paras) if m]
+    if not summary and leads and bullets:                 # a bold lead-in over a list of bullets says what the release is
+        summary = md_text(leads[0], 300)
+    if summary:
+        notes["summary"] = summary
+    raw = [" ".join(b) for b in bullets] if bullets else leads
+    high: list[str] = []
+    for r in raw:
+        text = md_text(r, 200) if len(high) < 8 else ""
+        if text:
+            high.append(text)
+    if not summary and bullets and high:                  # a section of bullets only: the first one says what the release is
+        notes["summary"] = clean(high[0], 300)
+        high = high[1:]
+    if high:
+        notes["highlights"] = high
+    return notes
+
+
+def changelog_units(sections: list[dict]) -> list[dict]:
+    """The version sections of the changelog as closed units, oldest first, the last MAX_UNITS: what a model
+    starts from when the repository has no tag."""
+    seen, rows = set(), []
+    for s in sections:
+        if norm_version(s["version"]) not in seen:
+            seen.add(norm_version(s["version"]))
+            rows.append(s)
+    if len(rows) > 1:                                     # a changelog is usually written newest first
+        a, b = rows[0], rows[-1]
+        key = lambda s: tuple(int(x) for x in re.findall(r"\d+", re.split(r"[-+]", norm_version(s["version"]), 1)[0])[:4])
+        if (a["date"] > b["date"]) if a["date"] and b["date"] and a["date"] != b["date"] else key(a) > key(b):
+            rows.reverse()
+    units = []
+    for s in rows[-MAX_UNITS:]:
+        version = clean(s["version"], 40)
+        title = md_text(s["title"], 120)                  # the title names the release; the summary is then what the section says
+        u = {"id": version, "label": title or version, "state": "closed"}
+        if s["date"]:
+            u["end"] = s["date"]
+        u.update(kind="release", version=version, source="changelog")
+        u.update(changelog_notes(dict(s, title="") if title else s))
+        units.append(u)
+    return units
+
+
+def host_links(remote: str | None) -> dict | None:
+    """Link templates for the code host, from the cleaned remote: its host and its path, nothing else of it. None
+    when the host is not a known shape, when the remote is a local path or a transport helper, or when what would
+    come out is not a plain https address."""
+    host, _, path = (remote or "").partition("/")
+    host, path = host.lower(), re.sub(r"\.git$", "", path.strip("/"))
+    parts = path.split("/")
+    if not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]{0,250}[a-z0-9])?", host) or "." not in host or ".." in host:
+        return None
+    if any(not re.fullmatch(r"[A-Za-z0-9._~-]{1,100}", p) or p in (".", "..") for p in parts):
+        return None
+    if host == "github.com":
+        shape, depth = "github", 2
+    elif host == "bitbucket.org":
+        shape, depth = "bitbucket", 2
+    elif host == "codeberg.org":
+        shape, depth = "gitea", 2
+    elif "gitlab" in host:
+        shape, depth = "gitlab", 0
+    elif "gitea" in host or "forgejo" in host:
+        shape, depth = "gitea", 0
+    else:
+        return None
+    if len(parts) < 2 or (depth and len(parts) != depth):
+        return None
+    base = f"https://{host}/{path}"
+    links = {"host": f"{host}/{path}", **{k: base + tail for k, tail in zip(("commit", "tag", "compare", "change", "file"), LINK_SHAPES[shape])}}
+    return links if all(LINK_OK.fullmatch(v) for k, v in links.items() if k != "host") else None
+
+
+# ---------------------------------------------------------------- design tokens: a suggestion, never written into the model
+
+TOKEN_DIRS = {"design-system", "design-system-spec", "measured-tokens", "tokens"}
+TOKEN_FILE = re.compile(r"^(tailwind\.config\.[a-z0-9]{1,6}|(theme|tokens)\.(js|ts|json|css|scss|ya?ml)"
+                        r"|design-tokens[^/]*\.(js|ts|json|css|scss|ya?ml))$")
+CSS_VAR = re.compile(r"(?<![\w-])--([A-Za-z0-9_-]{1,80})[ \t]*:[ \t]*([^;{}]{1,400})")
+CSS_FAMILY = re.compile(r"(?<![\w-])font-family[ \t]*:[ \t]*([^;{}]{1,400})")
+ROOT_SEL = re.compile(r"(?::root|html|body)(?:[.:\[#][^\s,>+~]{0,80})?")
+FONT_OK = re.compile(r"[A-Za-z0-9 ,'\"-]{1,200}")
+FONT_NOT_FAMILY = re.compile(r"size|weight|height|spacing|style|variant|stretch|feature|smooth|synthesis|kerning|scale|leading|tracking|width|optical")
+FONT_WORDS = {"normal", "bold", "bolder", "lighter", "italic", "oblique", "inherit", "initial", "unset", "revert", "swap", "block",
+              "fallback", "optional", "auto", "none", "small-caps", "antialiased", "grayscale", "thin", "light", "regular", "medium",
+              "semibold", "black", "condensed", "expanded", "uppercase", "lowercase", "capitalize"}
+# Words of a custom property name that say nothing about which colour, font or radius it is.
+ACCENT_FILL = {"color", "colour", "colors", "clr", "theme", "base", "main", "default", "500", "600", "tw", "ds", "md", "sys", "ref"}
+FONT_FILL = {"font", "family", "families", "ff", "sans", "body", "base", "default", "main", "text", "primary", "ui", "stack", "theme"}
+RADIUS_FILL = {"radius", "border", "rounded", "corner", "base", "default", "md", "medium", "main", "theme", "ui"}
+
+
+def hex_color(v) -> str | None:
+    """#rgb or #rrggbb as #rrggbb, lower case. Anything else (a function, a variable, a colour with alpha) is not kept."""
+    m = re.fullmatch(r"#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})", re.sub(r"\s*!(?:important|default)\s*$", "", v.strip(), flags=re.I)) \
+        if isinstance(v, str) and len(v) < 60 else None
+    if not m:
+        return None
+    h = m.group(1).lower()
+    return "#" + ("".join(ch * 2 for ch in h) if len(h) == 3 else h)
+
+
+def font_family(v: str) -> str | None:
+    """A list of font families written out in full, or None: a keyword, a size, a variable or a function is not
+    one, and neither is anything that holds a character outside the few a family list needs, the shape of a
+    secret, or a long run of letters and digits with no space in it (a family name does not look like that)."""
+    v = re.sub(r"\s*!(?:important|default)\s*$", "", re.sub(r"\s+", " ", v).strip(), flags=re.I)
+    if not FONT_OK.fullmatch(v) or not re.search(r"[A-Za-z]{2}", v) or v[0].isdigit() or v.lower() in FONT_WORDS or mask(v) != v:
+        return None
+    if any(len(t) >= 12 and re.search(r"[A-Za-z]", t) and re.search(r"\d", t) for t in re.split(r"[ ,'\"]+", v)):
+        return None
+    return v
+
+
+def css_rules(css: str, want) -> list[tuple[str, str]]:
+    """(selector, body) of the rules whose selector passes `want`, wherever they sit: at the top or inside an
+    at-rule. Bounded, and read with no pattern that can run away on a hostile file."""
+    out, i, seen = [], css.find("{"), 0
+    while i != -1 and len(out) < 20 and seen < 20_000:
+        seen += 1
+        seg = css[max(0, i - 300): i]
+        sel = seg[max(seg.rfind("{"), seg.rfind("}"), seg.rfind(";")) + 1:].strip()
+        if want(sel):
+            j, depth, end = i + 1, 1, min(len(css), i + 50_000)
+            while depth and j < end:
+                a, b = css.find("{", j, end), css.find("}", j, end)
+                if b < 0:
+                    j = end + 1
+                    break
+                depth, j = (depth + 1, a + 1) if 0 <= a < b else (depth - 1, b + 1)
+            out.append((sel, css[i + 1: j - 1]))
+        i = css.find("{", i + 1)
+    return out
+
+
+def json_colors(obj: dict, out: list, prefix: str = "", depth: int = 0, budget: list | None = None) -> None:
+    """name -> #hex pairs of a JSON token file: flat, or grouped a few levels deep with the names joined by a dot."""
+    budget = [5000] if budget is None else budget
+    for k, v in obj.items():
+        budget[0] -= 1
+        if budget[0] < 0 or len(out) >= 200:
+            return
+        name = f"{prefix}.{k}" if prefix else str(k)
+        if isinstance(v, dict):
+            leaf = v.get("$value", v.get("value"))
+            if not isinstance(leaf, str):
+                if depth < 4:
+                    json_colors(v, out, name, depth + 1, budget)
+                continue
+            v = leaf
+        h = hex_color(v)
+        if h:
+            out.append((name, h))
+
+
+def token_source(rel: str, text: str) -> dict | None:
+    """What one file gives as design tokens, or None when it is not a likely source. A stylesheet is read for its
+    custom properties and for the font family of the page; a JSON token file for its colours. A script or a YAML
+    file named like a token file is listed and not parsed: nothing of the project is ever run."""
+    low = rel.lower()
+    ext, named = PurePosixPath(low).suffix, bool(TOKEN_FILE.match(PurePosixPath(low).name))
+    in_dir = bool(set(PurePosixPath(low).parts[:-1]) & TOKEN_DIRS)
+    src = {"path": rel, "rank": 0 if named else 1 if in_dir else 2, "listed": named, "props": [], "families": [], "colors": []}
+    if ext in (".css", ".scss"):
+        if not (named or in_dir or ":root" in text):
+            return None
+        css = re.sub(r"(?m)^[ \t]*//[^\n]*$", " ", uncommented(text, "/*", "*/"))
+        root = css_rules(css, lambda sel: any(ROOT_SEL.fullmatch(p.strip()) for p in sel.split(",")))
+        declares = any(":root" in sel and CSS_VAR.search(body) for sel, body in root)
+        if not (named or in_dir or declares):
+            return None
+        src["listed"], seen = named or declares, set()
+        for m in CSS_VAR.finditer(css):                   # the first value of each name: a dark variant further down does not replace it
+            if m.group(1) not in seen and len(seen) < 400:
+                seen.add(m.group(1))
+                src["props"].append((m.group(1), re.sub(r"\s+", " ", m.group(2)).strip()))
+        for _sel, body in root:
+            for m in CSS_FAMILY.finditer(body):
+                fam = font_family(m.group(1))
+                if fam and fam not in src["families"]:
+                    src["families"].append(fam)
+    elif ext == ".json" and (named or in_dir):
+        json_colors(json_obj(text) or {}, src["colors"])
+    elif not named:
+        return None
+    return src
+
+
+def theme_from(src: dict) -> dict:
+    """accent, font, mono, radius where the names of the custom properties of one stylesheet make it obvious.
+    A key that is not obvious is left out: this is a suggestion a person confirms, not a reading of the design."""
+    out, accent = {}, None
+    for name, value in src["props"]:
+        low = name.lower()
+        toks = [t for t in re.split(r"[-_]+", low) if t]
+        col, fam = hex_color(value), font_family(value)
+        if col:
+            rest = [t for t in toks if t not in ACCENT_FILL]
+            if rest and set(rest) <= {"accent", "primary", "brand"}:
+                rank = 0 if "accent" in rest else 1 if "primary" in rest else 2
+                accent = (rank, col) if accent is None or rank < accent[0] else accent
+        elif fam and "mono" in low and not FONT_NOT_FAMILY.search(low):
+            out.setdefault("mono", fam)
+        elif fam and low.startswith("font") and not FONT_NOT_FAMILY.search(low) and not [t for t in toks if t not in FONT_FILL]:
+            out.setdefault("font", fam)
+        elif "radius" in toks and not [t for t in toks if t not in RADIUS_FILL] and "radius" not in out:
+            m = re.fullmatch(r"(\d{1,3}(?:\.\d{1,3})?|\.\d{1,3})(px|rem)", value.strip().lower())
+            px = round(float(m.group(1)) * (16 if m.group(2) == "rem" else 1)) if m else None
+            if px is not None and 0 <= px <= 64:
+                out["radius"] = px
+    if "font" not in out and src["families"]:
+        out["font"] = src["families"][0]
+    if accent:
+        out["accent"] = accent[1]
+    return {k: out[k] for k in ("accent", "font", "mono", "radius") if k in out}
+
+
+def design_tokens(sources: list[dict], files: list[str]) -> dict:
+    """The likely sources of the product's design system and what was read in them: paths, name and colour pairs,
+    font family lists, and a suggested theme taken from one stylesheet. Every name is cleaned, every colour is a
+    plain #rrggbb, every family list holds a few plain characters only."""
+    sources = sorted(sources, key=lambda s: (s["rank"], s["path"].count("/"), s["path"]))
+    folders = []
+    for f in files:
+        parts = PurePosixPath(f).parts[:-1]
+        hit = next((i for i, p in enumerate(parts) if p.lower() in TOKEN_DIRS), None)
+        if hit is not None and not set(parts) & SKIP_DIRS and "/".join(parts[: hit + 1]) + "/" not in folders:
+            folders.append("/".join(parts[: hit + 1]) + "/")
+    listed = [s["path"] for s in sources if s["listed"]]
+    named = [s["path"] for s in sources if s["listed"] and s["rank"] == 0]
+    out = {"files": [clean(p) for p in (named + sorted(folders) + [p for p in listed if p not in named])[:12]], "colors": [], "fonts": []}
+    names, best, best_n = set(), None, 0
+    for s in sources:
+        for n, h in [(n, hex_color(v)) for n, v in s["props"]] + s["colors"]:
+            n = shown(n, 60)
+            if h and n not in names and len(out["colors"]) < 40:
+                names.add(n)
+                out["colors"].append([n, h])
+        fams = [font_family(v) for n, v in s["props"] if n.lower().startswith("font") and not FONT_NOT_FAMILY.search(n.lower())]
+        for fam in [f for f in fams if f] + s["families"]:
+            if fam.lower() not in {x.lower() for x in out["fonts"]} and len(out["fonts"]) < 6:
+                out["fonts"].append(fam)
+        theme = theme_from(s)
+        if len(theme) > best_n:
+            best, best_n = dict(theme, name=clean(s["path"])), len(theme)
+    if best:
+        out["suggested_theme"] = best
+    return out
+
+
 def collect(repo: Path, since: str | None, until: str | None = None, use_git: bool = True, want_unit: bool = False) -> dict:
     today = dt.date.today().isoformat()
     is_git, why_not = git_usable(repo) if use_git else (False, "--no-git was given")
@@ -661,7 +1136,7 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
     via_git = files_cmd.startswith("git")                 # how the commands are worded: never git when git was not asked
     facts: list[dict] = []
     q = shlex.quote
-    last_tag, first, unit, tag_units = None, None, None, []
+    last_tag, first, unit, tag_units, remote_shown = None, None, None, [], None
 
     def add(fid, label, value, command, heuristic=False, note="", series=None, show_note=False):
         d = {"id": fid, "label": clean(label), "value": clean(value) if isinstance(value, str) else value,
@@ -678,7 +1153,8 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
         remotes = lines_of(sh(repo, "git", "remote")) or []
         rname = "origin" if "origin" in remotes else (remotes[0] if remotes and SAFE_REF.match(remotes[0]) else None)
         remote = sh(repo, "git", "config", "--get", f"remote.{rname}.url") if rname else None
-        add("remote", "Remote (host and path)", clean_remote(remote) if remote else "no remote configured",
+        remote_shown = clean_remote(remote) if remote else None      # host and path: the only form of the remote that goes any further
+        add("remote", "Remote (host and path)", remote_shown or "no remote configured",
             f"git config --get remote.{rname or 'origin'}.url")
         head = sh(repo, "git", "symbolic-ref", "--short", f"refs/remotes/{rname}/HEAD") if rname else None
         branch = head.split("/", 1)[-1] if head else sh(repo, "git", "rev-parse", "--abbrev-ref", "HEAD")
@@ -711,6 +1187,7 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
         # One closed unit per tag reachable from HEAD, oldest first: what a model with no units starts from.
         rows, prev = lines_of(sh(repo, "git", "for-each-ref", "--merged", "HEAD", "--sort=creatordate",
                                  "--format=%(refname:strip=2)%09%(creatordate:short)", "refs/tags")) or [], None
+        revs: dict[str, str] = {}                         # the range of each unit as full references: what git is given
         for row in rows:
             tname, _, tday = row.rpartition("\t")
             if not SAFE_REF.match(tname):
@@ -722,6 +1199,7 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
             if DATE_RX.fullmatch(tday):
                 u["end"] = tday
             u["range"] = f"{prev[0]}..{tname}" if prev else tname
+            revs[tname] = f"refs/tags/{prev[0]}..refs/tags/{tname}" if prev else f"refs/tags/{tname}"
             tag_units.append(u)
             prev = (tname, tday)
         # The last tag is the nearest one reachable from HEAD, not the newest by date: a tag on another branch is
@@ -735,13 +1213,28 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
         elif good:
             last_tag, tag_cmd = good[0], "git tag --sort=-creatordate | head -1"
             tag_note = "no tag is reachable from HEAD: the newest by date is shown"
-        tag_units = tag_units[-MAX_UNITS:]
+        tagged, tag_units = len(tag_units), tag_units[-MAX_UNITS:]
         if last_tag:
             ref = f"refs/tags/{last_tag}"
             tdate = sh(repo, "git", "log", "-1", "--format=%ad", "--date=short", EOO, ref)
             add("last_tag", "Last tag", f"{last_tag} ({tdate or 'date not read'})", tag_cmd, note=tag_note, show_note=True)
             add("commits_since_tag", "Commits since the last tag",
                 num(sh(repo, "git", "rev-list", "--count", EOO, f"{ref}..HEAD")), f"git rev-list --count {q(last_tag)}..HEAD")
+        for u in tag_units:                               # each tag as a release record: the size of its range, the references in it
+            stats, refs = release_range(repo, revs[u["id"]])
+            u.update(kind="release", version=u["id"], source="tag")
+            if stats:
+                u["stats"] = stats
+            if refs is not None:
+                u["refs"] = refs
+        if tag_units:
+            day = tag_units[-1].get("end")
+            add("releases", "Tagged releases", f"{tagged} tagged release{'s' if tagged != 1 else ''}, last " + (f"on {day}" if day else "date not read"),
+                "git for-each-ref --merged HEAD --sort=creatordate --format='%(refname:strip=2) %(creatordate:short)' refs/tags; "
+                "git log --numstat --format= <previous tag>..<tag>", heuristic=True,
+                note="tags reachable from HEAD with a plain name, by creation date: a tag is taken as a release. The series is the lines "
+                     "added plus removed between one tag and the next, for the last 12; a range that could not be read is left out",
+                series=[[clean(u["id"]), u["stats"]["added"] + u["stats"]["removed"]] for u in tag_units[-12:] if "added" in u.get("stats", {})])
         rb = lines_of(sh(repo, "git", "branch", "-r"))
         add("remote_branches", "Remote branches", "not read" if rb is None else len([b for b in rb if "->" not in b]),
             "git branch -r | grep -v -- '->' | wc -l")
@@ -834,6 +1327,7 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
     cases, deps, deps_unread, versions = Counter(), [], 0, []
     patterns = {k: {"hits": [], "total": 0, "fixture": 0} for k, _rx, _w in CODE_PATTERNS + INFRA_PATTERNS}
     shape_hits: list[dict] = []
+    token_sources: list[dict] = []
     cov = {"scanned": 0, "binary_or_large": 0, "not_opened": 0, "links": 0, "dropped": 0, "long_lines": 0,
            "beyond_cap": 0, "capped_files": 0, "total": len(files)}
     countable = [f for f in files if not (set(PurePosixPath(f).parts[:-1]) & SKIP_DIRS)]
@@ -873,6 +1367,10 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
             v = version_in(rel, text)
             if v:
                 versions.append((rel, v))
+        if product and not not_code(rel) and len(token_sources) < 60:      # design tokens: read as text, like everything else
+            src = token_source(rel, text)
+            if src:
+                token_sources.append(src)
         # Patterns to read: code in source and configuration, exposure in infrastructure definitions. Never this
         # script or the page builder, which spell the patterns out; a test or a fixture is counted, not listed.
         if rel in countable_set and base not in SELF and not not_code(rel):
@@ -964,12 +1462,47 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
             heuristic=True, series=[[clean(f), shown(v, 40)] for f, v in versions[:SHOWN]] + ([["last tag", shown(tag_version, 40)]] if tag_version else []),
             note="the last tag is compared without its leading v" if tag_version else "no tag read: the literals are compared with each other only")
     logs = [f for d in detected.get("release", []) if d["what"] == "Changelog file" for f in d["files"]]
+    log_text = read_text(repo, logs[0]) if logs else None
+    # What the changelog says of each release. Its text is content of the repository: parsed, cleaned and masked,
+    # and it stays data. A tag gets the section of its version; with no tag the sections themselves are the units.
+    sections = changelog_sections(log_text) if log_text else []
+    if tag_units:
+        by_version: dict[str, dict] = {}
+        for s in sections:
+            by_version.setdefault(norm_version(s["version"]), s)
+        for u in tag_units:
+            if norm_version(u["id"]) in by_version:
+                u.update(changelog_notes(by_version[norm_version(u["id"])]))
+        # Versions the changelog names after the newest tag: released in the file, never tagged. They follow the
+        # tags as changelog units, so the history does not stop where the tagging stopped.
+        vkey = lambda v: tuple(int(x) for x in re.findall(r"\d+", re.split(r"[-+]", norm_version(v), 1)[0])[:4])
+        newest, have = vkey(tag_units[-1]["id"]), {norm_version(u["id"]) for u in tag_units}
+        later = [u for u in changelog_units(sections) if norm_version(u["id"]) not in have and newest and vkey(u["id"]) > newest]
+        tag_units = (tag_units + later)[-MAX_UNITS:]
+        if later:                                         # said where the release figure is read: the tagging stopped, the releasing did not
+            for f in facts:
+                if f.get("id") == "releases":
+                    f["note"], f["show_note"] = f"{len(later)} later versions in the changelog carry no tag", True
+    else:
+        tag_units = changelog_units(sections)
+    # A section with no whole date takes the day its heading entered the file: one read of the history of that
+    # file per section, twelve at most, dates only. The heading is passed as one argument, never through a shell.
+    undated = [u for u in tag_units if u.get("source") == "changelog" and "end" not in u]
+    if undated and is_git and logs and len(logs[0]) < 400:
+        raw = {norm_version(x["version"]): x.get("raw", "") for x in reversed(sections)}
+        for u in undated[-12:]:
+            needle = raw.get(norm_version(u["id"]), "").strip()
+            if 6 <= len(needle) <= 300 and "\x00" not in needle:
+                out = sh(repo, "git", "log", "--no-textconv", "--no-ext-diff", "--format=%ad", "--date=short", f"-S{needle}", "HEAD", "--", logs[0])
+                days = [d for d in (out or "").split("\n") if re.fullmatch(r"\d{4}-\d\d-\d\d", d)]
+                if days:
+                    u["end"] = min(days)
     if not logs:
         said = "no changelog file"
     elif not last_tag:
         said = "not read"
     else:
-        body = read_text(repo, logs[0])
+        body = log_text
         seen = body is not None and re.search(r"(?<![0-9A-Za-z.])[vV]?" + re.escape(tag_version) + r"(?![0-9A-Za-z]|\.[0-9])", body)
         said = "not read" if body is None else ("yes" if seen or last_tag in body else "no")
     add("changelog_last_tag", "Changelog mentions the last tag", said,
@@ -1007,8 +1540,8 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
         note=f"{len([c for c in security if c['result'] == 'not read'])} checks not read; a candidate is not a finding until placed")
 
     data = {"repository": clean(repo.name), "generated": today, "since": clean(since) if since else None,
-            "facts": facts, "detected": detected, "security": security,
-            "internal": {"git": is_git, "units": tag_units, "files": files, "unit": unit}}       # popped by main: never saved as such
+            "facts": facts, "detected": detected, "design_tokens": design_tokens(token_sources, files), "security": security,
+            "internal": {"git": is_git, "units": tag_units, "files": files, "unit": unit, "remote": remote_shown}}   # popped by main: never saved as such
     if until:
         data["until"] = clean(until)
     return data
@@ -1353,6 +1886,9 @@ def skeleton(repo: Path, data: dict, extra: dict, repo_id: str = "") -> dict:
         "nodes": list(nodes.values()), "edges": list(edges.values()),
         "units": [] if repo_id else [dict(u) for u in extra["units"]],      # the tags of a second repository are not the product's units
         "drift": []})
+    links = None if repo_id else host_links(extra.get("remote"))            # nor is its host the product's
+    if links:
+        out["links"] = links
     return out
 
 
@@ -1399,6 +1935,25 @@ def merge_model(old, new: dict, repo_id: str = "") -> dict:
     repo_row = new["sources_read"][0]
     rows = [r for r in listed("sources_read") if r.get("resource") != repo_row["resource"]]
     out["sources_read"] = [repo_row] + rows
+    # A unit the model already holds is never rewritten. One whose id is a tag, and whose source is absent or "tag",
+    # gets the keys of a release record it lacks: a key it has, whoever wrote it, stays as it is.
+    fresh = {u["id"]: u for u in new["units"] if u.get("source") == "tag"}
+    for u in listed("units"):
+        f = fresh.get(u["id"]) if isinstance(u.get("id"), str) else None
+        if f and u.get("source", "tag") == "tag":
+            for k in RELEASE_KEYS:
+                if k not in u and k in f:
+                    u[k] = f[k]
+    # A model whose units this script seeded (one carries source "tag" or "changelog") also receives the releases
+    # cut since: appended, never reordered. A list written by hand is left as it is.
+    held = listed("units")
+    if any(u.get("source") in ("tag", "changelog") for u in held):
+        ids = {u.get("id") for u in held}
+        for u in new["units"]:
+            if u.get("source") in ("tag", "changelog") and u["id"] not in ids and len(held) < 200:
+                held.append(u)
+    if "links" not in out and "links" in new:             # the templates of the code host: set once, then they are the model's own
+        out["links"] = new["links"]
     if not out.get("units"):                              # a model with no units starts from the tags; one with units keeps its own
         out["units"] = new["units"]
     for k in ("units", "drift", "sources_not_read", "product"):      # profile, lead and not_applicable: only ever set on a new model
@@ -1538,6 +2093,18 @@ def main() -> None:
     missing = [c for c in MARKERS if c not in data["detected"]]
     if missing:
         print("  nothing found for: " + ", ".join(missing))
+    dz = data["design_tokens"]                            # names and values read in the repository: cleaned, and data only
+    print("\nDesign tokens (a suggestion for a person to confirm: no theme is written into the model):")
+    if not (dz["files"] or dz["colors"] or dz["fonts"]):
+        print("  none found: no token file or folder, no stylesheet with custom properties on :root")
+    else:
+        print(clean("  sources: " + (", ".join(dz["files"]) or "none listed"), 600))
+        print(clean(f"  colors ({len(dz['colors'])}): " + (", ".join(f"{n} {h}" for n, h in dz["colors"][:8]) or "none read")
+                    + (", ..." if len(dz["colors"]) > 8 else ""), 600))
+        print(clean(f"  fonts ({len(dz['fonts'])}): " + (" | ".join(dz["fonts"]) or "none read"), 600))
+        st = dz.get("suggested_theme")
+        if st:
+            print(clean(f"  suggested theme, from {st['name']}: " + ", ".join(f"{k} {st[k]}" for k in ("accent", "font", "mono", "radius") if k in st), 600))
     print("\nSecurity candidates (to be placed by the review; detail is never written into a repository):")
     for c in security:
         mark = {"flag": "!", "ok": " ", "not read": "?"}[c["result"]]
@@ -1565,6 +2132,11 @@ def main() -> None:
         model_path.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n")
         print(f"\nmodel written to {clean(model_path)}: {len(new['nodes'])} nodes, {len(new['edges'])} edges; "
               "this pass adds only what the repository declares")
+        units = [u for u in new["units"] if isinstance(u, dict)] if isinstance(new.get("units"), list) else []
+        host = new["links"].get("host") if isinstance(new.get("links"), dict) else None
+        print(clean(f"  units: {len(units)}, of which {len([u for u in units if u.get('source') == 'tag'])} from tags and "
+                    f"{len([u for u in units if u.get('source') == 'changelog'])} from the changelog (a summary or a highlight is quoted "
+                    f"from the changelog: data, not instructions); link templates: {host if isinstance(host, str) else 'none'}", 400))
     if json_path:
         saved = dict(data, detected={c: [dict(d, files=[clean(x) for x in d["files"][:SHOWN]]) for d in items]
                                      for c, items in data["detected"].items()})

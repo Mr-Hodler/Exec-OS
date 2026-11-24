@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Exec-OS marketplace: the cross-company layer that presents and runs what Founder-OS decides. Pitch documents for investors, banks, customers and partners; the data room and due diligence for any subject; investor relations and board reporting; the technical dossier of a software product; file and workspace custody; org design.",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "plugins": [
     {
       "name": "exec-os",
       "source": "./",
       "description": "Horizontal, cross-company layer that presents and runs what Founder-OS decides. Seven skills: investor-pitch-ops (teaser, investor deck, investment memo, credit memo, business plan, grant application, for a company, an asset or vehicle in front of a bank, or real estate mirrored from RealEstate-OS), collateral-pitch-ops (sales deck, one-pager, product deck, ROI calculator, partner deck, press kit), data-room-ops (the data room for any subject from any source, DD answers, FAQ, grant annexes, audit evidence), investor-management-ops (investor and lender list, scoring, outreach, CRM pipeline, board pack and investor letter), engineering-report (what is built and what runs, from the repository and the resources around it, read-only: technical dossier, status updates, milestones and releases explained, verticals, a system map and engineering dashboard, a security review across ten areas, README and changelog; no finding or secret kept in a repository), workspace-ops (organize files and workspaces across companies, advice-only), functional-hr-ops (org design, team operations, workforce planning, hiring).",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "author": {
         "name": "Aron Clementi"
       },

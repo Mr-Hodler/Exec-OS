@@ -246,6 +246,7 @@
     "A milestone, an epic or a release has to be explained: what it was for and what it changed in the code",
     "One topic has to be understood whole, across every layer it touches",
     "You want the system on one page: code, infrastructure, network, data, delivery, alerts",
+    "You want to see what shipped and when: the release history, the changelog wrap-up and the roadmap, each linked to its source",
     "The README, the changelog or the version strings no longer match the code",
     "Someone asks whether the product is secure, or a due diligence is coming"
    ],

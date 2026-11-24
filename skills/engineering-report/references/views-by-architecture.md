@@ -26,6 +26,8 @@ Drawn by the page from `docs/facts.json`, with no library. Each appears only whe
 | Chart | From | Reads as |
 |---|---|---|
 | Delivery cards | Last release, commits since it, tests, direct dependencies, units late; deploys, failed runs and open defects where the host was read | The state of delivery before anything else |
+| Release history | The dated units of work, with `stats` where they have them | The one large chart: what shipped when and how much it changed, the latest in the accent, open work under the axis |
+| Latest changes | The last three closed units | The changelog wrap-up: summary, highlights, links to the tag and the comparison |
 | Evidence | The level of every item | One stacked bar: how much of the system is observed, declared, planned, unknown |
 | Activity | Commits per week, last 26 weeks | Is the work continuous, bursty, stopped |
 | Where the code is | Lines by top-level folder | What the product is made of, by weight |
@@ -34,10 +36,11 @@ Drawn by the page from `docs/facts.json`, with no library. Each appears only whe
 | Tests, dependencies | Test cases by folder, direct dependencies by manifest | Where the safety net is thin, where the supply chain is wide |
 | Single-author folders | Distinct authors per top-level folder | Where knowledge sits with one person |
 | Versions | Version literals against the last tag | Whether the product agrees with itself on its version |
-| Units of work | Start, end and due date of each unit | A timeline: what closed when, what is late |
+| Units of work (Roadmap view) | Start, end and due date of each unit | A timeline: what closed when, what is late; then in progress, planned and recently closed |
+| Needs attention | Late units, drift rows, the two security totals, sources not read | One list, each row leading to its view |
 | Findings and alerts | The security register | Internal build only: by area and severity. The repository build shows two totals as cards, the external build nothing |
 
-Rules, the same as for every figure in the report: bars only where the data has magnitude; one hue per chart; the value written beside the bar; an estimate marked as one; no decoration.
+Rules, the same as for every figure in the report: bars only where the data has magnitude; one hue per chart, and that hue names a family or a meaning (code, external, a safety net, where risk concentrates), never decoration; one chart is large and the rest are ranked lists; the value written beside the bar; an estimate marked as one.
 
 ## 3. The other formats
 
@@ -49,6 +52,7 @@ The model is the source; the page is one rendering of it.
 | A figure in the dossier | The same diagram, rendered | Rendered locally at 2x (SKILL.md section 9) |
 | A summary in a pull request, a chat or the README | A short table | `build_system_view.py <model> --summary` prints it as Markdown |
 | The components table of the dossier, the state table | A table | `--table <view>` prints the items of a view with level and state |
+| The release history and the roadmap, in a document | A table | `--table units` prints each unit with kind, state, dates, whether it is late and its summary |
 | What changed since the last report | A list | `--diff <previous model>` |
 | The path of one topic, for a vertical | Diagram text | `--mermaid all --focus <item> --depth N` |
 | The security chapter | Tables | `--restricted <register> --findings` for the internal dossier, `--posture` for the outside copy |

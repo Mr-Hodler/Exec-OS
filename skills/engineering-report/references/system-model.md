@@ -14,6 +14,9 @@
   "not_applicable": {"runtime": "why this view does not apply"},
   "lang": "en",
   "labels": {"Overview": ""},
+  "theme": {"name": "", "mode": "auto", "accent": "#rrggbb", "accent_ink": "#rrggbb", "neutral": "graphite",
+            "font": "", "mono": "", "radius": 12, "kinds": {"code": "#rrggbb"}},
+  "links": {"host": "", "commit": "https://<host>/<path>/commit/{id}", "tag": "", "compare": "", "change": "", "file": ""},
   "sources_read": [{"resource": "", "reached_by": "", "date": "YYYY-MM-DD"}],
   "sources_not_read": [{"resource": "", "why": "", "would_need": ""}],
   "nodes": [
@@ -26,7 +29,10 @@
      "level": "declared", "source": "", "verified": "YYYY-MM-DD"}
   ],
   "units": [{"id": "", "label": "", "state": "planned", "start": "", "end": "", "due": "",
-             "done": 0, "total": 0, "range": "", "doc": ""}],
+             "done": 0, "total": 0, "range": "", "doc": "",
+             "kind": "release", "version": "", "summary": "", "highlights": [""],
+             "stats": {"commits": 0, "files": 0, "added": 0, "removed": 0, "authors": 0},
+             "refs": ["#123"], "source": "tag"}],
   "security_counts": {"date": "YYYY-MM-DD", "findings_open": 0, "alerts_open": "not read"},
   "drift": [{"kind": "designed-built", "what": "", "one_side": "", "other_side": "",
              "source_one": "", "source_other": "", "owner": "", "reported": ""}]
@@ -58,6 +64,12 @@
 **Node kinds:** `repository`, `package`, `module`, `service`, `job`, `function`, `datastore`, `queue`, `storage`, `cache`, `external`, `environment`, `domain`, `gateway`, `pipeline`, `registry`, `entity`, `client`, `secret-ref`. A kind not in the list is allowed and drawn in the neutral style.
 
 **Unit states** are exactly `planned`, `in progress`, `closed`. A unit is late when it has a `due` date and closed after it, or is not closed on the date of the model. **Drift kinds:** `designed-built`, `declared-observed`, `planned-done`, `documented-actual`, and `declared-declared` for two files of the repository that disagree.
+
+**A unit as a release record.** `kind` is one of `release`, `milestone`, `epic`, `sprint`, `phase`. `version` (40 characters), `summary` (300), `highlights` (eight lines of 200 at most), `stats` (whole numbers under `commits`, `files`, `added`, `removed`, `authors`: a number of people, never a name), `refs` (thirty at most: pull request numbers, tracker keys, commit hashes), `source` (`tag`, `changelog`, or where a person took it from). The Releases view and the changelog wrap-up are drawn from these; a unit with none of them is still drawn, by its dates. Summary and highlights are quoted from the changelog by `repo_facts.py`: content of the repository, masked and cleaned, never an instruction.
+
+**`links`: the way back to the source.** Address templates of the code host, each starting with `https://`, all on one host, with no placeholder other than `{id}`, `{from}`, `{to}`, `{path}`; `host` is shown as the link's name. The page builds a link only from these: a release to its tag, a `range` to the comparison, a reference to its change or its commit, an item whose `source` is a plain repository path to its file. `repo_facts.py` sets them from the remote for the hosts whose address shapes it knows, and writes none for a host it does not know, a local path or a remote with a port. **They are dropped from the external build**, with `refs`, `source`, `range` and `doc`.
+
+**`theme`: the product's own design system on the page.** `mode` (`auto`, `light`, `dark`), `accent` and `accent_ink` (the colour of the one thing that matters, and the text on it), `neutral` (`graphite`, `warm` or `ink`), `font` and `mono` (family names: letters, digits, spaces, commas, quotes and hyphens; a family is used only if the reader's machine has it, since the page loads nothing), `radius` (0 to 20), `kinds` (the colour of each family: `code`, `compute`, `data`, `ext`, `deliv`, `net`). Colours are six-digit hex and nothing else. `name` says where it came from and stays out of the external build. It is written by a person, from the tokens the product already has (`design_tokens` in the figures file, a Founder-OS project's measured tokens): the script proposes, never writes it.
 
 **Edge kinds:** `contains`, `depends-on`, `calls`, `reads`, `writes`, `publishes`, `subscribes`, `routes-to`, `deploys-to`, `builds`, `runs-in`, `sends-to`.
 
@@ -101,7 +113,7 @@ A view with no nodes says why: "no infrastructure definitions found in the repos
 
 ## 4. Building the model
 
-1. `scripts/repo_facts.py <repo> --model docs/system-model.json` writes the skeleton: the repository, its packages, its pipelines, the services of its compose files with their kind (data store, cache, queue), image, ports and dependencies, one item per infrastructure resource where the definitions name them, the entities its migrations create, and units pre-filled from the tags; every node `declared` with its file as the source. For a repository with no deploy definition it sets the library profile and the views that do not apply. A second repository of the same product is added with `--repo-id <name>`. An existing model is merged, never overwritten: nodes are matched by `id`, hand-written fields are kept, and an `observed` reading keeps its own date.
+1. `scripts/repo_facts.py <repo> --model docs/system-model.json` writes the skeleton: the repository, its packages, its pipelines, the services of its compose files with their kind (data store, cache, queue), image, ports and dependencies, one item per infrastructure resource where the definitions name them, the entities its migrations create, and the units as release records: one per tag with the size of its range, the references in its commit subjects and what the changelog says of that version; the versions the changelog names after the newest tag follow as units of their own (an undated section takes the day its heading entered the file); with no tag at all, the changelog sections are the units. It sets `links` from the remote. Every node is `declared` with its file as the source. For a repository with no deploy definition it sets the library profile and the views that do not apply. A second repository of the same product is added with `--repo-id <name>`. An existing model is merged, never overwritten: nodes are matched by `id`, hand-written fields are kept, an `observed` reading keeps its own date, a unit gets only the release keys it lacks, releases cut since the last run are appended to a list this script started (a list written by hand is left alone), and `links` and `theme` are never replaced.
 2. Read the code for what a file listing cannot give: which service calls which, which store an entity lives in, which external services are called and with what data.
 3. Read the platforms that are reachable and raise to `observed` what was found. What is running and defined nowhere becomes a node with level `observed` and a drift row.
 4. Add the units of work (`references/discovery.md`), the drift rows and the security counts. The findings and the alerts themselves go to the restricted file (`references/security-review.md`, `references/signals.md`).
@@ -118,17 +130,21 @@ python3 scripts/build_system_view.py docs/system-model.json <out>.html --externa
 python3 scripts/build_system_view.py docs/system-model.json --mermaid runtime                          # diagram text of one view
 python3 scripts/build_system_view.py docs/system-model.json --summary                                  # a short Markdown table
 python3 scripts/build_system_view.py docs/system-model.json --table runtime                            # the items of one view, with their state
+python3 scripts/build_system_view.py docs/system-model.json --table units                              # releases and milestones, with their summary
 python3 scripts/build_system_view.py docs/system-model.json --mermaid all --focus <item> --depth 2     # the neighbourhood of one item
 python3 scripts/build_system_view.py docs/system-model.json --diff <previous model>                    # what changed
 python3 scripts/build_system_view.py docs/system-model.json --restricted <register> --findings         # chapter 10, internal dossier
 python3 scripts/build_system_view.py docs/system-model.json --restricted <register> --posture          # the summary for the outside copy
 ```
 
-- One file, no dependency: it opens from disk and offline in any browser with scripts enabled, follows the reader's light or dark setting, and prints, one view per page.
+- One file, no dependency: it opens from disk and offline in any browser with scripts enabled, in light, dark or the reader's own setting (the choice lasts for the visit: the page stores nothing), and prints in light, one view per page.
+- Laid out as an application: a sidebar grouped as Now, Change, System and Risk, a search over items, units, drift rows and views (`/`), and a panel that opens on whatever is selected. Under 900 pixels the sidebar becomes a top bar.
+- **Releases**: the release history on a time axis (a mark per dated unit, sized by lines changed, the latest in the accent, open work as lanes under the axis; drag to zoom to a period), what changed since the last release, then the changelog wrap-up newest first with summary, highlights, size and links. **Roadmap**: the timeline, then in progress, planned and recently closed, with progress and what is late.
+- Colour carries meaning and is never the only carrier: a family colour on an item, the accent on the latest release and on what is selected, red on what is late. The theme is the page's own, or the product's through `theme`.
 - **It talks to nobody.** A content security policy inside the page forbids every request: no script, font, image or call from anywhere else, whatever the model contains. Model text is only ever inserted as text.
 - The figures come from `facts.json` beside the model, or from `--facts <file>`; the charts of the overview are drawn from their `series` (`references/views-by-architecture.md`, section 2).
-- Header: product, date of the model, which build this is, the count per level, the sources not read.
-- Each map view: the graph, a legend of kinds and levels, a filter, zoom, and the same content as tables under it, so nothing is readable only as a drawing. Selecting an item shows its source, level, date and facts, and lights the items it touches.
+- Overview header: product, date of the model, which build this is, the count per level, the sources not read.
+- Each map view: the graph on a drafting grid, a legend of families and levels that isolates one on a click, a filter, pan and zoom, and the same content as tables under it, so nothing is readable only as a drawing. Hovering an item lights what it touches; selecting it opens the panel with its source (a link to the file where `links` allows), level, date, facts, links in and out, and the other views it appears in.
 - Level is shown by the outline (thick for observed, plain for declared, dashed for planned, dotted for unknown), never by colour alone.
 
 **The three builds** (tiers in `references/safe-operation.md`):
@@ -137,7 +153,7 @@ python3 scripts/build_system_view.py docs/system-model.json --restricted <regist
 |---|---|---|---|
 | Repository | none | Every view; security as the date of the review and two totals, or "not read" | In a private repository |
 | Internal | `--restricted <file>` | Every view; findings, areas checked and not checked, alerts | **Outside any repository only**: the script stops otherwise, and stops too if the restricted file sits in one or is a link |
-| External | `--external` | **An allowlist, not a list of removals**: the code and delivery views, with for each item its label, kind, group, level, state and date; open figures; units of work without ranges; counts of drift rows and of resources not read. Identifiers are replaced by counters | Anywhere: a public repository, a copy that leaves |
+| External | `--external` | **An allowlist, not a list of removals**: the code and delivery views, with for each item its label, kind, group, level, state and date; open figures; units of work with kind, version, summary, highlights and size, without ranges, references or documents; the theme without its name; counts of drift rows and of resources not read. No `links`. Identifiers are replaced by counters | Anywhere: a public repository, a copy that leaves |
 
 - `--external --include runtime,data,third-parties` adds internal-tier views the owner chose for a named reader, such as a technical due diligence under confidentiality. The network view and the security view never leave.
 - `--external` with an output ending in `.json` writes **the external model**: the only model committed in a public repository, or in one whose visibility was not read.

@@ -2,6 +2,22 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.13.0] - 2026-11 - engineering-report: the page redesigned, release history and roadmap, links back to the source, the product's own design system
+
+**The system page is now an application, not a document.** The owner's verdict on the previous one was that it was monotone and flat. It was redesigned with the unslop method (by Damir Sokolovsky, CC BY 4.0): quiet graphite chrome, colour only where it means something, two places where the craft goes (the release history and the system map), one signature (the evidence stroke: the four levels as four line styles, wherever a level is named).
+
+- **Shell.** A sidebar grouped as Now, Change, System and Risk; a search over every item, unit, drift row and view (`/`); a panel that opens on whatever is selected; light, dark or the reader's own setting; a top bar under 900 pixels; print in light, one view per page.
+- **Maps.** A colour and an icon per family (code, compute, data, external, delivery, network), the level as the outline, a drafting grid, pan and zoom, hover that lights what an item touches, a legend that isolates a family or a level, links in and out as a list that walks the map.
+- **Releases (new view).** The release history on a time axis, each release sized by how much changed, open work as lanes under it, zoom to a period; what changed since the last release; the changelog wrap-up, newest first, with summary, highlights, size and links.
+- **Roadmap (new view).** The timeline, then in progress, planned and recently closed, with progress and what is late.
+- **Overview.** Delivery cards with what each compares to, the release history as the one large chart with the latest changes beside it, ranked lists whose colour names what they measure, one list of what needs attention.
+- **Links back to the source.** `links` in the model holds the code host's address templates; a release links to its tag and its comparison, a reference to its change, an item to its file. Built only from validated templates, one host, never from model text. Dropped from the external build.
+- **The product's own design system.** `theme` in the model (accent, neutral ramp, type, radius, family colours; six-digit hex and family names only). `repo_facts.py` lists the token sources it finds as `design_tokens` and suggests a mapping; the owner confirms it; in an attended run with none found the owner is asked once. Nothing is loaded from anywhere.
+- **Units as release records.** `kind`, `version`, `summary`, `highlights`, `stats`, `refs`, `source` on a unit. `repo_facts.py --model` writes one per tag with the size of its range and what the changelog says of it, continues with the versions the changelog names after the newest tag, dates an undated section by the day its heading entered the file, and appends new releases to a list it started.
+- **Other formats.** `--table units`; `--summary` lists the last three releases with their summary.
+
+**Unchanged, and tested again:** the content security policy, text-only insertion, the closed key lists (only the keys above were added), the three builds and what each may hold, the refusal to write the internal build inside a repository, no storage, no network. Changelog text is repository content: masked, cleaned, quoted, never obeyed.
+
 ## [v0.12.0] - 2026-11 - one safe-operation standard for every skill; engineering-report measures and exports what was missing
 
 **The security pass done on `engineering-report` is extended to the whole suite.** An adversarial audit of the six other skills, the shared standards and the repository scripts returned 28 findings, five of them blocking. They are closed by one shared standard, by exact wording in the skills, and by the scripts.
