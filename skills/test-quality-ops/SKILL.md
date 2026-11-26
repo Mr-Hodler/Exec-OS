@@ -97,7 +97,7 @@ L'ordine utile: prima coverage (veloce, dice dove le prove non arrivano), poi mu
 
 ## Reference
 
-Motore condiviso (uguale nelle altre due skill): `references/rules-of-engagement.md`, `references/finding-verification.md`, `references/cvss.md`, `references/report-format.md`.
+Motore condiviso (uguale nelle altre skill): `references/rules-of-engagement.md`, `references/finding-verification.md`, `references/cvss.md`, `references/report-format.md`, `references/engineering-report-bridge.md`.
 
 Di questa skill:
 

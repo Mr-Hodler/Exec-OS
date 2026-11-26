@@ -39,7 +39,7 @@ Both run one company per chat: you never mix two companies in one session. So th
 
 ## The skills
 
-Ten skills, split by job and by reader.
+Eleven skills, split by job and by reader.
 
 | Skill | Role | Job | Reader |
 | --- | --- | --- | --- |
@@ -51,7 +51,8 @@ Ten skills, split by job and by reader.
 | **workspace-ops** | The substrate | Keep files and workspaces organized across all companies, audit generated deliverables for overlap and stale claims, infer the de-facto org from the file topology. Advice-only in v1.0 | you |
 | **functional-hr-ops** | The team architect | Org design, team operations, workforce planning, hiring, org rollout; the Organization Model workspace-ops mirrors | you |
 | **security-audit-ops** | The CSO desk, at rest | Read-only audit of code and configuration, agnostic and safe on any repo: SAST, dependencies and licences and SRI and unpinned Actions and typosquatting, secrets across the whole git history, Cloudflare and GitHub and DNS configuration, AI app. Owns the shared finding engine (CVSS v4.0, reproducible proof, file and line, fix and covering test, top three first, non-technical summary) | you, before an examiner or an attacker finds it |
-| **pentest-ops** | The CSO desk, live | Tests a running system you own, with your go: perimeter and API penetration test, break-it resilience, usability and WCAG, with a config-driven kit. Production read-only, full attacks only on a local copy | you, on your own systems |
+| **pentest-ops** | The CSO desk, live attacks | Tests a running system you own, with your go: perimeter and API penetration test (recon, tokens and JWT, IDOR, CSRF and CORS, injection, limits), with a config-driven kit. Production read-only, full attacks only on a local copy | you, on your own systems |
+| **app-quality-ops** | The CSO desk, the product under real use | Exercise the whole running app like a user, every angle: GUI, onboarding, every feature, formats and import/export, device and browser matrix, online and offline, business rules, performance, accessibility, resilience, customer-feedback scenarios, a prioritised improvements list. On a test copy | you, product, marketing, support, customer success |
 | **test-quality-ops** | The CSO desk, on the tests | Whether the test suite would catch a defect, not just run green: mutation testing, property-based testing for calculations, coverage read honestly | you |
 
 **Who writes, who files, who sends.** The two pitch skills write. data-room-ops files and answers examiners. investor-management-ops sends and keeps the relationship. engineering-report reports what the repository and the platforms hold, security included, and never changes the code, nor the state of anything it reads. None of them decides strategy, the product, prices or terms: that is Founder-OS (term sheet, SAFE, SHA and cap table are Founder-OS `corporate-legal`; what the product should be and its version number are `product-design` and `product-manager`).
@@ -71,9 +72,9 @@ Ten skills, split by job and by reader.
 
 workspace-ops and functional-hr-ops form a bidirectional pair: workspace-ops's Architect infers the de-facto org from the file topology and hands it to functional-hr-ops; functional-hr-ops designs the target Organization Model and hands it back, via a shared `Organization-Model.md`.
 
-The three security skills form the **CSO desk**: `security-audit-ops` reads code and configuration at rest (safe on any repo), `pentest-ops` tests a running system you own with your explicit consent (production read-only, full attacks only on a local copy), `test-quality-ops` judges whether the test suite would catch a defect. They share one finding engine (severity with CVSS v4.0, reproducible proof, file and line, a fix and the test that covers it, top three issues first, a non-technical summary) and one set of rules of engagement. They call Anthropic security-guidance and spec-security-review on the code-as-you-write-it ground and cover what those do not; provenance of adapted material is in `THIRD-PARTY.md`.
+The four security and quality skills form the **CSO desk**: `security-audit-ops` reads code and configuration at rest (safe on any repo, and it subsumes the official Claude Security plugin: threat model, attack surface, scanner triage, PR review), `pentest-ops` attacks a running system you own with your explicit consent, `app-quality-ops` exercises the running app like a user across every angle and serves product, marketing, support and customer success as much as engineering, `test-quality-ops` judges whether the test suite would catch a defect. They share one finding engine (severity with CVSS v4.0, reproducible proof, file and line, a fix and the test that covers it, top three issues first, a non-technical summary) and one set of rules of engagement. One shared bridge lets them feed `engineering-report` (its mode H delegates to security-audit-ops automatically, read-only, and offers the live skills under consent) or run standalone. They call Anthropic security-guidance and spec-security-review on the code-as-you-write-it ground and cover what those do not; provenance of adapted material is in `THIRD-PARTY.md`.
 
-**Status:** all ten skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1). pentest-ops never touches a system that is not yours, and never writes to production.
+**Status:** all eleven skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1). pentest-ops and app-quality-ops never touch a system that is not yours, never write to production, and run full exercises only on a local copy.
 
 ### workspace-ops (the substrate) - built, advice-only v1.0
 
@@ -123,8 +124,9 @@ Exec-OS/                                 # repo root = the plugin AND the market
 │   ├── engineering-report/              # safe-operation, security-review, discovery, explain-and-vertical, system-model, views-by-architecture, signals; scripts/ (repo_facts, build_system_view)
 │   ├── workspace-ops/                   # advice-only v1.0
 │   ├── functional-hr-ops/
-│   ├── security-audit-ops/              # repo-detection, code-sast, dependencies, secrets, infra-config, ai-app + shared engine
-│   ├── pentest-ops/                     # scope-and-consent, perimeter, tokens-jwt, authz-idor, csrf-cors, injection, limits, break-it, usability; scripts/ (the kit)
+│   ├── security-audit-ops/              # repo-detection, code-sast, dependencies, secrets, infra-config, ai-app, threat-model, attack-surface, scanner-triage, ci-pr-review + shared engine
+│   ├── pentest-ops/                     # scope-and-consent, perimeter, tokens-jwt, authz-idor, csrf-cors, injection, limits; scripts/ (the kit)
+│   ├── app-quality-ops/                 # usability, onboarding, features-and-formats, devices-and-offline, business-rules, performance, resilience, customer-feedback, improvements; scripts/
 │   └── test-quality-ops/                # mutation, property-based, coverage + shared engine
 ├── THIRD-PARTY.md                       # provenance and licences of adapted security content
 ├── dist/                                # one .skill package per skill, built by scripts/build.py
@@ -174,7 +176,7 @@ The skills are not invented from first principles; each is calibrated on establi
 
 **Information architecture** (workspace-ops) offers [PARA](https://fortelabs.com/blog/para/) and [Johnny.Decimal](https://johnnydecimal.com/) as optional baseline templates when there is little existing structure to learn from.
 
-**The CSO desk** (security-audit-ops, pentest-ops, test-quality-ops) is calibrated on the [Trail of Bits skills](https://github.com/trailofbits/skills) (CC BY-SA 4.0, finding verification, CVSS v4.0, static analysis, supply chain, mutation and property-based testing), [Transilience communitytools](https://github.com/transilienceai/communitytools) (MIT, live pentest methodology), the [OWASP ASVS and WSTG](https://owasp.org/) and the OWASP LLM Top 10 (CC BY-SA 4.0), plus the user's own validated break-it kit. It calls Anthropic security-guidance (Apache 2.0) and spec-security-review rather than duplicating them. Per-file provenance is in `THIRD-PARTY.md`.
+**The CSO desk** (security-audit-ops, pentest-ops, app-quality-ops, test-quality-ops) is calibrated on the [Trail of Bits skills](https://github.com/trailofbits/skills) (CC BY-SA 4.0, finding verification, CVSS v4.0, static analysis, supply chain, mutation and property-based testing), [Transilience communitytools](https://github.com/transilienceai/communitytools) (MIT, live pentest methodology), the [OWASP ASVS and WSTG](https://owasp.org/) and the OWASP LLM Top 10 (CC BY-SA 4.0), plus the user's own validated break-it kit. It calls Anthropic security-guidance (Apache 2.0) and spec-security-review rather than duplicating them. Per-file provenance is in `THIRD-PARTY.md`.
 
 **Repository conventions** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 

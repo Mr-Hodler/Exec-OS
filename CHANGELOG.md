@@ -2,6 +2,14 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.15.0] - 2026-11 - the CSO desk completed: app-quality-ops, Claude Security parity, engineering-report bridge
+
+**app-quality-ops joins the CSO desk** as the fourth skill: it exercises the running app the way a user would, across every angle, and is useful to product, marketing, support and customer success, not only engineering. GUI and usability, onboarding and first-run and empty states, every feature end to end, input and output formats and import and export and internationalisation, the device and browser matrix, online and offline and slow network, rule-based and business logic, performance and Core Web Vitals, accessibility (WCAG 2.2 AA), resilience (monkey, offline, concurrency, premature actions), customer-feedback-driven scenarios, and a prioritised improvements list where every problem carries its concrete fix. This is the "test the whole app like a user and find everything" skill; the resilience and usability modes that pentest-ops kept are here in full, under the product lens. It runs standalone (so support or marketing can use it alone) and shares the kit with pentest-ops.
+
+**security-audit-ops now subsumes the official Claude Security plugin**, so it need not be installed: added threat-model (assets, attackers, entry points, trust boundaries, scenarios), attack-surface (the full map of what an attacker can touch), scanner-triage (ingest other scanners' SARIF, Dependabot and commercial output and triage it through the same verification), and ci-pr-review (review a PR or diff as a gate, also runnable in CI, complementary to security-guidance).
+
+**One bridge to engineering-report.** The four skills share `engineering-report-bridge.md`: a standalone report, a section ready to embed in the engineering-report dossier, and a machine-readable `security-findings.json`. engineering-report mode H delegates to security-audit-ops automatically (read-only, safe) and offers pentest-ops and app-quality-ops under explicit consent, since those touch a running system; its read-only, nothing-probed posture is preserved. The CSO desk now reads: audit at rest, attack live, exercise the product, check the tests.
+
 ## [v0.14.0] - 2026-11 - the CSO desk: three security and quality skills
 
 **Exec-OS gains a Chief Security Officer desk**, three skills that audit, attack and quality-check the software the company runs, agnostic of language, framework, cloud and repository host. They share one finding engine (severity with CVSS v4.0 where it fits, reproducible proof, file and line, a fix and the test that covers it, the three issues met first on top, a non-technical summary) and one set of rules of engagement.

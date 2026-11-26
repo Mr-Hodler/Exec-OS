@@ -33,4 +33,8 @@ Ogni problema porta, sempre:
 ## Formati di uscita
 
 - Il report leggibile come documento (il formato nativo del posto dove vive: una pagina, un doc, un PDF).
-- I dati macchina come SARIF dove gli strumenti lo producono, uniti con lo helper in `pentest-ops`/`security-audit-ops` dove serve, così si possono ricaricare e diffare tra due audit.
+- I dati macchina come SARIF dove gli strumenti lo producono, più `security-findings.json` (schema in `engineering-report-bridge.md`), così si possono ricaricare, diffare tra due audit e far leggere a engineering-report.
+
+## Tre destinazioni, stesso contenuto
+
+Lo stesso report serve tre usi (dettaglio in `engineering-report-bridge.md`): il **report autonomo** quando la skill gira da sola; una **sezione pronta** da incastonare nel dossier di engineering-report; il **file `security-findings.json`** per le macchine. Di base, un audit completo fa le quattro skill confluire in un report solo; una skill da sola consegna il suo. app-quality-ops in particolare gira spesso da sola, per product, marketing, support e customer success.

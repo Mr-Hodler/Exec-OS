@@ -67,8 +67,12 @@ La skill madre legge il repository e sceglie i moduli (vedi `references/repo-det
 | **Secrets** | "cerca segreti", "scansiona la storia git" | gitleaks su tutta la storia e tutti i rami, controllo del clone parziale, regola identificativo pubblico contro segreto vero. Vedi `references/secrets.md`. |
 | **Infra config** | "rivedi Cloudflare / GitHub / il dominio" | Configurazione di Cloudflare, del repository GitHub e del dominio/email, da API dove si legge e da lista guidata dove no. Vedi `references/infra-config.md`. |
 | **AI app** | "rivedi l'app AI / LLM" | OWASP LLM Top 10: prompt injection nel prodotto, permessi degli strumenti, fuga di dati, dipendenze del modello. Vedi `references/ai-app.md`. |
+| **Threat model** | "threat model", "cosa dobbiamo proteggere" | Asset, attaccanti, punti di ingresso, confini di fiducia, scenari; orienta tutto l'audit. Vedi `references/threat-model.md`. |
+| **Attack surface** | "superficie d'attacco", "cosa è esposto" | Mappa di endpoint, ingressi, superficie autenticata e non, terzi, infra, AI. Vedi `references/attack-surface.md`. |
+| **Scanner triage** | "triaga questi alert", "ho un SARIF / Dependabot" | Ingerisce l'output di altri scanner e lo passa dalla stessa verifica, togliendo i falsi positivi altrui. Vedi `references/scanner-triage.md`. |
+| **CI / PR review** | "rivedi questa PR", "controllo di sicurezza sul diff" | Revisione mirata di una modifica come cancello, anche in CI, complementare a security-guidance. Vedi `references/ci-pr-review.md`. |
 
-Se l'ambito non è chiaro, parti dall'orchestrazione: è in sola lettura e sicura.
+Threat model e attack surface si fanno all'inizio: orientano gli altri moduli invece di cercare a caso. Se l'ambito non è chiaro, parti dall'orchestrazione: è in sola lettura e sicura.
 
 ---
 
@@ -128,3 +132,10 @@ Moduli di questa skill:
 - `references/secrets.md` - gitleaks su tutta la storia, clone parziale, identificativo pubblico contro segreto.
 - `references/infra-config.md` - Cloudflare, GitHub e dominio/email, da API e da lista guidata.
 - `references/ai-app.md` - OWASP LLM Top 10 per i prodotti che usano un modello.
+- `references/threat-model.md` - asset, attaccanti, ingressi, confini di fiducia, scenari (parità con Claude Security).
+- `references/attack-surface.md` - la mappa di tutto ciò che un attaccante può toccare.
+- `references/scanner-triage.md` - triage dell'output di altri scanner (SARIF, Dependabot, commerciali).
+- `references/ci-pr-review.md` - revisione di una PR o di un diff come cancello, anche in CI.
+- `references/engineering-report-bridge.md` - come il report si innesta in engineering-report e gira da solo.
+
+Con threat model, attack surface, caccia verificata ai bug, triage di altri scanner e review di PR, questa skill copre quello che fa il plugin ufficiale Claude Security: non ti serve installarlo. security-guidance resta accesa da sola mentre scrivi codice; qui c'è l'audit completo quando lo vuoi.

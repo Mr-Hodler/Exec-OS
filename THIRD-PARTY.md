@@ -33,7 +33,11 @@ Adattato da Transilience (MIT) e OWASP WSTG (CC BY-SA 4.0), metodologia rielabor
 - `pentest-ops/references/tokens-jwt.md`, `authz-idor.md`, `csrf-cors.md`, `injection.md`, `limits.md`, `perimeter-recon.md`.
 
 Kit proprio dell'utente (nessun obbligo), incluso come è:
-- `pentest-ops/scripts/*` e i reference `break-it.md`, `usability.md`, `scripts-guide.md` che li descrivono.
+- `pentest-ops/scripts/*` e `app-quality-ops/scripts/*` (monkey, offline, a11y e il resto del kit break-it) e i reference che li descrivono.
+
+app-quality-ops, scritto da zero (metodologia nota, nessuna copia): usability (euristiche di Nielsen, WCAG 2.2 AA), onboarding-and-flows, features-and-formats, devices-and-offline, business-rules, performance (Core Web Vitals), resilience (dal kit dell'utente), customer-feedback, improvements.
+
+security-audit-ops, parità con Claude Security scritta da zero sul metodo noto (STRIDE, OWASP), nessuna copia dal plugin ufficiale: threat-model.md, attack-surface.md, scanner-triage.md, ci-pr-review.md.
 
 Scritto da zero (nessuna derivazione):
 - gli SKILL.md delle tre skill, `rules-of-engagement.md`, `repo-detection.md`, `secrets.md`, `ai-app.md`, `scope-and-consent.md`, `local-copy-setup.md`, `coverage.md`.
