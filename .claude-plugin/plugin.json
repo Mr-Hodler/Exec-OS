@@ -1,7 +1,7 @@
 {
   "name": "exec-os",
-  "version": "0.13.0",
-  "description": "Horizontal, cross-company layer that presents and runs what Founder-OS decides. Seven skills: investor-pitch-ops (teaser, investor deck, investment memo, credit memo, business plan, grant application, for a company, an asset or vehicle in front of a bank, or real estate mirrored from RealEstate-OS), collateral-pitch-ops (sales deck, one-pager, product deck, ROI calculator, partner deck, press kit), data-room-ops (the data room for any subject from any source, DD answers, FAQ, grant annexes, audit evidence), investor-management-ops (investor and lender list, scoring, outreach, CRM pipeline, board pack and investor letter), engineering-report (what is built and what runs, from the repository and the resources around it, read-only: technical dossier, status updates, milestones and releases explained, verticals, a system map and engineering dashboard, a security review across ten areas, README and changelog; no finding or secret kept in a repository), workspace-ops (organize files and workspaces across companies, advice-only), functional-hr-ops (org design, team operations, workforce planning, hiring).",
+  "version": "0.14.0",
+  "description": "Horizontal, cross-company layer that presents and runs what Founder-OS decides. Ten skills: investor-pitch-ops (teaser, investor deck, investment memo, credit memo, business plan, grant application, for a company, an asset or vehicle in front of a bank, or real estate mirrored from RealEstate-OS), collateral-pitch-ops (sales deck, one-pager, product deck, ROI calculator, partner deck, press kit), data-room-ops (the data room for any subject from any source, DD answers, FAQ, grant annexes, audit evidence), investor-management-ops (investor and lender list, scoring, outreach, CRM pipeline, board pack and investor letter), engineering-report (what is built and what runs, from the repository and the resources around it, read-only: technical dossier, status updates, milestones and releases explained, verticals, a system map and engineering dashboard, a security review across ten areas, README and changelog; no finding or secret kept in a repository), workspace-ops (organize files and workspaces across companies, advice-only), functional-hr-ops (org design, team operations, workforce planning, hiring), security-audit-ops (read-only CSO audit of code and configuration: SAST, dependencies and licences, secrets across git history, Cloudflare and GitHub and DNS, AI app; owns the shared finding engine with CVSS v4.0), pentest-ops (live testing of a system you own with consent: perimeter and API penetration test, break-it resilience, usability and WCAG, with a config-driven kit; production read-only, full attacks only on a local copy), test-quality-ops (whether the test suite protects the code: mutation testing, property-based testing, coverage read honestly).",
   "author": {
     "name": "Aron Clementi"
   },
@@ -20,6 +20,14 @@
     "hiring",
     "operations",
     "coo",
+    "cso",
+    "security-audit",
+    "penetration-testing",
+    "sast",
+    "sca",
+    "cvss",
+    "owasp",
+    "test-quality",
     "notion"
   ]
 }

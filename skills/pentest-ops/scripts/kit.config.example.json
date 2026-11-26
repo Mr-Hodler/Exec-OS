@@ -1,0 +1,38 @@
+{
+  "app_url": "http://localhost:3000/",
+  "api_url": "http://localhost:3000",
+  "ready_js": "() => document.readyState === 'complete'",
+  "routes": ["#home", "#list", "#detail", "#settings"],
+  "init_js": "",
+  "skip_click_selector": "[data-danger],[download]",
+  "roles": {
+    "admin": { "headers": { "authorization": "Bearer DEV-ADMIN" } },
+    "low":   { "headers": { "authorization": "Bearer DEV-LOW" } }
+  },
+  "common_write_headers": { "content-type": "application/json" },
+  "write": {
+    "method": "PUT",
+    "path": "/api/items/{id}",
+    "body": { "title": "{{VALUE}}" },
+    "legit_ids": ["A123", "anna.rossi@example.test", "Lugano (TI)"],
+    "max_body_bytes": 204800
+  },
+  "seed_writes": [
+    { "role": "admin", "method": "PUT", "path": "/api/items/{id}", "body": { "title": "{{X}}", "note": "{{X}}", "price": "{{X}}" } }
+  ],
+  "low_forbidden": [
+    { "method": "PUT", "path": "/api/settings/official", "body": { "x": 1 } },
+    { "method": "PUT", "path": "/api/users/low@example.test", "body": { "role": "admin" } }
+  ],
+  "admin_only_get": ["/api/export", "/api/audit-log"],
+  "protected_paths": ["/", "/api/me", "/api/items", "/api/export"],
+  "query_probes": [{ "path": "/api/sync", "param": "since" }],
+  "csrf_expect": 403,
+  "offline": {
+    "role": "admin",
+    "action_js": "async () => { /* make one edit through the UI, return its id */ return null; }",
+    "local_queue_js": "() => JSON.stringify(localStorage)",
+    "marker": "written-while-offline",
+    "server_check_path": "/api/items/{id}"
+  }
+}

@@ -2,6 +2,16 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.0] - 2026-11 - the CSO desk: three security and quality skills
+
+**Exec-OS gains a Chief Security Officer desk**, three skills that audit, attack and quality-check the software the company runs, agnostic of language, framework, cloud and repository host. They share one finding engine (severity with CVSS v4.0 where it fits, reproducible proof, file and line, a fix and the test that covers it, the three issues met first on top, a non-technical summary) and one set of rules of engagement.
+
+- **security-audit-ops** (read-only, safe on any repo): static code analysis, dependencies (SCA across npm, PyPI, Go, Cargo, plus licences, missing SRI, GitHub Actions not pinned to a commit, typosquatting), secrets across the whole git history, infrastructure configuration (Cloudflare, GitHub, domain and email DNS) and AI/LLM app security. The repo picks the modules from its own signals.
+- **pentest-ops** (live, consent-gated): perimeter and API penetration test (recon, Cloudflare Access bypass, token and JWT attacks, IDOR and role escalation, CSRF and CORS, injections, body and rate limits), break-it resilience (monkey, offline, concurrency, premature actions) and usability with WCAG 2.2 AA, driven by a config-only kit validated on a real project. Production read-only, full attacks only on a local copy, nothing destructive without confirmation.
+- **test-quality-ops** (offline): mutation testing (Stryker, mutmut, cargo-mutants, PIT), property-based testing (Hypothesis, fast-check), coverage read honestly.
+
+Calibrated on Trail of Bits skills (CC BY-SA 4.0), Transilience communitytools (MIT), OWASP ASVS/WSTG and the LLM Top 10 (CC BY-SA 4.0), and the owner's own break-it kit; it calls Anthropic security-guidance (Apache 2.0) and spec-security-review rather than duplicating them. Provenance per file in `THIRD-PARTY.md`. The repo is private, so no licence obligation applies today; the file is the safety net if it is ever shared.
+
 ## [v0.13.0] - 2026-11 - engineering-report: the page redesigned, release history and roadmap, links back to the source, the product's own design system
 
 **The system page is now an application, not a document.** The owner's verdict on the previous one was that it was monotone and flat. It was redesigned with the unslop method (by Damir Sokolovsky, CC BY 4.0): quiet graphite chrome, colour only where it means something, two places where the craft goes (the release history and the system map), one signature (the evidence stroke: the four levels as four line styles, wherever a level is named).

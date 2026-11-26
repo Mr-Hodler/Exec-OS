@@ -39,7 +39,7 @@ Both run one company per chat: you never mix two companies in one session. So th
 
 ## The skills
 
-Seven skills, split by job and by reader.
+Ten skills, split by job and by reader.
 
 | Skill | Role | Job | Reader |
 | --- | --- | --- | --- |
@@ -50,6 +50,9 @@ Seven skills, split by job and by reader.
 | **engineering-report** | The engineering desk | What is built and what runs, read from the repository and the resources around it through whatever connector is there. Eight modes: full technical dossier (architecture, flows, data, roles, security, path to production), dated status update with a message ready to send, milestone report, repo sync (README, changelog, decisions log, version strings), Explain (one document per milestone, epic or release: M1, M2 ...), Vertical (one topic across the stack), Live view (interactive system map, engineering dashboard, release history and roadmap with links back to the code host, in the product's own design system where it has one), Security review (read-only, ten areas, findings with severity and remedy). Read-only and safe by construction: metadata only, nothing sensitive kept in a repository, an internal dossier and an outside copy | developers and non-specialists: owner, partner, a technical due diligence |
 | **workspace-ops** | The substrate | Keep files and workspaces organized across all companies, audit generated deliverables for overlap and stale claims, infer the de-facto org from the file topology. Advice-only in v1.0 | you |
 | **functional-hr-ops** | The team architect | Org design, team operations, workforce planning, hiring, org rollout; the Organization Model workspace-ops mirrors | you |
+| **security-audit-ops** | The CSO desk, at rest | Read-only audit of code and configuration, agnostic and safe on any repo: SAST, dependencies and licences and SRI and unpinned Actions and typosquatting, secrets across the whole git history, Cloudflare and GitHub and DNS configuration, AI app. Owns the shared finding engine (CVSS v4.0, reproducible proof, file and line, fix and covering test, top three first, non-technical summary) | you, before an examiner or an attacker finds it |
+| **pentest-ops** | The CSO desk, live | Tests a running system you own, with your go: perimeter and API penetration test, break-it resilience, usability and WCAG, with a config-driven kit. Production read-only, full attacks only on a local copy | you, on your own systems |
+| **test-quality-ops** | The CSO desk, on the tests | Whether the test suite would catch a defect, not just run green: mutation testing, property-based testing for calculations, coverage read honestly | you |
 
 **Who writes, who files, who sends.** The two pitch skills write. data-room-ops files and answers examiners. investor-management-ops sends and keeps the relationship. engineering-report reports what the repository and the platforms hold, security included, and never changes the code, nor the state of anything it reads. None of them decides strategy, the product, prices or terms: that is Founder-OS (term sheet, SAFE, SHA and cap table are Founder-OS `corporate-legal`; what the product should be and its version number are `product-design` and `product-manager`).
 
@@ -68,7 +71,9 @@ Seven skills, split by job and by reader.
 
 workspace-ops and functional-hr-ops form a bidirectional pair: workspace-ops's Architect infers the de-facto org from the file topology and hands it to functional-hr-ops; functional-hr-ops designs the target Organization Model and hands it back, via a shared `Organization-Model.md`.
 
-**Status:** all seven skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1).
+The three security skills form the **CSO desk**: `security-audit-ops` reads code and configuration at rest (safe on any repo), `pentest-ops` tests a running system you own with your explicit consent (production read-only, full attacks only on a local copy), `test-quality-ops` judges whether the test suite would catch a defect. They share one finding engine (severity with CVSS v4.0, reproducible proof, file and line, a fix and the test that covers it, top three issues first, a non-technical summary) and one set of rules of engagement. They call Anthropic security-guidance and spec-security-review on the code-as-you-write-it ground and cover what those do not; provenance of adapted material is in `THIRD-PARTY.md`.
+
+**Status:** all ten skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1). pentest-ops never touches a system that is not yours, and never writes to production.
 
 ### workspace-ops (the substrate) - built, advice-only v1.0
 
@@ -117,7 +122,11 @@ Exec-OS/                                 # repo root = the plugin AND the market
 │   ├── investor-management-ops/         # investor-sourcing-and-outreach, reporting
 │   ├── engineering-report/              # safe-operation, security-review, discovery, explain-and-vertical, system-model, views-by-architecture, signals; scripts/ (repo_facts, build_system_view)
 │   ├── workspace-ops/                   # advice-only v1.0
-│   └── functional-hr-ops/
+│   ├── functional-hr-ops/
+│   ├── security-audit-ops/              # repo-detection, code-sast, dependencies, secrets, infra-config, ai-app + shared engine
+│   ├── pentest-ops/                     # scope-and-consent, perimeter, tokens-jwt, authz-idor, csrf-cors, injection, limits, break-it, usability; scripts/ (the kit)
+│   └── test-quality-ops/                # mutation, property-based, coverage + shared engine
+├── THIRD-PARTY.md                       # provenance and licences of adapted security content
 ├── dist/                                # one .skill package per skill, built by scripts/build.py
 ├── _OLD/                                # retired skills, kept for history (investor-ops, split in v0.8.0)
 ├── README.md · SETUP.md · CHANGELOG.md · CONTRIBUTING.md · LICENSE
@@ -164,6 +173,8 @@ The skills are not invented from first principles; each is calibrated on establi
 **Team and organization design** (functional-hr-ops) draws on [Team Topologies](https://teamtopologies.com/) (Skelton and Pais) for team types, interaction modes, and cognitive load; the Spotify engineering model (squads, tribes, chapters, guilds); Apple's functional organization as described in the Harvard Business Review article [How Apple Is Organized for Innovation](https://hbr.org/2020/11/how-apple-is-organized-for-innovation); Amazon's two-pizza and single-threaded-leader model; and the classic structural heuristics, Dunbar's number for group size, Conway's law for team-to-architecture alignment, span-of-control limits, and Tuckman's stages as the case for stable over project teams.
 
 **Information architecture** (workspace-ops) offers [PARA](https://fortelabs.com/blog/para/) and [Johnny.Decimal](https://johnnydecimal.com/) as optional baseline templates when there is little existing structure to learn from.
+
+**The CSO desk** (security-audit-ops, pentest-ops, test-quality-ops) is calibrated on the [Trail of Bits skills](https://github.com/trailofbits/skills) (CC BY-SA 4.0, finding verification, CVSS v4.0, static analysis, supply chain, mutation and property-based testing), [Transilience communitytools](https://github.com/transilienceai/communitytools) (MIT, live pentest methodology), the [OWASP ASVS and WSTG](https://owasp.org/) and the OWASP LLM Top 10 (CC BY-SA 4.0), plus the user's own validated break-it kit. It calls Anthropic security-guidance (Apache 2.0) and spec-security-review rather than duplicating them. Per-file provenance is in `THIRD-PARTY.md`.
 
 **Repository conventions** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 

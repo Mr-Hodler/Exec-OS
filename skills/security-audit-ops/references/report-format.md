@@ -1,0 +1,36 @@
+# Formato del report
+
+Un solo documento, qualunque modulo l'abbia prodotto. Due letture: chi decide in trenta secondi e chi corregge riga per riga. Base adattata da differential-review di Trail of Bits (vedi `THIRD-PARTY.md`).
+
+## Struttura
+
+1. **I tre in testa.** I tre problemi che un utente o un attaccante incontra per primi, una riga ciascuno, con gravità. Non i tre più gravi in astratto: i primi che si incontrano davvero.
+2. **Sintesi per chi non è tecnico.** Mezza pagina, niente gergo: cosa può andare storto, per chi, cosa costa non sistemarlo, cosa fare per primo. Verdetto: pronto, pronto con riserva, non pronto.
+3. **Problemi, dal peggiore.** Uno per blocco (sotto il formato).
+4. **Copertura e limiti.** Cosa è stato scansionato e cosa no, con quali strumenti e versioni, cosa non è stato verificato e perché. Zero file scansionati è un fallimento dichiarato, non un silenzio.
+5. **Considerati e scartati.** I candidati che non hanno passato la verifica, con il motivo. Dà fiducia nel resto e evita di ridiscuterli.
+6. **Appendici.** Tabelle, output grezzi, SARIF, comandi esatti per rifare.
+
+## Formato di un problema
+
+Ogni problema porta, sempre:
+
+- **Titolo** in una riga: cosa, dove.
+- **Gravità**: CVSS v4.0 con vettore per i problemi di sicurezza (`cvss.md`), o la scala semplice per usabilità e qualità. Confidenza separata dalla gravità.
+- **Posizione**: file e riga, o endpoint e metodo, o la vista. Per una dipendenza: pacchetto e versione esatta.
+- **Prova riproducibile**: il comando, la richiesta o il test che lo mostra, e cosa ci si aspetta di vedere. Per i segreti, oscurati. La prova deve girare su copia locale, mai in produzione.
+- **Flusso dei dati**: da dove entra l'input controllabile, dove arriva, dove manca la difesa.
+- **Correzione proposta**: concreta, con il codice dove serve.
+- **La prova che la copre**: il test che fallisce se reintroduci il difetto. Se non c'è, è un gancio per `test-quality-ops`. Questo campo non è opzionale: una correzione senza una prova che la blocca torna.
+
+## Regole
+
+- Mai inventare passi di attacco o cifre di danno che non hai dimostrato.
+- Un segreto non si stampa mai col valore, nemmeno in appendice.
+- I link stanno dentro le parole, niente URL nudi. Niente trattini lunghi.
+- Un numero (quante viste, quante dipendenze) va messo solo se l'hai misurato; altrimenti descrivilo a parole.
+
+## Formati di uscita
+
+- Il report leggibile come documento (il formato nativo del posto dove vive: una pagina, un doc, un PDF).
+- I dati macchina come SARIF dove gli strumenti lo producono, uniti con lo helper in `pentest-ops`/`security-audit-ops` dove serve, così si possono ricaricare e diffare tra due audit.

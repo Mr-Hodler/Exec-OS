@@ -1,0 +1,27 @@
+"""Accessibility sweep with axe-core (WCAG 2.2 AA) on every route, desktop and phone.
+Needs axe: npm i axe-core (or set AXE_JS to axe.min.js).
+  KIT_CONFIG=kit.config.json python3 a11y_axe.py"""
+import asyncio, os, sys, collections
+from playwright.async_api import async_playwright
+from _common import C, DESKTOP, PHONE, launch, open_app
+
+AXE = open(os.environ.get("AXE_JS", "node_modules/axe-core/axe.min.js")).read()
+RUN = '''async () => (await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a","wcag2aa","wcag21aa","wcag22aa"] }, resultTypes: ["violations"] }))
+  .violations.map(v => ({ id: v.id, imp: v.impact, n: v.nodes.length, where: v.nodes.slice(0, 2).map(n => n.target.join(" ")) }))'''
+
+async def main():
+    tot = collections.Counter(); ex = {}
+    async with async_playwright() as p:
+        b = await launch(p)
+        for name, ctx in (("desktop", DESKTOP), ("phone", PHONE)):
+            cx, pg, _ = await open_app(b, ctx, bypass_csp=True); await pg.add_script_tag(content=AXE)
+            for r in C["routes"]:
+                await pg.evaluate("(h) => { location.hash = h }", r); await pg.wait_for_timeout(1000)
+                for v in await pg.evaluate(RUN):
+                    k = (v["id"], v["imp"]); tot[k] += v["n"]; ex.setdefault(k, f"{name} {r}: {v['where']}")
+            await cx.close()
+        await b.close()
+    for k, n in tot.most_common(): print(n, k, ex[k])
+    print("violations:", sum(tot.values())); return not tot
+
+sys.exit(0 if asyncio.run(main()) else 1)
