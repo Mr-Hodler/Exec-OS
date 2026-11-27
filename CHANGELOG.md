@@ -2,6 +2,12 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.15.1] - 2026-11 - CSO desk: immutable compliance evidence, dashboards moved to engineering-report
+
+**Every audit now leaves a compliance trail.** The four CSO skills save each run as an immutable, dated bundle under the `audit_evidence` folder (new block in `.exec-os-config.yml`): `<path>/<subject>/<YYYY-MM-DDTHHMM>-<skill>/` with the report, the `security-findings.json`, the raw tool output, and a `manifest.json` carrying a sha256 per file and one for the whole bundle. Append-only, never overwritten, no secret in clear. The new shared reference `evidence-and-retention.md` (now cited by all four skills) defines the layout, the retention policy and the tiers; `data-room-ops` reads finished audits from there. Default path, retention `keep-all` and integrity `sha256` are configurable.
+
+**Dashboards live in one place.** The CSO skills produce data, a written report and the evidence bundle; they do not draw dashboards. The security and quality posture dashboard, the per-area charts and the trend between two audits are rendered by engineering-report in its Live view, from the latest `security-findings.json` and the dated bundles, within the same tiers (the external page carries figures and posture, never a finding's detail, a secret or an exploit path).
+
 ## [v0.15.0] - 2026-11 - the CSO desk completed: app-quality-ops, Claude Security parity, engineering-report bridge
 
 **app-quality-ops joins the CSO desk** as the fourth skill: it exercises the running app the way a user would, across every angle, and is useful to product, marketing, support and customer success, not only engineering. GUI and usability, onboarding and first-run and empty states, every feature end to end, input and output formats and import and export and internationalisation, the device and browser matrix, online and offline and slow network, rule-based and business logic, performance and Core Web Vitals, accessibility (WCAG 2.2 AA), resilience (monkey, offline, concurrency, premature actions), customer-feedback-driven scenarios, and a prioritised improvements list where every problem carries its concrete fix. This is the "test the whole app like a user and find everything" skill; the resilience and usability modes that pentest-ops kept are here in full, under the product lens. It runs standalone (so support or marketing can use it alone) and shares the kit with pentest-ops.
@@ -189,7 +195,7 @@ An independent read found the seams the first pass left: all three writing skill
 - `marketplace.json` carried `0.6.2` in its metadata while the plugin said `0.7.1`; both versions now move together.
 - README, SETUP, CONTRIBUTING, the config template and the manual describe six skills and the routing table for teaser, deck, memo, term sheet and DD across Founder-OS, Exec-OS, Investor-OS and RealEstate-OS.
 
-## [v0.7.1] — 2026-10 — the data room says which story it holds
+## [v0.7.1] - 2026-10 - the data room says which story it holds
 
 **The Sync manifest said what moved and not whether the room was current.** On one project the founder could not tell whether the data room held the current investor deck or the one from the week before, because nothing in Sync printed a version.
 
@@ -197,7 +203,7 @@ An independent read found the seams the first pass left: all three writing skill
 
 **Sync now reads the Founder-OS project as Founder-OS writes it.** It was reading an `outputs/` folder that does not exist, looking for a version in the filename that the canonical naming rule forbids, and naming three skills by their old names. It now starts from `START-HERE`, the project index with one row per deliverable, maps the numbered subject folders to the room folders with a table, reads the version from the internal changelog block and the spine metadata, and decides *final* from the project's own signals: a `_snapshots/` copy, the Tab 0 line on whether the output is safe to quote externally, the stale mark in the index, and for narrative files a spine version that matches the current one.
 
-## [v0.7.0] — 2026-08 — the manual is a page, organised by the job
+## [v0.7.0] - 2026-08 - the manual is a page, organised by the job
 
 The handbook restated in prose what each `SKILL.md` already says: a second copy of the same content, maintained by hand, that nobody read end to end. And it answered the wrong question. Nobody arrives asking what one skill does; they arrive with a job, and the question is which skills, in what order, handing what to each other.
 

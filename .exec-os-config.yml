@@ -139,6 +139,16 @@ functional_hr_ops:
   sites: []                          # offices/locations, e.g. ["Zurich", "Remote-EU"]
   legal_entities: []                 # for multi-entity holdings, e.g. ["Corp", "Foundation"]
 
+# ── CSO desk: security-audit-ops, pentest-ops, app-quality-ops, test-quality-ops ──
+# Every audit run saves an immutable, dated evidence bundle here, as compliance proof.
+# The written report lives with it; the visual dashboard is built by engineering-report
+# (Live view) from the security-findings.json, not by these skills.
+audit_evidence:
+  path: "audit-evidence"    # relative to the subject's workspace, or an absolute path; never inside a scanned or shared tree
+  retain: keep-all          # keep-all: every run is a new dated folder, never overwritten (compliance trail)
+  integrity: sha256         # hash each file and the bundle, recorded in manifest.json
+  operator: ""              # optional name recorded in the manifest; blank uses the connected user
+
 preferences:
   visual_artifact: ask      # always | ask | never  (HTML dashboards / visual maps)
   ai_ops_autonomous: off    # on: chains reading and drafting steps only. Never covers a send, a share, a change of access, a move or rename, a restricted override, a schedule or a write to this file

@@ -36,6 +36,14 @@ engineering-report è **in sola lettura** e non tocca mai un sistema in esecuzio
 
 engineering-report resta la fonte unica del dossier; queste skill gli danno il contenuto di sicurezza e qualità, non scrivono il dossier al posto suo. I tier di engineering-report valgono: nel dossier interno il dettaglio, nella copia esterna niente che aiuti un attaccante, mai un segreto, mai un percorso di exploit completo.
 
+## Le dashboard stanno in engineering-report
+
+Il visuale (cruscotto della postura, grafici per area, andamento tra due audit) non lo fanno queste skill: lo costruisce la **Live view di engineering-report** leggendo `security-findings.json` e i pacchetti in `audit_evidence`. Queste skill producono i **dati** (findings.json), il **documento** (report) e la **prova** (pacchetto in audit_evidence); engineering-report li disegna. Così il visuale è in un posto solo e il confronto tra due audit nel tempo nasce dai pacchetti datati, non da uno stato riscritto.
+
+## La prova di compliance
+
+Ogni run salva il suo pacchetto immutabile in `audit_evidence` (`evidence-and-retention.md`), indipendentemente da dove va il report. engineering-report e data-room-ops leggono da lì: engineering-report per la Live view e la sezione sicurezza, data-room-ops per mettere la prova dell'audit in un data room davanti a un esaminatore. La cartella `audit_evidence` è la fonte unica di quella prova.
+
 ## Uso indipendente
 
 Ognuna gira anche da sola e consegna il report autonomo. app-quality-ops in particolare serve spesso fuori dalla sicurezza (product, marketing, support, customer success): il suo report sta in piedi senza il resto. Di base, se lanci l'audit completo, le quattro confluiscono in un report solo; se ne lanci una, consegna il suo.

@@ -35,6 +35,10 @@ Ogni problema porta, sempre:
 - Il report leggibile come documento (il formato nativo del posto dove vive: una pagina, un doc, un PDF).
 - I dati macchina come SARIF dove gli strumenti lo producono, più `security-findings.json` (schema in `engineering-report-bridge.md`), così si possono ricaricare, diffare tra due audit e far leggere a engineering-report.
 
-## Tre destinazioni, stesso contenuto
+## Destinazioni, stesso contenuto
 
-Lo stesso report serve tre usi (dettaglio in `engineering-report-bridge.md`): il **report autonomo** quando la skill gira da sola; una **sezione pronta** da incastonare nel dossier di engineering-report; il **file `security-findings.json`** per le macchine. Di base, un audit completo fa le quattro skill confluire in un report solo; una skill da sola consegna il suo. app-quality-ops in particolare gira spesso da sola, per product, marketing, support e customer success.
+Lo stesso report serve usi diversi (dettaglio in `engineering-report-bridge.md`): il **report autonomo** quando la skill gira da sola; una **sezione pronta** da incastonare nel dossier di engineering-report; il **file `security-findings.json`** per le macchine; e il **pacchetto di prova** salvato come evidenza di compliance (`evidence-and-retention.md`). Di base, un audit completo fa le quattro skill confluire in un report solo; una skill da sola consegna il suo. app-quality-ops in particolare gira spesso da sola, per product, marketing, support e customer success.
+
+**La prova si salva sempre.** Ogni run, anche uno parziale, scrive il suo pacchetto immutabile e datato in `audit_evidence` (`evidence-and-retention.md`): report, `security-findings.json`, output grezzi, copertura, manifest con gli hash. È la prova che l'audit è stato fatto, non un passo opzionale.
+
+**Le dashboard non le fa questa skill.** Il report qui è un documento e dei dati. La vista interattiva, i grafici e il cruscotto della postura di sicurezza e qualità li costruisce `engineering-report` (Live view) leggendo `security-findings.json`, così il visuale sta in un posto solo e queste skill restano concentrate sull'analisi. Se vuoi vedere l'andamento tra due audit, è engineering-report a disegnarlo, dai pacchetti di prova in `audit_evidence`.

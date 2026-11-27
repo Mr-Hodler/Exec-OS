@@ -1,8 +1,8 @@
 ---
 name: app-quality-ops
 description: >-
-  Exercises a running application the way a real user would, across every angle, and reports what is
-  wrong or could be better, agnostic of stack and host. Not security attacks (pentest-ops) and not
+  Exercises a running application the way a real user would and reports what is wrong or could be
+  better, agnostic of stack and host. Not security attacks (pentest-ops) and not
   automated-test quality (test-quality-ops): the product under real use. Covers GUI and usability,
   onboarding and empty states, every feature end to end, input and output formats and import and
   export and internationalisation, the device and browser matrix, online and offline, business
@@ -92,7 +92,7 @@ Se non sai da dove partire: GUI & usability sui compiti principali, poi i bordi 
 
 ## Come si lega alle altre skill e a engineering-report
 
-- **engineering-report**: quando aggiorni il dossier, il modo H (security review) tira dentro security-audit-ops; app-quality-ops si offre allo stesso modo per la parte prodotto, ma siccome esercita l'app vera parte solo con il tuo via (copia di prova). Emette lo stesso `security-findings.json` e una sezione pronta da incastonare, oppure il suo report da sola. Vedi `references/engineering-report-bridge.md`.
+- **engineering-report**: quando aggiorni il dossier, il modo H (security review) tira dentro security-audit-ops; app-quality-ops si offre allo stesso modo per la parte prodotto, ma siccome esercita l'app vera parte solo con il tuo via (copia di prova). Emette lo stesso `security-findings.json` e una sezione pronta da incastonare, oppure il suo report da sola. Vedi `references/engineering-report-bridge.md`, `references/evidence-and-retention.md`.
 - **Le altre due di sicurezza**: di base le quattro fanno un report solo; app-quality-ops è quella che più spesso gira da sola, per product, marketing, support e customer success.
 - **pentest-ops**: condivide il kit e la copia di prova; là gli attacchi, qui l'uso.
 
@@ -109,7 +109,7 @@ Se non sai da dove partire: GUI & usability sui compiti principali, poi i bordi 
 
 ## Reference
 
-Motore condiviso (uguale nelle altre skill): `references/rules-of-engagement.md`, `references/finding-verification.md`, `references/cvss.md`, `references/report-format.md`, `references/engineering-report-bridge.md`.
+Motore condiviso (uguale nelle altre skill): `references/rules-of-engagement.md`, `references/finding-verification.md`, `references/cvss.md`, `references/report-format.md`, `references/engineering-report-bridge.md`, `references/evidence-and-retention.md`.
 
 Di questa skill:
 

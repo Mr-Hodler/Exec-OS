@@ -136,6 +136,7 @@ Moduli di questa skill:
 - `references/attack-surface.md` - la mappa di tutto ciò che un attaccante può toccare.
 - `references/scanner-triage.md` - triage dell'output di altri scanner (SARIF, Dependabot, commerciali).
 - `references/ci-pr-review.md` - revisione di una PR o di un diff come cancello, anche in CI.
-- `references/engineering-report-bridge.md` - come il report si innesta in engineering-report e gira da solo.
+- `references/engineering-report-bridge.md` - come il report si innesta in engineering-report (che disegna le dashboard) e gira da solo.
+- `references/evidence-and-retention.md` - il pacchetto di prova immutabile e datato salvato in audit_evidence per la compliance.
 
 Con threat model, attack surface, caccia verificata ai bug, triage di altri scanner e review di PR, questa skill copre quello che fa il plugin ufficiale Claude Security: non ti serve installarlo. security-guidance resta accesa da sola mentre scrivi codice; qui c'è l'audit completo quando lo vuoi.
