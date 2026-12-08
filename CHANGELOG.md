@@ -2,6 +2,15 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.15.2] - 2026-12 - investor-management-ops: before a round, investors live in the shared lead pipeline
+
+From feedback on a real project, where investors, programmes and partners had ended up in the interview tracker because it was the only contact list.
+
+- **Before a real round, no CRM of its own.** With Founder-OS installed, investors and funding programmes are rows of the shared `lead-pipeline.xlsx` (tabs `Investors` and `Programmes`), under the `L-` ids that `gtm-bd` mints; this skill owns their fields. The CRM starts at the round and takes the rows with their ids. Without Founder-OS it keeps its own list with the same columns.
+- **Follow-up is a column.** Every lead carries last contact, follow-up date and the trigger to write. Every drafted message appends a touch, marked `drafted` until the founder says it went.
+- **Programmes carry eligibility** (the condition, met, blocked or to verify, the source and the date), and their deadlines are read by Founder-OS `roadmap-ops` into its business lane.
+- **engineering-report:** where a product has no token file and no measured tokens, an existing company deck is the design system of the page.
+
 ## [v0.15.1] - 2026-11 - CSO desk: immutable compliance evidence, dashboards moved to engineering-report
 
 **Every audit now leaves a compliance trail.** The four CSO skills save each run as an immutable, dated bundle under the `audit_evidence` folder (new block in `.exec-os-config.yml`): `<path>/<subject>/<YYYY-MM-DDTHHMM>-<skill>/` with the report, the `security-findings.json`, the raw tool output, and a `manifest.json` carrying a sha256 per file and one for the whole bundle. Append-only, never overwritten, no secret in clear. The new shared reference `evidence-and-retention.md` (now cited by all four skills) defines the layout, the retention policy and the tiers; `data-room-ops` reads finished audits from there. Default path, retention `keep-all` and integrity `sha256` are configurable.

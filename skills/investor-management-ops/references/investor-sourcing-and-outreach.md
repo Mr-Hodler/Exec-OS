@@ -53,10 +53,15 @@ Tracker columns (one row per investor):
 | Warm path | Named intro route, or "cold" if none |
 | Source | Where this row came from (directory, map, warm contact, research) |
 | Fit score | From section 2 (filled by Fit & Scoring) |
-| Stage (pipeline) | From section 3 |
+| Pipeline stage | From section 3 |
 | Next action + date | The single next step and when |
+| Follow-up | `Interviewed`, `Last contact`, `Follow-up date`, `Trigger to write` (the condition and the date) |
 
 Flag unknown fields as `unknown` rather than guessing. Cite the source for every non-obvious fact.
+
+**Before a real round, with Founder-OS installed, these rows are not a separate file.** They are the `Investors` and `Programmes` tabs of the Founder-OS `lead-pipeline.xlsx`, keyed by the `L-nnn` id, with name, status, next action and follow-up held once in its `Leads` tab (Founder-OS `founder-os-config/references/lead-pipeline.md`). This skill fills the investor fields and the fit; at the round the rows move to `outreach.crm_location` with their ids. Without Founder-OS, the tracker above carries the same columns.
+
+**A grant or funding programme carries eligibility**: the condition as the programme states it, `met`, `blocked` or `to verify`, the source and the date it was read. A blocked programme stays in the list with its reason.
 
 **People data.** People rows hold business contact data from the firm's public pages or from the user, with source and date. No private address or phone from the web, no profile read through a signed-in browser, no note on personal traits. Removal on request; rows are closed `outreach.retention_months` (default 24) after the raise. Cold contact to a private individual only where the user confirms it is permitted in that market. The tracker is never uploaded to an enrichment service the user did not name.
 
@@ -92,7 +97,7 @@ Output a ranked shortlist: investor, score, a one-line "why", and the recommende
 
 `Researched -> Contacted -> Replied -> Meeting -> Diligence -> Term Sheet -> Closed | Passed`
 
-Log every interaction (date, channel, summary, `last_reply`: `interested | passed | no answer`) and set the next action. When an investor or lender reaches Diligence, hand the data room work to `data-room-ops` (raise or financing prep, DD support) and track readiness here. When they reach Term Sheet, involve `corporate-legal` (Founder-OS) for the legal documents.
+Log every interaction as one touch (date, lead id, channel, direction, one-line summary with no restricted content, source link, `last_reply`: `interested | passed | no answer`) and set the next action. A drafted message is logged as `drafted` and becomes `sent` when the user says it went. When an investor or lender reaches Diligence, hand the data room work to `data-room-ops` (raise or financing prep, DD support) and track readiness here. When they reach Term Sheet, involve `corporate-legal` (Founder-OS) for the legal documents.
 
 **Pipeline snapshot** (deliver on each update): count by stage, conversion between stages, this-week actions, and stale contacts (no touch past the cadence) to nudge or close.
 
