@@ -39,12 +39,13 @@ Both run one company per chat: you never mix two companies in one session. So th
 
 ## The skills
 
-Eleven skills, split by job and by reader.
+Twelve skills, split by job and by reader.
 
 | Skill | Role | Job | Reader |
 | --- | --- | --- | --- |
 | **investor-pitch-ops** | The pitch for capital | Teaser, investor deck, investment memo, credit memo for a bank, business plan, grant application, instrument note, waterfall memo. Modes: company, asset or vehicle (lender lens), real estate (mirrored from RealEstate-OS) | investors, lenders, juries |
 | **collateral-pitch-ops** | The pitch for the market | Sales deck, one-pager, product deck, ROI calculator, partner deck, integration brief, press kit, launch page | customers, partners, press |
+| **product-demo** | The product shown before, or beside, the real thing | Two modes from one engine and a data file. Demonstration: the product in use, simulated: scenarios played on a timeline over a map, an app screen or a service flow, with how it works, why it matters, a comparison, and a switch between the target product and what is built today. Direction: a paged decision deck, one question, chapters that each end in a decision, comparisons, objections with their answers, wireframes of patterns with sources | customers, partners, investors; a team that must decide |
 | **data-room-ops** | The library and the examination counter | The data room for one subject, from any source; gaps against a named checklist; DD answers from evidence; the FAQ; grant annexes; audit evidence; every disclosure logged. Profiles: company, real estate, asset | whoever examines you |
 | **investor-management-ops** | The investor relations desk | Investor and lender list, fit scoring, outreach, the raise as a CRM pipeline, prospect updates, board pack and investor letter | investors and lenders, before and after |
 | **engineering-report** | The engineering desk | What is built and what runs, read from the repository and the resources around it through whatever connector is there. Eight modes: full technical dossier (architecture, flows, data, roles, security, path to production), dated status update with a message ready to send, milestone report, repo sync (README, changelog, decisions log, version strings), Explain (one document per milestone, epic or release: M1, M2 ...), Vertical (one topic across the stack), Live view (interactive system map, engineering dashboard, release history and roadmap with links back to the code host, in the product's own design system where it has one), Security review (read-only, ten areas, findings with severity and remedy). Read-only and safe by construction: metadata only, nothing sensitive kept in a repository, an internal dossier and an outside copy | developers and non-specialists: owner, partner, a technical due diligence |
@@ -74,7 +75,7 @@ workspace-ops and functional-hr-ops form a bidirectional pair: workspace-ops's A
 
 The four security and quality skills form the **CSO desk**: `security-audit-ops` reads code and configuration at rest (safe on any repo, and it subsumes the official Claude Security plugin: threat model, attack surface, scanner triage, PR review), `pentest-ops` attacks a running system you own with your explicit consent, `app-quality-ops` exercises the running app like a user across every angle and serves product, marketing, support and customer success as much as engineering, `test-quality-ops` judges whether the test suite would catch a defect. They share one finding engine (severity with CVSS v4.0, reproducible proof, file and line, a fix and the test that covers it, top three issues first, a non-technical summary) and one set of rules of engagement. Every run leaves an immutable, dated evidence bundle in the `audit_evidence` folder (report, `security-findings.json`, raw output, a `manifest.json` with a sha256 per file and for the bundle, append-only, no secret in clear), so an audit is provable after the fact; `data-room-ops` reads finished audits from there. The skills produce data and reports, not dashboards: the security and quality posture dashboard and the trend between two audits are rendered by `engineering-report` in its Live view from the findings and the evidence bundles. One shared bridge lets them feed `engineering-report` (its mode H delegates to security-audit-ops automatically, read-only, and offers the live skills under consent) or run standalone. They call Anthropic security-guidance and spec-security-review on the code-as-you-write-it ground and cover what those do not; provenance of adapted material is in `THIRD-PARTY.md`.
 
-**Status:** all eleven skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1). pentest-ops and app-quality-ops never touch a system that is not yours, never write to production, and run full exercises only on a local copy.
+**Status:** all twelve skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1). pentest-ops and app-quality-ops never touch a system that is not yours, never write to production, and run full exercises only on a local copy.
 
 ### workspace-ops (the substrate) - built, advice-only v1.0
 
@@ -119,6 +120,7 @@ Exec-OS/                                 # repo root = the plugin AND the market
 ├── skills/
 │   ├── investor-pitch-ops/              # formats, readers, modes/ (company, asset), real-estate/ (mirror), build-notes (mirror)
 │   ├── collateral-pitch-ops/            # formats, readers
+│   ├── product-demo/                    # data-schema, demonstration, direction; scripts/ (build_demo)
 │   ├── data-room-ops/                   # canonical-structure, sync, audit, checklists, packaging, qa-and-evidence, real-estate/ (mirror), templates/dataroom (mirror)
 │   ├── investor-management-ops/         # investor-sourcing-and-outreach, reporting
 │   ├── engineering-report/              # safe-operation, security-review, discovery, explain-and-vertical, system-model, views-by-architecture, signals; scripts/ (repo_facts, build_system_view)

@@ -4,7 +4,9 @@ can be replayed exactly.
   KIT_CONFIG=kit.config.json python3 monkey.py [actions=300] [seed=21]"""
 import asyncio, sys, random
 from playwright.async_api import async_playwright
-from _common import C, DESKTOP, PHONE, launch, open_app
+from _common import C, DESKTOP, PHONE, launch, open_app, guard
+
+guard("monkey.py")   # writes and stresses: local or test hosts only, see _common.py
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 300
 SEED = int(sys.argv[2]) if len(sys.argv) > 2 else 21

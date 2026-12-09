@@ -1,5 +1,7 @@
 """Accessibility sweep with axe-core (WCAG 2.2 AA) on every route, desktop and phone.
-Needs axe: npm i axe-core (or set AXE_JS to axe.min.js).
+Read only: it does not call the target guard of _common.py and may run against the real address, by design.
+Needs axe: npm i axe-core@<version> (or set AXE_JS to axe.min.js). The version is chosen once per project,
+written down, checked against the tool's own advisories, and the same one is used on every run.
   KIT_CONFIG=kit.config.json python3 a11y_axe.py"""
 import asyncio, os, sys, collections
 from playwright.async_api import async_playwright

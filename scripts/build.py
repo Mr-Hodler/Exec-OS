@@ -177,6 +177,20 @@ def untracked(base: Path) -> list[str]:
     return [p for p in r.stdout.split("\0") if p and "__pycache__" not in p] if r.returncode == 0 else []
 
 
+# The browser kit lives in two skills, because each package must stand alone. A fix made in one copy
+# and not in the other ships two kits that disagree, and nothing says so.
+TWINS = (SRC / "pentest-ops" / "scripts", SRC / "app-quality-ops" / "scripts")
+
+
+def twins_differ() -> list[str]:
+    """Names of the files present in both kit folders whose content is not identical."""
+    a, b = TWINS
+    if not (a.is_dir() and b.is_dir()):
+        return []
+    return sorted(f.name for f in a.iterdir() if f.is_file() and f.name not in SKIP_NAMES
+                  and (b / f.name).is_file() and f.read_bytes() != (b / f.name).read_bytes())
+
+
 def members(base: Path) -> list[Path]:
     files = tracked(base)
     if files is None:                                    # not a git checkout: the strict fallback
@@ -230,6 +244,13 @@ def main() -> None:
               "from tracked files only, so they would be silently missing.")
         for p in loose[:20]:
             print(f"       {p}")
+    drift = twins_differ()
+    if drift:
+        failed += 1
+        print("  FAIL kit scripts kept as two copies differ. Apply the change to both: a file with the same name under "
+              "skills/pentest-ops/scripts and skills/app-quality-ops/scripts must be identical.")
+        for f in drift:
+            print(f"       skills/pentest-ops/scripts/{f} != skills/app-quality-ops/scripts/{f}")
     for n in names:
         problems = check(n)
         if problems:

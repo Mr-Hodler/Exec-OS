@@ -6,13 +6,13 @@ Reintroduci un difetto nel codice (un mutante) e guarda se una prova fallisce. S
 
 | Linguaggio | Strumento | Comando base |
 | --- | --- | --- |
-| JavaScript / TypeScript | Stryker | `npx stryker run` |
+| JavaScript / TypeScript | Stryker | `npx @stryker-mutator/core@<versione> run` (il pacchetto che dà il comando `stryker`) |
 | Python | mutmut o cosmic-ray | `mutmut run` poi `mutmut results` |
 | Rust | cargo-mutants | `cargo mutants` |
-| Java / Kotlin | PIT | via plugin Maven/Gradle: `mvn org.pitest:pitest-maven:mutationCoverage` |
+| Java / Kotlin | PIT | via plugin Maven/Gradle: `mvn org.pitest:pitest-maven:<versione>:mutationCoverage` |
 | Go | gremlins | `gremlins unleash` |
 
-Se lo strumento non c'è, dillo e non installarlo di tua iniziativa; proponi il comando all'utente.
+Se lo strumento non c'è, dillo e non installarlo di tua iniziativa; proponi il comando all'utente, con la versione fissata (`pip install mutmut==<versione>`, `cargo install cargo-mutants --version <versione> --locked`). `<versione>` si prende dalla pagina dei rilasci dello strumento: la versione si sceglie e si scrive una volta per progetto, si controlla sugli avvisi di sicurezza dello strumento stesso, e la stessa versione si usa a ogni esecuzione. A `npx` la versione si dà sempre esplicita (`npx <strumento>@<versione>`). Se lo strumento è già tra le dipendenze di sviluppo del progetto, vale la versione del suo lockfile.
 
 ## Preparare la campagna
 

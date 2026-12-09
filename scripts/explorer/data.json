@@ -162,6 +162,50 @@
    ]
   },
   {
+   "n": "product-demo",
+   "g": "Market",
+   "q": "How do I show the product in use, or the choice about it, before or beside the real thing?",
+   "reach": [
+    "A customer, a partner or an investor has to see the product do something, and it is not ready to be shown live",
+    "A team has to decide which product to build, and slides of text do not settle it",
+    "You need scenarios a person can play, pause and scrub, not a recorded video",
+    "Someone asks what exists today and what is still the target"
+   ],
+   "nf": [
+    {
+     "w": "what the product is, its use cases, journeys and scenarios",
+     "o": "Founder-OS product-design"
+    },
+    {
+     "w": "what exists today, feature by feature",
+     "o": "Founder-OS product-manager"
+    },
+    {
+     "w": "the competitor set and its sources",
+     "o": "Founder-OS market-intel-gap"
+    },
+    {
+     "w": "the sales deck and the one-pager",
+     "o": "collateral-pitch-ops"
+    },
+    {
+     "w": "what is built and running, read from the repository",
+     "o": "engineering-report"
+    }
+   ],
+   "gives": [
+    "Demonstration: scenarios played on a timeline over a map, an app screen or a service flow, with how it works, why it matters and a comparison",
+    "A switch between the target product and what is built today, with a status per scenario",
+    "Direction: a paged decision deck, one question, chapters that each end in a decision, objections with their answers, wireframes of patterns with sources",
+    "One data file and one self-contained page, in the product's own design system"
+   ],
+   "rule": "<b>Everything simulated says so, and what is built today is never left out for an outside audience.</b> A scenario also shows where the product stops; the comparison keeps the columns where others win.",
+   "feeds": [
+    "collateral-pitch-ops",
+    "investor-pitch-ops"
+   ]
+  },
+  {
    "n": "data-room-ops",
    "g": "Capital",
    "q": "How do I keep one honest, examiner-ready room for this subject and show each outside party exactly what it should see?",

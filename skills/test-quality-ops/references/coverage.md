@@ -6,11 +6,13 @@ La copertura dice quali righe le prove toccano. Non dice se se ne accorgerebbero
 
 | Linguaggio | Strumento | Comando |
 | --- | --- | --- |
-| JavaScript / TypeScript | c8 o istanbul | `npx c8 --reporter=html --reporter=text <comando dei test>` |
+| JavaScript / TypeScript | c8 o istanbul | `npx c8@<versione> --reporter=html --reporter=text <comando dei test>` |
 | Python | coverage.py | `coverage run -m pytest` poi `coverage html` |
 | Rust | cargo-llvm-cov | `cargo llvm-cov --html` |
 | Java | JaCoCo | via plugin |
 | Go | integrato | `go test -coverprofile=cover.out ./...` poi `go tool cover -html` |
+
+`<versione>` si prende dalla pagina dei rilasci dello strumento: la versione si sceglie e si scrive una volta per progetto, si controlla sugli avvisi di sicurezza dello strumento stesso, e la stessa versione si usa a ogni esecuzione. A `npx` la versione si dà sempre esplicita (`npx <strumento>@<versione>`). Se lo strumento è già tra le dipendenze di sviluppo del progetto, vale la versione del suo lockfile; uno strumento che manca si propone all'utente con la versione fissata (`pip install coverage==<versione>`), non si installa di propria iniziativa.
 
 ## Leggerla bene
 

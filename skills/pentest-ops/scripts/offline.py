@@ -4,8 +4,9 @@ Real app against a real local API. Fill the "offline" block of the config.
   KIT_CONFIG=kit.config.json python3 offline.py"""
 import asyncio, json, sys, urllib.request
 from playwright.async_api import async_playwright
-from _common import C, PHONE, launch
+from _common import C, PHONE, launch, guard
 
+guard("offline.py")   # writes: local or test hosts only, see _common.py
 O = C["offline"]
 def server_has(id_):
     p = O["server_check_path"].replace("{id}", urllib.request.quote(str(id_), safe=""))
