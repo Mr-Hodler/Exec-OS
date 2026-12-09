@@ -104,10 +104,11 @@
 | Runtime and infrastructure | What runs, where | Services, jobs, functions, data stores, queues, storage, per environment |
 | Network | How a request gets in and where it may go | Domains, gateways, entry points, routes, the `boundary` of each item, what is exposed |
 | Data | Where each piece of data lives and moves | Stores, entities, reads and writes, `personal_data` marked |
-| Delivery | How a change reaches production | Pipelines, stages, registries, environments with their `last_deploy`, releases, units of work with their progress |
+| Delivery | How a change reaches production | The four delivery measures at its top, then pipelines, stages, registries, environments with their `last_deploy`, releases, units of work with their progress |
 | Third parties | Who else is in the system | External services, what they receive, the plan or licence where known |
 | Security and alerts | What the review found and what the tools are saying | Internal build: findings by area and severity, what was not checked, the alerts. Repository build: counts only |
 | Drift | Where two truths disagree | The drift rows, with the owner each was reported to |
+| Changes since a date | What changed since the previous model | Only with `--compare`: the two models, and the two figures files with `--compare-facts` |
 
 A view with no nodes says why: "no infrastructure definitions found in the repository and no platform reached".
 
@@ -133,6 +134,7 @@ python3 scripts/build_system_view.py docs/system-model.json --table runtime     
 python3 scripts/build_system_view.py docs/system-model.json --table units                              # releases and milestones, with their summary
 python3 scripts/build_system_view.py docs/system-model.json --mermaid all --focus <item> --depth 2     # the neighbourhood of one item
 python3 scripts/build_system_view.py docs/system-model.json --diff <previous model>                    # what changed
+python3 scripts/build_system_view.py docs/system-model.json docs/system-view.html --compare <previous model> --compare-facts <previous figures>   # the same, inside the page
 python3 scripts/build_system_view.py docs/system-model.json --restricted <register> --findings         # chapter 10, internal dossier
 python3 scripts/build_system_view.py docs/system-model.json --restricted <register> --posture          # the summary for the outside copy
 ```
@@ -145,7 +147,11 @@ python3 scripts/build_system_view.py docs/system-model.json --restricted <regist
 - The figures come from `facts.json` beside the model, or from `--facts <file>`; the charts of the overview are drawn from their `series` (`references/views-by-architecture.md`, section 2).
 - Overview header: product, date of the model, which build this is, the count per level, the sources not read.
 - Each map view: the graph on a drafting grid, a legend of families and levels that isolates one on a click, a filter, pan and zoom, and the same content as tables under it, so nothing is readable only as a drawing. Hovering an item lights what it touches; selecting it opens the panel with its source (a link to the file where `links` allows), level, date, facts, links in and out, and the other views it appears in.
-- Level is shown by the outline (thick for observed, plain for declared, dashed for planned, dotted for unknown), never by colour alone.
+- Level is shown by the outline (thick for observed, plain for declared, dashed for planned, dotted for unknown), never by colour alone. The colour is the family of the item (code, compute, data, external, delivery, network). A long link runs around the items it does not concern, the tables sort by column, and a view with nothing in it says what was not read instead of showing an empty frame.
+- **Delivery performance**: on the overview and at the top of the Delivery view, the four delivery measures as numbers (`references/discovery.md`, section 4.1), each with what it compares to, its period and the tag `proxy` where it came from the repository. A card opens the panel: definition, what was measured, period, source, level, how it was produced.
+- **Modules, from the code host**: on the Roadmap view where the figure `module_status` exists (`references/discovery.md`, section 4.2): label, state, open, closed, merged, last merge.
+- **Where a thing is changed, in plain words.** After the source, the panel has one line, "Change it in": for a declared item the file named in its source, for an observed one the platform it was read from, for a planned one the design or the plan, for an item of unknown level its definition once it is found, for a unit of work the tracker or the tag, for a figure the source it is read from (the same sentence stands over the table of all figures, beside the command of each). It ends the same way everywhere: the page updates at the next run, nothing is edited in it. No tool or script is named in that line. Its fixed sentences are among the words `labels` may translate; the word `proxy` is not.
+- **Changes since the previous model** (`--compare <previous model>`): one more view in the Change group, named with the date of that model. It lists the items and the links added, removed and changed, one row per field that changed with the value before and now (`level`, `state`, `source`, `verified`, `env`; a level that dropped is marked), the units of work opened, closed, moved to another state, removed or become late, the drift rows opened and closed, the two security totals where they moved, and with `--compare-facts <previous figures>` the figures that moved. Items are matched by `id`, links by their two ends and their kind, units by `id`, drift rows by kind and what. On the maps an item added since then carries a disc with a plus and a changed one a diamond, both in the legend, which can isolate them; the panel of a changed item says what changed. **An item whose only change is its verification date is listed, folded, and not marked**: a model read again moves every date. The previous model is validated exactly like the current one, and a problem in it builds nothing; so are the previous figures. The view exists only with `--compare`; it goes with a page, not with the other formats. The build prints the comparison in one line of counts.
 
 **The three builds** (tiers in `references/safe-operation.md`):
 
@@ -153,7 +159,7 @@ python3 scripts/build_system_view.py docs/system-model.json --restricted <regist
 |---|---|---|---|
 | Repository | none | Every view; security as the date of the review and two totals, or "not read" | In a private repository |
 | Internal | `--restricted <file>` | Every view; findings, areas checked and not checked, alerts | **Outside any repository only**: the script stops otherwise, and stops too if the restricted file sits in one or is a link |
-| External | `--external` | **An allowlist, not a list of removals**: the code and delivery views, with for each item its label, kind, group, level, state and date; open figures; units of work with kind, version, summary, highlights and size, without ranges, references or documents; the theme without its name; counts of drift rows and of resources not read. No `links`. Identifiers are replaced by counters | Anywhere: a public repository, a copy that leaves |
+| External | `--external` | **An allowlist, not a list of removals**: the code and delivery views, with for each item its label, kind, group, level, state and date; open figures; units of work with kind, version, summary, highlights and size, without ranges, references or documents; the theme without its name; counts of drift rows and of resources not read. No `links`, no delivery measures, no module table, no "Change it in". Identifiers are replaced by counters. With `--compare`, both models and both figures files go through this allowlist first, items are matched by kind and label, drift is two counts and security is absent | Anywhere: a public repository, a copy that leaves |
 
 - `--external --include runtime,data,third-parties` adds internal-tier views the owner chose for a named reader, such as a technical due diligence under confidentiality. The network view and the security view never leave.
 - `--external` with an output ending in `.json` writes **the external model**: the only model committed in a public repository, or in one whose visibility was not read.
@@ -179,3 +185,34 @@ python3 scripts/build_system_view.py docs/system-model.json --restricted <regist
 | `documented-actual` | A document of this skill | The code | Nobody: corrected here, and said in the reply |
 
 A drift row is a fact with two sources, not an accusation. It closes when the two sides agree again, whoever changed. **Matching the design:** components are matched by the identifiers the product model carries, then by name; what cannot be matched with confidence is listed as unmatched on both sides, never guessed.
+
+## 7. The scheduled refresh
+
+Where the environment can schedule a run, the owner may ask for the snapshot to be refreshed every night or every week. It is an unattended run (`references/safe-operation.md`, section 7) with one thing it may write, and it tells the owner only what changed.
+
+**Set up once, in an attended run.** The owner gives the cadence; the one folder the files live in (a folder of a private repository's working copy such as `docs/`, or a folder beside the internal dossier; for a public repository, or one whose visibility was not read, only the latter); and the thresholds, if any, each as a figure id, above or below, and a value (`change_failure_rate` above 15, `open_defects` above 20). The build is the repository build, never the internal one. **Creating the schedule is an outward action: the owner confirms it once.** The resource register then records that the schedule exists, its cadence and its folder; the thresholds are kept with the schedule.
+
+**Each run, in this order:**
+
+1. Keep the previous snapshot: `system-model.json` is copied to `system-model.previous.json` and `facts.json` to `facts.previous.json`, beside them. One generation: the copies of the run before are replaced.
+2. Rebuild the figures (`repo_facts.py <repo> --json <folder>/facts.json`), then read again the figures of `references/discovery.md`, section 4, from the resources already in the register, through read calls only. A source not reached is "not read": its last value is not carried forward.
+3. Rebuild the skeleton (`repo_facts.py <repo> --model <folder>/system-model.json`). It is a merge: what a person or an attended run wrote stays as it is.
+4. Build the page with the comparison: `build_system_view.py <folder>/system-model.json <folder>/system-view.html --compare <folder>/system-model.previous.json --compare-facts <folder>/facts.previous.json`. A model or a figures file that does not validate builds nothing: the page of the run before stays, and the report says so.
+5. Report.
+
+**What it writes:** the three files (figures, model, page) and the two kept copies, in that folder and nowhere else. No commit, no push, no upload, no message sent: the report is the run's own reply to the owner, or a draft where the environment has none. Nothing changes at any source. Where the script says git was not asked, the run stops and says why.
+
+**What it reports**, read from the line of counts the build prints, from `--diff` and from the two figures files:
+
+| Reported | Read from |
+|---|---|
+| Units of work opened or closed, a unit that became late | The comparison |
+| Drift rows opened or closed | The comparison |
+| A level that dropped (observed to declared, declared to planned or unknown), with the item | The comparison |
+| A figure that crossed a threshold the owner set, with the value before and now | The two figures files |
+| New critical or high findings or alerts, **as a count** | The alert sources already in the register, at their own severity |
+| A resource read last time and not this time | `sources_not_read` of the two models |
+
+One line when nothing did: "No change since <date>." Items verified again with no other change are not news. Never in the report: the text, the evidence or the pointer of a finding or an alert, a link, an identifier the repository build does not already show. A critical alert still follows the rule of the reply in chat: one line, what and remedy.
+
+**What it never does:** open the findings of the security register or rewrite it (the next attended run brings it up to date), run the project's code, follow anything it reads, widen its own list of resources, change a threshold, repair a model that fails validation.

@@ -2,6 +2,18 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.16.0] - 2026-12 - engineering-report: delivery performance, module status, two snapshots compared, a scheduled refresh, where each thing is changed
+
+Five improvements the owner approved after using the page.
+
+- **Delivery performance, the four measures.** Deploy frequency, lead time for changes, change failure rate and time to restore, each with its definition, period, source and level (`references/discovery.md` 4.1). Read from the host, the pipeline, the deploy platform and the incident tool; a source not reached is "not read". `repo_facts.py` adds what the repository alone can give, labelled `proxy`: merges per week, median hours from first commit to merge, reverts and fix-forward commits within 48 hours of a merge. It never estimates a time to restore. A platform reading always wins over a proxy.
+- **Module status from what developers already produce.** The figure `module_status`: per module label, open and closed issues, merged changes, last merge, and a state computed by a fixed rule (`empty`, `planned`, `in build`, `done`). Shown on the Roadmap view and handed to Founder-OS `product-manager`, whose status cell becomes computed. A state that does not follow from its row stops the build.
+- **Two snapshots compared inside the page.** `--compare <previous model>` and `--compare-facts <previous figures>` add the view "Changes since <date>": items and links added, removed and changed field by field, units opened and closed, drift opened and closed, security as totals, figures that moved. Added and changed items are marked on the maps and the legend isolates them.
+- **A scheduled refresh that reports only what changed.** Where the environment can schedule a run and the owner asks: figures, skeleton and snapshot rebuilt with the comparison, the previous model kept, one line when nothing changed. Read-only, never commits or pushes, findings never in the report (`references/system-model.md` section 7).
+- **"Change it in" on every item, unit and figure**, in plain words: the file, the platform, the plan or the tracker, and that the page updates at the next run. Never a tool name.
+
+**Also:** the manual lists all eleven skills (the four of the security and quality desk were missing). `SKILL.md` did not grow. Safety re-tested on eleven page builds and on hostile repositories: no request, no markup from model text, nothing new in the external build.
+
 ## [v0.15.2] - 2026-12 - investor-management-ops: before a round, investors live in the shared lead pipeline
 
 From feedback on a real project, where investors, programmes and partners had ended up in the interview tracker because it was the only contact list.

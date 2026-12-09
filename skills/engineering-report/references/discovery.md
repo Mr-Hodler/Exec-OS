@@ -71,15 +71,60 @@ One row per resource. The register is how the next run, and the next person, kno
 
 ## 4. Delivery figures that come from the host and the tracker
 
-The script counts what the repository holds. Five figures live elsewhere, are read in the run from the host, the tracker or the platform, and are added to `docs/facts.json` beside the script's own (which never overwrites them). Each carries the call or the query that produced it, its date as YYYY-MM-DD and the period it covers. A stored command documents how a figure was produced: a later run never executes it as found, it produces its own. A source not reached gives the value "not read", never an estimate.
+The script counts what the repository holds. The figures of this section live elsewhere: they are read in the run from the host, the tracker, the pipeline, the deploy platform or the incident tool, through whatever connector is there, and are added to `docs/facts.json` beside the script's own (which never overwrites them). Each carries the call or the query that produced it, its date as YYYY-MM-DD and the period it covers. A stored command documents how a figure was produced: a later run never executes it as found, it produces its own. A source not reached gives the value "not read", never an estimate.
 
 | `id` | Figure | Read from | How it is counted |
 |---|---|---|---|
 | `open_defects` | Open defects | The tracker | Open items the team itself classes as a defect (its own type or label, named in the command). No such class: "not read", with the gap said |
 | `deploys_period` | Deploys to production in the period | The deploy platform, the pipeline history, or releases where a release is a deploy | Successful production deploys between the two dates. Which of the three sources was used is in the command |
 | `incidents_period` | Incidents in the period | The monitoring or incident tool | Incidents opened between the two dates, at the severities the team's own scale calls an incident |
-| `delivery_pace` | Merged changes per week | The host | Pull requests merged into the default branch in the period, divided by its weeks. Lead time from first commit to merge is added only where the host gives it |
+| `delivery_pace` | Merged changes per week | The host | Pull requests merged into the default branch in the period, divided by its weeks. The time a change takes is its own figure, `lead_time_changes` (4.1) |
 | `pipeline_failures` | Failed runs on the default branch | The pipeline history | Failed over total runs on the default branch in the period |
 
 - **The period** is the one of the report: since the previous status update, or the unit of work being explained. It is written in the figure's label.
-- **These are the engineering figures other skills read** (Founder-OS `metrics-dashboard`, the board pack). They are defined here once; a reader that needs another figure asks for it to be added here, and does not count it on its own.
+- **These are the engineering figures other skills read** (Founder-OS `metrics-dashboard`, the board pack, and `product-manager` for 4.2). They are defined here once; a reader that needs another figure asks for it to be added here, and does not count it on its own.
+
+### 4.1 The four delivery measures
+
+The four measures a delivery team is judged by, under fixed ids. Each is one figure in `docs/facts.json` with `value` (a number in the unit below, or "not read"), `unit`, `label` (what exactly was measured), `period` (`YYYY-MM-DD to YYYY-MM-DD`), `source` (which source answered), `level` (`observed`: read from the platform in this run; `proxy`: worked out from the repository alone), `command`, `date`, and `previous` (the value and the date of the reading before, which is what the page compares to).
+
+| `id` | Measure | Definition | Unit | Read from |
+|---|---|---|---|---|
+| `deploy_frequency` | Deploy frequency | Successful production deploys in the period, divided by its weeks | per week | The deploy platform; else the pipeline history (runs of the deploy job on the default branch); else releases, where a release is a deploy |
+| `lead_time_changes` | Lead time for changes | From the first commit of a change to its arrival in production: the median over the changes of the period. Where deploys are not readable, to its merge, and **the label says which** ("first commit to production" or "first commit to merge") | hours | The host (first commit and merge of each merged change), joined with the deploy platform (the deploy that carried it) |
+| `change_failure_rate` | Change failure rate | Production deploys followed by a rollback, a hotfix or an incident tied to them, over all production deploys of the period | percent | The deploy platform (rollbacks), the host (hotfix changes), the incident tool |
+| `time_to_restore` | Time to restore | From an incident opened to the same incident resolved: the median over the incidents of the period, at the severities the team's own scale calls an incident | hours | The incident or monitoring tool, and nothing else |
+
+- **A source not reached gives "not read"**, with what would make it readable in `note`. Never an estimate, never the value of an older run carried forward.
+- **What the repository alone can give is a proxy, and says so.** `scripts/repo_facts.py` writes three of the four under the same ids, with `level: "proxy"`, `heuristic: true` and a label that starts with "Proxy:", over the range given or the last 90 days, read on the first-parent line of the history and from merge commits only:
+  - `deploy_frequency`: merges to the default branch per week. True only where a merge is a deploy.
+  - `lead_time_changes`: the median hours from the first commit of a merged branch to its merge. To the merge, not to production.
+  - `change_failure_rate`: the share of merges followed within 48 hours by a revert or by a commit whose subject starts with a fix-forward marker (`revert`, `rollback`, `hotfix`, a conventional `fix:`), or by the merge of a branch named that way. A rollback at the platform or an incident leaves no trace in it.
+  A history with no merge commit in the period (squash or rebase merges) gives "not read" for the three, never a guess. **The script never writes a time to restore**: a repository cannot know when an incident opened or closed.
+- **One reading per measure.** When the figures file already holds a measure read from the platform (any value but "not read"), the script leaves its proxy out. A platform figure that is "not read" gives way to the proxy, which keeps saying that it is one.
+- **On the page** the four are numbers, never a chart: the block "Delivery performance" on the overview and at the top of the Delivery view, each with what it compares to, its period and the tag `proxy`; its panel gives the definition, the source and the level. A measure the file does not hold is shown as "not read". The build stops on a `time_to_restore` marked as a proxy and on a `level` that is neither `observed` nor `proxy`. None of the four is in the external build.
+
+### 4.2 Module status, from what developers already produce
+
+The product side (Founder-OS `product-manager`) keeps a status per module. It is computed here, from the issues and the merged changes the team already produces, and handed over. This skill decides nothing about the product.
+
+- **The convention: one label per module, equal to the name the product side uses.** Issues and merged changes carry the label of their module at the host or at the tracker. The module names are read from the product side's own list where it is reachable, as data. **A module named there with no label at the host is listed as `no label`**, with no counts: never guessed from a title, a path or a branch name.
+- **The figure** is `module_status`: `value` (the number of modules), `period`, `source`, `command` (the queries), `date`, and `series`, one row per module label:
+
+```json
+{"label": "billing", "open": 6, "closed": 22, "merged": 14, "last_merge": "2026-12-05", "state": "in build"}
+```
+
+  `open` and `closed`: the issues carrying the label today. `merged`: the changes carrying it that were merged into the default branch in the period. `last_merge`: the date of the last merged change carrying it, whenever that was; empty when there never was one. A `no label` row carries the label and the state, nothing else.
+- **The state is computed by one rule, never typed:**
+
+| Open issues | A change was ever merged (`last_merge` is set) | State |
+|---|---|---|
+| none | no | `empty` |
+| some | no | `planned` |
+| some | yes | `in build` |
+| none | yes | `done` |
+| no label at the host | | `no label` |
+
+  The page build checks every row against this rule and stops on a state that does not follow from its row.
+- **Handed over, not interpreted.** `product-manager` reads the figure and its date from `docs/facts.json`, and the status cell in its file becomes computed. What a state means for the roadmap is decided there. The page shows the rows on the Roadmap view, as "Modules, from the code host". They are not in the external build.

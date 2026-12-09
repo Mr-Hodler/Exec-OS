@@ -65,6 +65,16 @@ transport or ssh command, an include, an alias) the folder is read WITHOUT git
 and that fact is reported. Every reference taken from the repository is passed
 as a full reference after --end-of-options, so a tag cannot become an option.
 
+Three of the four delivery measures are given as a proxy, from the history
+alone: merges to the default branch per week (deploy_frequency), the median
+hours from the first commit of a merged branch to its merge (lead_time_changes,
+"not read" where the history holds no merge commit), and the share of merges
+followed within 48 hours by a revert or a commit that starts with a fix-forward
+marker (change_failure_rate). Each is marked heuristic, labelled a proxy and
+carries its period; a reading of the same measure from the platform, already in
+the figures file, is kept in its place. The fourth, the time to restore, is
+never produced here: a repository cannot know it.
+
 Every figure carries `command` (how to get it again, or the pattern behind an
 estimate), `date`, and `heuristic`. A command that fails gives "not read",
 never a zero. Figures other tools or people added to the same file are kept.
@@ -106,6 +116,9 @@ SHOWN = 12   # files listed per marker in the printed and saved output; the coun
 MAX_LOG = 5000         # commits read for a unit of work or for the authors of each folder
 MAX_PATTERN = 30       # places listed per kind of code or infrastructure pattern
 MAX_TF, MAX_ENTITIES, MAX_UNITS = 60, 60, 30
+# The four delivery measures, by their fixed ids. This script gives a proxy of the first three and never the fourth.
+DELIVERY_IDS = ("deploy_frequency", "lead_time_changes", "change_failure_rate", "time_to_restore")
+PROXY_DAYS, FAIL_WINDOW_H, MAX_MERGES = 90, 48, 200    # the period when no range is given; the window after a merge; merges read for the lead time
 # The ten areas of the security register, word for word: a candidate is filed under one of them.
 AREAS = ("Secrets", "Access and identity", "Dependencies", "Code", "Data", "Infrastructure", "Delivery",
          "Third parties", "Detection and response", "Product-specific surface")
@@ -491,6 +504,85 @@ def ref_kind(repo: Path, ref: str | None) -> str | None:
             sh(repo, "git", "rev-parse", "--verify", "--quiet", EOO, f"{ref}^{{commit}}") is not None:
         return "ref"
     return None
+
+
+# A subject that starts with a fix-forward marker (a revert, a rollback, a hotfix, a conventional "fix:"), and a
+# merge whose branch is named that way. Tested on the subject, which is then dropped: nothing of it is kept.
+FIX_FORWARD = re.compile(r"(?:revert\b|rollback\b|hotfix\b|fix(?:\([^()]{0,60}\))?!?:)", re.I)
+FIX_BRANCH = re.compile(r"Merge (?:pull request #\d{1,9} from |(?:remote-tracking )?branch ')(?:[^\s'/]{1,100}/){0,6}"
+                        r"(?:revert|rollback|hotfix|fix)[-_/]", re.I)
+FULL_HASH = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+
+
+def day_of(repo: Path, ref: str) -> str | None:
+    """The day of the commit a validated reference names, or None."""
+    out = sh(repo, "git", "log", "-1", "--format=%cd", "--date=short", EOO, f"{ref}^{{commit}}")
+    return out if out and DATE_RX.fullmatch(out) else None
+
+
+def delivery_proxies(repo: Path, rng: list[str], start: str | None, end: str | None, where: str, cmd_rng: str) -> list[dict]:
+    """What the history alone says of three of the four delivery measures, each a proxy and labelled so: merges to
+    the default branch per week, the median hours from the first commit of a merged branch to its merge, and the
+    share of merges followed within a short window by a revert or a fix-forward commit. Read on the first-parent
+    line of the range, from merge commits only: a history with none (squash or rebase merges) gives "not read",
+    never a guess. Never a time to restore: a repository cannot know when an incident opened or closed. Subjects
+    are tested for a marker and dropped; every hash given back to git is checked first and passed after
+    --end-of-options."""
+    try:
+        days = (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days + 1 if start and end else None
+    except ValueError:
+        days = None
+    period = f"{start} to {end}" if days and days > 0 else "not read"
+    log_cmd = f"git log --first-parent --format='%H %P %ct %s' {cmd_rng}"
+    out = sh(repo, "git", "log", "--first-parent", "-n", str(MAX_LOG), "--format=%H%x02%P%x02%ct%x02%s", *rng)
+    rows = []                                             # (hash, parents, committer time, subject), oldest first
+    for ln in (out or "").split("\n"):
+        p = ln.split("\x02", 3)
+        if len(p) == 4 and FULL_HASH.fullmatch(p[0]) and p[2].isdigit():
+            rows.append((p[0], [x for x in p[1].split() if FULL_HASH.fullmatch(x)], int(p[2]), p[3][:300]))
+    rows.reverse()
+    merges = [r for r in rows if len(r[1]) > 1]
+    readable = out is not None and period != "not read"
+    hidden = "no merge commit in the period: squash or rebase merges do not show where a change entered. Read it from the host"
+    capped = f"; only the last {MAX_LOG} commits of the period were read" if len(rows) >= MAX_LOG else ""
+    extra = {"period": period, "source": "repository history, first-parent line", "level": "proxy"}
+    unread = "the history or the period could not be read"
+
+    def fig(fid, label, value, unit, command, note):
+        return {"fid": fid, "label": f"Proxy: {label}, {where}", "value": value, "command": command, "heuristic": True,
+                "note": note, "show_note": value == "not read", "extra": dict(extra, unit=unit)}
+
+    figs = []
+    freq = "not read" if not readable or (rows and not merges) else round(len(merges) / (days / 7), 1)
+    figs.append(fig("deploy_frequency", "merges to the default branch per week", freq, "per week",
+                    log_cmd + " | <commits with two parents or more, over the weeks of the period>",
+                    (unread if not readable else hidden if rows and not merges else "a proxy of deploy frequency, true only where a merge is a deploy: "
+                     "the deploy platform or the pipeline history gives the measure itself") + capped))
+    leads = []
+    for _h, parents, ct, _s in merges[-MAX_MERGES:]:      # the commits a merge brought in: on its other parents, not on its first
+        times = sh(repo, "git", "log", "-n", "2000", "--format=%at", EOO, *[f"{parents[0]}..{x}" for x in parents[1:]])
+        times = [int(x) for x in (times or "").split("\n") if x.isdigit()]
+        if times:
+            leads.append(max(0, ct - min(times)) / 3600)
+    leads.sort()
+    mid = len(leads) // 2
+    lead = "not read" if not readable or not leads else round(leads[mid] if len(leads) % 2 else (leads[mid - 1] + leads[mid]) / 2, 1)
+    figs.append(fig("lead_time_changes", "first commit of a merged branch to its merge, median hours", lead, "hours",
+                    log_cmd + "; git log --format=%at <first parent>..<merged parent> | <merge time minus the oldest, median>",
+                    (unread if not readable else hidden if not merges else f"a proxy of lead time for changes, to the merge and not to production; "
+                     f"{len(leads)} merges measured" + (f", the last {MAX_MERGES}" if len(merges) > MAX_MERGES else "")) + capped))
+    failed, last = set(), None
+    for h, parents, ct, subject in rows:                  # a revert or a fix soon after a merge is laid at that merge, once
+        if last and last[0] not in failed and 0 <= ct - last[1] <= FAIL_WINDOW_H * 3600 and (FIX_FORWARD.match(subject) or FIX_BRANCH.match(subject)):
+            failed.add(last[0])
+        if len(parents) > 1:
+            last = (h, ct)
+    rate = "not read" if not readable or not merges else round(100 * len(failed) / len(merges), 1)
+    figs.append(fig("change_failure_rate", f"merges followed within {FAIL_WINDOW_H} h by a revert or a fix, percent", rate, "percent",
+                    log_cmd + f" | <merges followed within {FAIL_WINDOW_H} h by a subject starting with revert, rollback, hotfix or fix:, over merges>",
+                    (unread if not readable else hidden if not merges else f"a proxy of change failure rate: {len(failed)} of {len(merges)} merges. "
+                     "A rollback at the platform or an incident leaves no trace here") + capped))
+    return figs
 
 
 def new_path(p: str) -> str:
@@ -1138,9 +1230,10 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
     q = shlex.quote
     last_tag, first, unit, tag_units, remote_shown = None, None, None, [], None
 
-    def add(fid, label, value, command, heuristic=False, note="", series=None, show_note=False):
+    def add(fid, label, value, command, heuristic=False, note="", series=None, show_note=False, extra=None):
         d = {"id": fid, "label": clean(label), "value": clean(value) if isinstance(value, str) else value,
              "command": clean(command, 400), "date": today, "heuristic": heuristic, "origin": ORIGIN}
+        d.update({k: clean(v, 80) for k, v in (extra or {}).items()})      # unit, period, source and level of a delivery measure
         if note:
             d["note"] = clean(note, 300)
         if note and show_note:                            # printed under the figure, not only saved
@@ -1266,6 +1359,17 @@ def collect(repo: Path, since: str | None, until: str | None = None, use_git: bo
                 f"git log --name-only --format= {cmd_rng} | sort -u | grep -c .")
             if want_unit:
                 unit = unit_of_work(repo, rng, f"{since}..{until or 'HEAD'}", today) or "not read"
+        # Three of the four delivery measures, as proxies: over the range given, else over the last PROXY_DAYS days.
+        if since_ok:
+            p_start = since if sk == "date" else day_of(repo, since)
+            p_end = today if not until else until if uk == "date" else day_of(repo, until)
+            p_rng, p_where, p_cmd = rng, where, cmd_rng
+        else:
+            p_start, p_end = (dt.date.today() - dt.timedelta(days=PROXY_DAYS - 1)).isoformat(), today
+            p_rng, p_where, p_cmd = [f"--since={p_start}T00:00:00", EOO, "HEAD"], f"last {PROXY_DAYS} days", f"--since={p_start}T00:00:00 HEAD"
+        if not (since or until) or since_ok:              # a range that could not be resolved gives no figure, as above
+            for d in delivery_proxies(repo, p_rng, p_start, p_end, p_where, p_cmd):
+                add(**d)
         weeks = 26
         act = sh(repo, "git", "log", f"--since={weeks}.weeks", "--format=%cd", "--date=format:%G-W%V")
         if act is not None:
@@ -1984,6 +2088,9 @@ def merge_facts(old, new: dict) -> dict:
         elif isinstance(was.get("previous"), dict):       # unchanged today: the last change is still the one to show
             f["previous"] = {"value": plain(was["previous"].get("value")), "date": clean(was["previous"].get("date", ""), 10)}
     kept = [f for f in rows if f.get("origin") != ORIGIN]
+    # A delivery measure read from the platform stays in its place: the proxy of this script is left out for it.
+    read = {f["id"] for f in kept if isinstance(f.get("id"), str) and f["id"] in DELIVERY_IDS and f.get("value") not in (None, "", "not read")}
+    new["facts"] = [f for f in new["facts"] if f["id"] not in read]
     mine = {f["id"] for f in new["facts"]}
     new["facts"] = new["facts"] + [f for f in kept if not isinstance(f.get("id"), str) or f["id"] not in mine]
     if "unit" not in new and isinstance(old.get("unit"), dict):       # a unit read on an earlier run stays until another replaces it
@@ -2144,7 +2251,8 @@ def main() -> None:
             saved = merge_facts(load_json(json_path), saved)
         json_path.parent.mkdir(parents=True, exist_ok=True)
         json_path.write_text(json.dumps(saved, indent=2, ensure_ascii=False) + "\n")
-        print(f"figures written to {clean(json_path)}: {len(saved['facts'])} ({len(saved['facts']) - len(data['facts'])} kept from other sources)")
+        print(f"figures written to {clean(json_path)}: {len(saved['facts'])} "
+              f"({len([f for f in saved['facts'] if not isinstance(f, dict) or f.get('origin') != ORIGIN])} kept from other sources)")
     if sec_path:
         # A draft of the security register, valid as it is: nothing found, nothing checked, every area still to review.
         reg = {"generated": data["generated"], "findings": [], "signals": [], "checked": [],

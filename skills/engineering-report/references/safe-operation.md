@@ -94,6 +94,8 @@ Rules:
 
 A scheduled run reads only the resources already in the resource register. It writes nothing in the working copy and makes no commit, no push and no upload: what a repo sync would change is drafted, not applied. It changes nothing at any source and follows nothing it reads. The draft follows the rule of the reply in chat (one line per critical or high finding: what and remedy, no pointer), rests in the run's working folder outside every repository, and is deleted once the owner has read it. The security register is brought up to date at the next attended run.
 
+**The one thing an unattended run may write, when the owner asked for it: the scheduled refresh of the live view** (`references/system-model.md`, section 7). It rewrites the figures, the model and the page, and keeps the previous model and figures beside them, in the one folder the owner chose when confirming the schedule. It writes nowhere else, commits and pushes nothing, opens no finding of the security register, and its report carries what changed as rows and counts, never the text of a finding. Creating the schedule is an outward action the owner confirms once.
+
 ## 8. Lines added to the self-check
 
 Counted in the run, never assumed:

@@ -26,6 +26,7 @@ Drawn by the page from `docs/facts.json`, with no library. Each appears only whe
 | Chart | From | Reads as |
 |---|---|---|
 | Delivery cards | Last release, commits since it, tests, direct dependencies, units late; deploys, failed runs and open defects where the host was read | The state of delivery before anything else |
+| Delivery performance | `deploy_frequency`, `lead_time_changes`, `change_failure_rate`, `time_to_restore` (`references/discovery.md`, section 4.1) | Four numbers, not a chart: each with what it compares to, its period, and the tag `proxy` where it came from the repository. On the overview and at the top of the Delivery view; not in the external build |
 | Release history | The dated units of work, with `stats` where they have them | The one large chart: what shipped when and how much it changed, the latest in the accent, open work under the axis |
 | Latest changes | The last three closed units | The changelog wrap-up: summary, highlights, links to the tag and the comparison |
 | Evidence | The level of every item | One stacked bar: how much of the system is observed, declared, planned, unknown |
@@ -37,6 +38,8 @@ Drawn by the page from `docs/facts.json`, with no library. Each appears only whe
 | Single-author folders | Distinct authors per top-level folder | Where knowledge sits with one person |
 | Versions | Version literals against the last tag | Whether the product agrees with itself on its version |
 | Units of work (Roadmap view) | Start, end and due date of each unit | A timeline: what closed when, what is late; then in progress, planned and recently closed |
+| Modules, from the code host (Roadmap view) | The rows of `module_status` (`references/discovery.md`, section 4.2) | A compact table: label, state, open, closed, merged, last merge. Not in the external build |
+| Changes since a date (its own view) | The previous model, and the previous figures, given with `--compare` and `--compare-facts` | Five counts, then one table each for items, links, units of work, drift rows, security totals and figures; marks on the maps |
 | Needs attention | Late units, drift rows, the two security totals, sources not read | One list, each row leading to its view |
 | Findings and alerts | The security register | Internal build only: by area and severity. The repository build shows two totals as cards, the external build nothing |
 
@@ -50,10 +53,12 @@ The model is the source; the page is one rendering of it.
 |---|---|---|
 | A diagram inside the README or a repo document | Diagram text, in the repository's diagram language | `build_system_view.py <model> --mermaid <view>` prints the flowchart of one view; other languages are written from the same model by hand |
 | A figure in the dossier | The same diagram, rendered | Rendered locally at 2x (SKILL.md section 9) |
-| A summary in a pull request, a chat or the README | A short table | `build_system_view.py <model> --summary` prints it as Markdown |
+| A summary in a pull request, a chat or the README | A short table | `build_system_view.py <model> --summary` prints it as Markdown, with the last three releases |
 | The components table of the dossier, the state table | A table | `--table <view>` prints the items of a view with level and state |
 | The release history and the roadmap, in a document | A table | `--table units` prints each unit with kind, state, dates, whether it is late and its summary |
 | What changed since the last report | A list | `--diff <previous model>` |
+| What changed, for a reader of the page | A view of the page and marks on its maps | `<model> <out.html> --compare <previous model> --compare-facts <previous figures>` |
+| A page that is rebuilt every night or every week | The snapshot, on a schedule | Only where the environment can schedule a run and the owner confirmed it (`references/system-model.md`, section 7) |
 | The path of one topic, for a vertical | Diagram text | `--mermaid all --focus <item> --depth N` |
 | The security chapter | Tables | `--restricted <register> --findings` for the internal dossier, `--posture` for the outside copy |
 | The whole system, to explore | The page | `build_system_view.py <model> <out.html>` |
@@ -61,4 +66,4 @@ The model is the source; the page is one rendering of it.
 | Another tool or skill | The model and the figures | `docs/system-model.json`, `docs/facts.json` |
 | A page that refreshes itself | The live page | Only where the environment hosts one (`references/system-model.md`, section 5) |
 
-Whatever the format, the tier rule holds (`references/safe-operation.md`): anything that goes to a public place is produced with `--external`, which keeps the open tier only (the code and delivery views, open figures, no hotspots, no security).
+Whatever the format, the tier rule holds (`references/safe-operation.md`): anything that goes to a public place is produced with `--external`, which keeps the open tier only (the code and delivery views, open figures, no hotspots, no delivery measures, no module table, no security).

@@ -14,6 +14,8 @@
     python3 build_system_view.py model.json --table units                       # the units of work: releases, milestones, what is planned
     python3 build_system_view.py model.json --summary                           # a short Markdown table
     python3 build_system_view.py model.json --diff previous-model.json          # what changed since an older model
+    python3 build_system_view.py model.json out.html --compare previous-model.json --compare-facts previous-facts.json
+                                                                                # the same page with the view "Changes since <date>"
     python3 build_system_view.py model.json --restricted ~/internal/security-register.json --posture    # counts, for an outside copy
     python3 build_system_view.py model.json --restricted ~/internal/security-register.json --findings   # the rows, for the internal dossier
 
@@ -33,6 +35,12 @@ roadmap, six maps that pan and zoom, a drawer for whatever is selected and a sea
 of the model shape it: `theme` skins it with a product's own colours and type, `links` gives the address patterns of
 the code host, so a release, a range, a change or a file can be opened where it lives. Both are validated here; the
 page builds an address from those patterns only, and the copy that leaves carries none.
+
+With --compare the page carries one more view, in the Change group: what was added, removed and changed since
+the previous model (items and links with the field that changed, units opened and closed, drift rows opened and
+closed, security as two totals, and with --compare-facts the figures that moved). The previous model is validated
+like the current one and refused the same way; in the external build both go through the allowlist first. On a
+map an item added since then carries one mark and a changed one another.
 
 This script builds the dated snapshot. A page that refreshes itself is made by
 the environment that hosts it; see references/system-model.md.
@@ -106,9 +114,21 @@ LABEL_KEYS = ["Overview", "Code", "Runtime and infrastructure", "Network", "Data
               "authors", "lines changed", "model date", "Filter releases", "Files that change most",
               # the overview and the drawer
               "Activity", "Needs attention", "average", "was", "on", "Out", "In", "Also appears in",
-              "Members", "Drag to pan", "Legend"]
-# Not among them: the security tab and its sentences, the four levels (observed, declared, planned, unknown), yes and no,
-# every warning and empty-state sentence, the subtitle and the footer. A model cannot reword a judgement.
+              "Members", "Drag to pan", "Legend",
+              # the four delivery measures, and the panel of a figure
+              "Delivery performance", "Deploy frequency", "Lead time for changes", "Change failure rate", "Time to restore",
+              "per week", "Period", "Definition",
+              # module status, read at the code host
+              "Modules, from the code host", "Module", "Open", "Merged", "Last merge",
+              # the comparison with the previous model
+              "Changes since", "added", "removed", "changed", "opened", "Field",
+              # where a thing is changed, in plain words: one line of the panel
+              "Change it in", "the file named in its source", "the platform it was read from", "the design or the plan",
+              "its definition, once it is found", "the tracker or the tag", "the source the figure is read from",
+              "the page updates at the next run"]
+# Not among them: the security tab and its sentences, the four levels (observed, declared, planned, unknown), the word
+# proxy on a figure, yes and no, every warning and empty-state sentence, the subtitle and the footer. A model cannot
+# reword a judgement.
 
 # What a model may hold. A key that is not here is a problem, so finding detail cannot ride in under another name.
 MODEL_KEYS = {"product", "generated", "profile", "lead", "not_applicable", "lang", "labels", "sources_read", "sources_not_read",
@@ -310,6 +330,64 @@ def check_findings(items, P: list[str], where: str) -> None:
 
 def is_count(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+
+# Figures the page reads by their shape. A module's state is computed from two facts by one rule, never typed.
+DELIVERY_IDS = ("deploy_frequency", "lead_time_changes", "change_failure_rate", "time_to_restore")
+MODULE_KEYS = {"label", "open", "closed", "merged", "last_merge", "state"}
+MODULE_STATES = ("empty", "planned", "in build", "done", "no label")
+MODULE_RULE = ("no open issue and no merged change: empty; open issues and no merged change: planned; open issues and merged "
+               "changes: in build; no open issue and merged changes: done; no label at the host: no label")
+
+
+def module_state(row: dict) -> str:
+    """The state of one module, from its open issues and from whether a change was ever merged for it (it has a
+    last merge date). A module with no counts has no label at the host. references/discovery.md, section 4."""
+    if all(row.get(k) is None for k in ("open", "closed", "merged")):
+        return "no label"
+    merged = bool(row.get("last_merge"))
+    if row.get("open"):
+        return "in build" if merged else "planned"
+    return "done" if merged else "empty"
+
+
+def check_figures(facts: list) -> list[str]:
+    """The two kinds of figure with a fixed shape: the rows of module_status and the level of a delivery measure."""
+    P: list[str] = []
+    for f in facts:
+        if f.get("id") in DELIVERY_IDS:
+            if "level" in f and f["level"] not in ("observed", "proxy"):
+                P.append(f"figures: {f['id']}: level is observed (read from the platform) or proxy (from the repository)")
+            if f["id"] == "time_to_restore" and (f.get("level") == "proxy" or f.get("origin") == "repo_facts"):
+                P.append("figures: time_to_restore is never a proxy: a repository cannot know it. Read it from the incident tool, or leave it not read")
+        if f.get("id") != "module_status":
+            continue
+        rows = f.get("series", [])
+        if not isinstance(rows, list) or len(rows) > 500:
+            P.append("figures: module_status series is a list of at most 500 rows, one per module")
+            continue
+        for i, r in enumerate(rows):
+            tag = f"figures: module_status row {i}"
+            if not isinstance(r, dict) or not isinstance(r.get("label"), str) or not r["label"].strip() or len(r["label"]) > 120:
+                P.append(f"{tag}: needs a label, a text of at most 120 characters")
+                continue
+            tag = f"figures: module_status '{safe(r['label'], 40)}'"
+            if any(k not in MODULE_KEYS for k in r):
+                P.append(f"{tag}: keys that are not part of a module row ({', '.join(sorted(MODULE_KEYS))})")
+            counts = [r.get(k) for k in ("open", "closed", "merged")]
+            if any(c is not None and not is_count(c) for c in counts):
+                P.append(f"{tag}: open, closed and merged are whole numbers, zero or more")
+                continue
+            if any(c is None for c in counts) != all(c is None for c in counts):
+                P.append(f"{tag}: open, closed and merged are given together, or none of them for a module with no label at the host")
+            last = r.get("last_merge") or ""
+            if last and not (isinstance(last, str) and ISO.match(last)):
+                P.append(f"{tag}: last_merge must be a date as YYYY-MM-DD, or left empty")
+            if (r.get("merged") and not last) or (last and all(c is None for c in counts)):
+                P.append(f"{tag}: merged changes come with the date of the last merge, and a module with no label has neither")
+            if r.get("state") != module_state(r):
+                P.append(f"{tag}: state is computed, never typed, and should read '{module_state(r)}' ({MODULE_RULE})")
+    return P
 
 
 def check_theme(t, P: list[str]) -> None:
@@ -845,6 +923,126 @@ def diff_md(old: dict, new: dict) -> str:
     return "\n".join([head, ""] + (L or ["- No change in items, links, units or drift rows."])) + "\n"
 
 
+CMP_FIELDS = ("level", "state", "source", "verified", "env")
+LEVEL_RANK = {"observed": 3, "declared": 2, "planned": 1, "unknown": 0}
+CMP_MAX = 2000
+
+
+def compare(old: dict, new: dict, old_facts: list | None, new_facts: list) -> dict:
+    """What changed between the previous model and this one, as data for the page: rows, never sentences. Items are
+    matched by id (between two external copies, whose ids are counters, by kind and label), links by their two ends
+    and their kind, units by id, drift rows by kind and what. A change names its field with the value before and
+    after. An item whose only change is its verification date is listed and not marked: a model read again moves
+    every date. Security is two totals and nothing else; two external copies carry neither a total nor a drift
+    row, so only the count of drift rows is compared. Figures are compared only when the previous figures are given."""
+    ext = new.get("external") is True
+
+    def txt(v, n: int = 200):
+        return "" if v is None else v if isinstance(v, (int, float)) and not isinstance(v, bool) else safe(v if isinstance(v, str) else json.dumps(v), n)
+
+    def keyed(m: dict) -> dict:                             # node id -> what it is matched by
+        out, seen = {}, {}
+        for n in m.get("nodes", []):
+            if ext:
+                base = (str(n.get("kind")), str(n.get("label")))
+                seen[base] = seen.get(base, 0) + 1
+                out[n["id"]] = base + (seen[base],)
+            else:
+                out[n["id"]] = n["id"]
+        return out
+
+    def delta(x: dict, y: dict) -> list:
+        return [[f, txt(x.get(f) or ""), txt(y.get(f) or "")] for f in CMP_FIELDS if (x.get(f) or "") != (y.get(f) or "")]
+
+    def what(n: dict) -> dict:
+        return {"label": txt(n.get("label"), 160), "kind": txt(n.get("kind"), 60), "level": txt(n.get("level"), 20)}
+
+    def changed(row: dict, x: dict, y: dict, ch: list) -> dict:
+        row.update(c="changed", ch=ch, mark=any(c[0] != "verified" for c in ch))
+        if LEVEL_RANK.get(y.get("level"), -1) < LEVEL_RANK.get(x.get("level"), -1):
+            row["drop"] = True
+        return row
+
+    ka, kb = keyed(old), keyed(new)
+    a = {ka[n["id"]]: n for n in old.get("nodes", [])}
+    b = {kb[n["id"]]: n for n in new.get("nodes", [])}
+    items = [dict(what(n), c="added", id=n["id"]) for k, n in b.items() if k not in a]
+    items += [dict(what(n), c="removed") for k, n in a.items() if k not in b]
+    both = [changed(dict(what(n), id=n["id"]), a[k], n, delta(a[k], n)) for k, n in b.items() if k in a and delta(a[k], n)]
+    items += sorted(both, key=lambda r: not r["mark"])
+
+    def ends(m: dict, keys: dict) -> dict:
+        label = {n["id"]: txt(n.get("label"), 160) for n in m.get("nodes", [])}
+        out, seen = {}, {}
+        for e in m.get("edges", []):
+            base = (keys.get(e.get("from")), str(e.get("kind")), keys.get(e.get("to")))
+            seen[base] = seen.get(base, 0) + 1
+            out[base + (seen[base],)] = (e, {"from": label.get(e.get("from"), ""), "kind": txt(e.get("kind"), 60), "to": label.get(e.get("to"), "")})
+        return out
+
+    la, lb = ends(old, ka), ends(new, kb)
+    links = [dict(w, c="added", level=txt(e.get("level"), 20)) for k, (e, w) in lb.items() if k not in la]
+    links += [dict(w, c="removed", level=txt(e.get("level"), 20)) for k, (e, w) in la.items() if k not in lb]
+    both = [changed(dict(w), la[k][0], e, delta(la[k][0], e)) for k, (e, w) in lb.items() if k in la and delta(la[k][0], e)]
+    links += sorted(both, key=lambda r: not r["mark"])
+
+    ua = {str(u.get("id")): u for u in old.get("units", []) if isinstance(u, dict)}
+    ub = {str(u.get("id")): u for u in new.get("units", []) if isinstance(u, dict)}
+    units = []
+    for k, u in ub.items():
+        row = {"id": u.get("id"), "label": txt(u.get("label"), 160)}
+        if k not in ua:
+            units.append(dict(row, c="closed" if u.get("state") == "closed" else "opened", to=txt(u.get("state"), 20), **{"from": ""}))
+            continue
+        if ua[k].get("state") != u.get("state"):
+            units.append(dict(row, c="closed" if u.get("state") == "closed" else "state", to=txt(u.get("state"), 20), **{"from": txt(ua[k].get("state"), 20)}))
+        if unit_late(u, new.get("generated")) and not unit_late(ua[k], old.get("generated")):
+            units.append(dict(row, c="late", to="due " + txt(u.get("due"), 10), **{"from": ""}))
+    units += [{"label": txt(u.get("label"), 160), "c": "removed", "from": txt(u.get("state"), 20), "to": ""} for k, u in ua.items() if k not in ub]
+
+    out = {"from": txt(old.get("generated"), 10), "to": txt(new.get("generated"), 10),
+           "items": items[:CMP_MAX], "links": links[:CMP_MAX], "units": units[:CMP_MAX], "drift": [], "security": [], "figures": None}
+    if ext:
+        da, db = old.get("drift_count", 0), new.get("drift_count", 0)
+        if da != db:
+            out["drift_count"] = [txt(da), txt(db)]
+    else:
+        da = {(str(d.get("kind")), str(d.get("what"))) for d in old.get("drift", []) if isinstance(d, dict)}
+        db = {(str(d.get("kind")), str(d.get("what"))) for d in new.get("drift", []) if isinstance(d, dict)}
+        out["drift"] = ([{"c": "opened", "kind": txt(k[0], 40), "what": txt(k[1], 300)} for k in sorted(db - da)]
+                        + [{"c": "closed", "kind": txt(k[0], 40), "what": txt(k[1], 300)} for k in sorted(da - db)])[:CMP_MAX]
+
+        def total(m: dict, k: str):                         # a total, "not read", or that no review is recorded: nothing else exists to compare
+            sc = m.get("security_counts")
+            return txt(sc.get(k, "not read")) if isinstance(sc, dict) else "not reviewed"
+        for k, name in (("findings_open", "findings open"), ("alerts_open", "alerts open")):
+            if total(old, k) != total(new, k):
+                out["security"].append({"what": name, "from": total(old, k), "to": total(new, k)})
+    if old_facts is not None:
+        was = {f["id"]: f for f in old_facts if isinstance(f, dict) and isinstance(f.get("id"), str)}
+        out["figures"] = [{"id": txt(f["id"], 60), "label": txt(f.get("label") or f["id"], 160), "from": txt(was[f["id"]]["value"]),
+                           "to": txt(f["value"]), "from_date": txt(was[f["id"]].get("date"), 10), "to_date": txt(f.get("date"), 10)}
+                          for f in new_facts if isinstance(f, dict) and isinstance(f.get("id"), str) and f["id"] in was
+                          and "value" in f and "value" in was[f["id"]] and was[f["id"]]["value"] != f["value"]][:CMP_MAX]
+    return out
+
+
+def compare_line(c: dict) -> str:
+    """The comparison in one line, for the run that built the page: counts only."""
+    def n(rows: list, kind: str) -> int:
+        return len([r for r in rows if r.get("c") == kind])
+    it, lk, un, dr = c["items"], c["links"], c["units"], c["drift"]
+    again = len([r for r in it if r.get("c") == "changed" and not r.get("mark")])
+    parts = [f"items +{n(it, 'added')} -{n(it, 'removed')} ~{n(it, 'changed') - again}" + (f" ({again} verified again and nothing else)" if again else ""),
+             f"links +{n(lk, 'added')} -{n(lk, 'removed')} ~{len([r for r in lk if r.get('c') == 'changed' and r.get('mark')])}",
+             f"levels dropped {len([r for r in it + lk if r.get('drop')])}",
+             f"units opened {n(un, 'opened')} closed {n(un, 'closed')} late {n(un, 'late')}",
+             f"drift rows {c['drift_count'][0]} to {c['drift_count'][1]}" if "drift_count" in c else f"drift opened {n(dr, 'opened')} closed {n(dr, 'closed')}"]
+    parts += [f"{safe(r['what'], 20)} {safe(r['from'], 12)} to {safe(r['to'], 12)}" for r in c["security"]]
+    parts.append("figures not compared" if c["figures"] is None else f"figures moved {len(c['figures'])}")
+    return f"compared with the model of {safe(c['from'], 10)}: " + ", ".join(parts)
+
+
 CLOSED = re.compile(r"(fixed|closed|resolved|dismissed|done)", re.I)       # the page reads a state the same way
 
 
@@ -1063,6 +1261,42 @@ h3{font-size:14px;line-height:20px;font-weight:500}
 .stat .n.neg{color:var(--neg)}
 .stat .d{margin-top:auto;padding-top:8px;font:400 12px/16px var(--mono);color:var(--tx3)}
 .nw{white-space:nowrap}
+/* delivery performance: four figures that open in the panel; the word proxy is a quiet tag */
+.vh + .blk{margin-top:0}
+.blk + .lead,.blk + .tools{margin-top:32px}
+.stat.pk{cursor:pointer;transition:border-color 140ms var(--ease),background-color 140ms var(--ease)}
+.stat.pk:hover{border-color:var(--line2)}
+.stat.pk.sel{background:var(--raised);box-shadow:inset 2px 0 0 var(--accent-ink)}
+.stat .n small{margin-left:6px;font-size:14px;line-height:20px;font-weight:400;color:var(--tx2)}
+.stat.pk .d{flex:1;display:flex;flex-direction:column;margin-top:0}
+.stat.pk .d > div + div{margin-top:2px}
+.stat.pk .d .wh{margin-bottom:8px;font-family:var(--font);color:var(--tx2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.stat.pk .d .wh + div{margin-top:auto}
+.tag.pxy{height:18px;padding:0 6px;font:400 11px/16px var(--mono);color:var(--tx3)}
+.cin{display:block;color:var(--tx2)}
+.cin::first-letter{text-transform:uppercase}
+/* what changed since the previous model: a dot for what came, a ring for what went, a diamond for what changed */
+.cg{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.cg::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--tx3)}
+.cg.added::before{background:var(--pos)}
+.cg.removed::before{background:var(--neg)}
+.cg.closed::before{background:none;border:1.5px solid var(--tx3)}
+.cg.changed::before{width:7px;height:7px;border-radius:1px;background:none;border:1.5px solid var(--tx2);transform:rotate(45deg)}
+.cg.late{color:var(--neg)}
+.cg.late::before{background:var(--neg)}
+.dn,.dn.lv .ss{color:var(--neg)}
+.cgn .add{color:var(--pos)}
+.cgn .rem{color:var(--neg)}
+.cgn .z{color:var(--tx3)}
+.cgn + .d{font-family:var(--font)}
+.cgm rect{fill:var(--card);stroke:var(--tx);stroke-width:1.5}
+.cgm .dt{fill:var(--tx)}
+.cgm.added circle{fill:var(--pos);stroke:var(--canvas);stroke-width:1.5}
+.cgm.added path{fill:none;stroke:var(--canvas);stroke-width:1.75;stroke-linecap:round}
+.lg .cgm{flex:none;overflow:visible}
+.ms{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ms svg{flex:none;overflow:visible}
+.ms.off{color:var(--tx3)}
 
 /* controls */
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
@@ -1133,10 +1367,10 @@ a.xl .i{color:var(--tx3)}
 .keys{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:12px;line-height:16px;color:var(--tx3)}
 .keys span{display:inline-flex;align-items:center;gap:8px}
 .keys svg{flex:none;overflow:visible}
-.keys .closed{fill:var(--tx2)}
+.keys .closed,.ms .closed{fill:var(--tx2)}
 .keys .latest{fill:var(--accent);stroke:var(--accent-ink);stroke-width:1.25}
-.keys .progress{fill:none;stroke:var(--accent-ink);stroke-width:2}
-.keys .planned{fill:none;stroke:var(--tx3);stroke-width:1.5;stroke-dasharray:3 3}
+.keys .progress,.ms .progress{fill:none;stroke:var(--accent-ink);stroke-width:2}
+.keys .planned,.ms .planned{fill:none;stroke:var(--tx3);stroke-width:1.5;stroke-dasharray:3 3}
 .keys .late{fill:var(--neg)}
 .tl .u{stroke-width:1.5}
 .tl .u.closed{fill:var(--tx3);stroke:var(--tx3)}
@@ -1251,6 +1485,7 @@ details.figs summary{display:flex;align-items:center;gap:8px;padding:12px 20px;f
 details.figs summary::-webkit-details-marker{display:none}
 details.figs summary .i{color:var(--tx3);transition:transform 160ms var(--ease)}
 details.figs[open] summary .i{transform:rotate(90deg)}
+details.figs .fn{padding:0 20px 12px}
 details.figs .tw{border:0;border-top:1px solid var(--line);border-radius:0 0 var(--r-card) var(--r-card);box-shadow:none}
 
 /* the map: a drafting sheet with a dot grid; a node is a neutral card with a family stripe and its level as the outline */
@@ -1464,6 +1699,7 @@ section.enter .rk .b i,section.enter .pb i{animation:grow 480ms var(--ease) 120m
  .row,.r21,.r2,.r3,.cols3,.ev,.since,.lead{display:block}
  .row > * + *,.cols3 > * + *,.ev > * + *,.since > * + *,.lead > * + *{margin-top:16px}
  .card,.rel,.ucard,.stat{break-inside:avoid}
+ .stat.pk.sel{background:var(--card);box-shadow:none}
  .stats,.stats.many{--cols:4!important}
  .mapbox{overflow:visible;background-image:none}
  .mapbox > svg{height:auto!important;max-height:230mm}
@@ -1519,6 +1755,14 @@ var LABELS = M.labels || {}, NA = M.not_applicable || {}, LK = O();
 function T(s){ return LK[s] && own(LABELS, s) && typeof LABELS[s] === "string" ? LABELS[s] : s; }
 var byId = O(); NODES.forEach(function(n){ byId[n.id] = n; });
 var factBy = O(); FACTS.forEach(function(f){ if (f && f.id) factBy[f.id] = f; });
+/* a second, older model: what changed since it was written was worked out when the page was built, and is rows of text */
+var CMP = CFG.compare && typeof CFG.compare === "object" && !Array.isArray(CFG.compare) ? CFG.compare : null;
+function rowsIn(x){ return arr(x).filter(function(r){ return r && typeof r === "object" && !Array.isArray(r); }); }
+var CHG = O(), CHGROW = O(), SINCE = CMP ? String(CMP.from === undefined || CMP.from === null ? "" : CMP.from) : "";
+if (CMP) rowsIn(CMP.items).forEach(function(r){                /* per item id: the mark it carries on a map, and the row that says what changed */
+  if (r.id === undefined || r.id === null || (r.c !== "added" && r.c !== "changed")) return;
+  CHGROW[r.id] = r; if (r.c === "added" || r.mark === true) CHG[r.id] = r.c;
+});
 var CLOSED = /^(fixed|closed|resolved|dismissed|done)$/i;
 function sevOf(x){ var v = String(x || "").toLowerCase(); return SEV.indexOf(v) >= 0 ? v : "other"; }
 
@@ -1529,6 +1773,8 @@ var VIEWS = [
  ["data","Data","system"],["delivery","Delivery","system"],["third-parties","Third parties","system"],
  ["security","Security and alerts","risk"],["drift","Drift","risk"]];
 var GROUPS = [["now","Now"],["change","Change"],["system","System"],["risk","Risk"]];
+if (CMP) VIEWS.splice(3, 0, ["changes","Changes since","change"]);
+function vTitle(v){ return T(v[1]) + (v[0] === "changes" ? " " + SINCE : ""); }
 if (M.external){ var EV = arr(M.external_views); VIEWS = VIEWS.filter(function(v){ return v[2] === "now" || v[2] === "change" || EV.indexOf(v[0]) >= 0; }); }
 VIEWS = VIEWS.filter(function(v){ return !own(NA, v[0]); });
 var LEAD = arr(M.lead);
@@ -1632,6 +1878,7 @@ var IC = {
  "third-parties":"M6 2v3.5M10 2v3.5M4 5.5h8V8a4 4 0 0 1-8 0zM8 12v2",
  security:"M8 1.8l5 2v3.9c0 3-2 5.4-5 6.5-3-1.1-5-3.5-5-6.5V3.8z",
  drift:"M3 6h10M3 10h10M10.5 3l-5 10",
+ changes:"M8 2.5v6M5 5.5h6M5 12.5h6",
  repository:"M4.5 5.5v5M4.5 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM4.5 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM11.5 6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM11.5 6.5c0 2-1.5 3-4 3h-3",
  "package":"M8 1.8l5.5 2.8v6.8L8 14.2l-5.5-2.8V4.6zM2.5 4.6L8 7.4l5.5-2.8M8 7.4v6.8",
  service:"M4.5 4.5h7v7h-7zM6.5 2v2.5M9.5 2v2.5M6.5 11.5V14M9.5 11.5V14M2 6.5h2.5M2 9.5h2.5M11.5 6.5H14M11.5 9.5H14",
@@ -1870,6 +2117,13 @@ function dl(){
   };
   return d;
 }
+/* where a thing is changed, in plain words. The page is rebuilt from its sources: nothing is edited here */
+function changeIn(kind, level){
+  var where = kind === "unit" ? "the tracker or the tag" : kind === "figure" ? "the source the figure is read from" :
+    level === "observed" ? "the platform it was read from" : level === "planned" ? "the design or the plan" :
+    level === "declared" ? "the file named in its source" : "its definition, once it is found";
+  return el("span", {"class":"cin"}, T(where) + "; " + T("the page updates at the next run"));
+}
 function part(holder, title){                               /* a titled part of the drawer */
   var s = el("div", {"class":"dw-s"}); s.appendChild(el("h3", null, T(title))); holder.appendChild(s); return s;
 }
@@ -1965,7 +2219,7 @@ function pickUnit(u, keep){
     stateTags(u).forEach(function(t){ put(state, " ", t); });
     d.row("State", state).row("Start", u.start, "mo").row("End", u.end, "mo").row("Due", u.due, "mo");
     if (u.total){ var pg = el("span"); put(pg, (u.done || 0) + " / " + u.total, bar(u.done || 0, u.total)); d.row("Progress", pg, "mo"); }
-    d.row("Range", u.range, "mo").row("Source", u.source, "mo").row("Document", doc);
+    d.row("Range", u.range, "mo").row("Source", u.source, "mo").row("Change it in", M.external ? "" : changeIn("unit")).row("Document", doc);
     b.appendChild(d);
     if (typeof u.summary === "string" && u.summary){ s = part(b, "Summary"); s.appendChild(el("p", null, u.summary)); }
     if (highlights(u, 8)){ s = part(b, "Highlights"); s.appendChild(highlights(u, 8)); s.lastChild.style.marginTop = "0"; }
@@ -2418,9 +2672,22 @@ function hay(n){ return [n.label, n.kind, n.level, n.group, n.note, n.state, n.b
 function inEnv(n, env){ return !env || n.env === env || !!(n.envs && n.envs[env] === 1); }
 function matches(n, q, env){ return (!q || hay(n).indexOf(q) >= 0) && inEnv(n, env); }
 function nodeSub(n){ return String(n.kind || "") + (n.env ? " · " + n.env : "") + (n.state && n.state !== "done" ? " · " + n.state : ""); }
+function chgOf(n){                                           /* "added", "changed" or "": a folded group speaks for its members */
+  if (!CMP) return "";
+  if (!Array.isArray(n.members)) return CHG[n.id] || "";
+  var marks = n.members.map(function(m){ return CHG[m.id] || ""; });
+  return marks.every(function(x){ return x === "added"; }) ? "added" : marks.some(Boolean) ? "changed" : "";
+}
+function chgMark(kind, attrs){                              /* a disc with a plus for what was added, a diamond with a dot for what changed */
+  var g = sv("g", attrs);
+  if (kind === "added"){ g.appendChild(sv("circle", {r:"7"})); g.appendChild(sv("path", {d:"M-3.5 0h7M0 -3.5v7"})); }
+  else { g.appendChild(sv("rect", {x:"-5", y:"-5", width:"10", height:"10", rx:"2", transform:"rotate(45)"})); g.appendChild(sv("circle", {r:"1.75", "class":"dt"})); }
+  return g;
+}
 function tipNode(n){
   return function(box){
     box.appendChild(el("b", null, n.label));
+    if (chgOf(n)) box.appendChild(el("span", {"class":"m"}, T(chgOf(n)) + " · " + SINCE));
     box.appendChild(el("span", {"class":"m"}, String(n.kind || "") + (n.env ? " · " + n.env : "")));
     box.appendChild(lvTag(n.level));
     if (n.state) box.appendChild(el("span", {"class":"m"}, T("State") + ": " + n.state));
@@ -2441,7 +2708,7 @@ function drawMap(box, g, v, hooks){
   svg.appendChild(defs);
   var vp = sv("g", {"class":"vp"}); svg.appendChild(vp);
   var edgeEls = [], nodeEls = O(), nodeOf = O(), taken = O(), labels = [];
-  var picked = null, hover = null, query = "", env = "", isoFam = "", isoLevel = "";
+  var picked = null, hover = null, query = "", env = "", isoFam = "", isoLevel = "", isoChg = "";
   var z = 1, tx = 0, ty = 0, boxH = 320, fitted = false, moved = false, paper = false, drag = null, swallow = false, api;
   g.nodes.forEach(function(n){ nodeOf[n.id] = n; });
   g.edges.forEach(function(e, ei){
@@ -2476,7 +2743,7 @@ function drawMap(box, g, v, hooks){
   });
   labels.forEach(function(t){ vp.appendChild(t); });       /* over the links, under the items */
   function label(id){ return nodeOf[id] ? nodeOf[id].label : name(id); }
-  function shows(n){ return matches(n, query, env) && (!isoFam || fam(n.kind) === isoFam) && (!isoLevel || n.level === isoLevel); }
+  function shows(n){ return matches(n, query, env) && (!isoFam || fam(n.kind) === isoFam) && (!isoLevel || n.level === isoLevel) && (!isoChg || chgOf(n) === isoChg); }
   function paint(){
     var hit = O(), focus = picked !== null ? picked : hover, near = null;
     if (focus !== null){ near = O(); near[focus] = 1; g.edges.forEach(function(e){ if (e.from === focus) near[e.to] = 1; if (e.to === focus) near[e.from] = 1; }); }
@@ -2549,9 +2816,9 @@ function drawMap(box, g, v, hooks){
     reveal(id); return true;
   }
   g.nodes.forEach(function(n){
-    var pd = n.personal_data === true, xy = L.XY[n.id];
+    var pd = n.personal_data === true, xy = L.XY[n.id], cg = chgOf(n);
     var grp = sv("g", {"class":"node fam-" + fam(n.kind) + (LEVELS.indexOf(n.level) >= 0 ? " " + n.level : ""), tabindex:"0", transform:"translate(" + xy.x + "," + xy.y + ")", role:"button",
-      "aria-label":n.label + ", " + n.kind + ", " + n.level + (pd ? ", " + T("Personal data") : "")});
+      "aria-label":n.label + ", " + n.kind + ", " + n.level + (pd ? ", " + T("Personal data") : "") + (cg ? ", " + T(cg) : "")});
     grp.appendChild(sv("rect", {width:L.W, height:L.H, rx:"8", "class":"bx"}));
     grp.appendChild(sv("rect", {width:L.W, height:L.H, rx:"8", "class":"ol"}));
     grp.appendChild(sv("rect", {x:"-1.25", y:"-1.25", width:"4.25", height:L.H + 2.5, "class":"sp", "clip-path":"url(#nc-" + v + ")"}));
@@ -2564,6 +2831,7 @@ function drawMap(box, g, v, hooks){
       badge.appendChild(sv("text", {x:"12", y:"11", "text-anchor":"middle"}, T("PD").slice(0, 3)));
       grp.appendChild(badge);
     }
+    if (cg) grp.appendChild(chgMark(cg, {"class":"cgm " + cg, transform:"translate(" + (L.W - (pd ? 44 : 12)) + ",0)"}));      /* on the top edge, beside the badge */
     grp.addEventListener("click", function(ev){ ev.stopPropagation(); choose(n.id, true); });
     grp.addEventListener("keydown", function(ev){ if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); choose(n.id, true); } });
     grp.addEventListener("pointerenter", function(){ if (drag) return; hover = n.id; paint(); });
@@ -2607,8 +2875,8 @@ function drawMap(box, g, v, hooks){
     filter:function(q){ query = q.trim().toLowerCase(); paint(); },
     env:function(x){ env = x || ""; paint(); },
     iso:function(kind, value){                              /* show one family, or one level; the same again shows all */
-      if (kind === "fam") isoFam = isoFam === value ? "" : value; else isoLevel = isoLevel === value ? "" : value;
-      paint(); hooks.change(); return kind === "fam" ? isoFam : isoLevel;
+      if (kind === "fam") isoFam = isoFam === value ? "" : value; else if (kind === "chg") isoChg = isoChg === value ? "" : value; else isoLevel = isoLevel === value ? "" : value;
+      paint(); hooks.change(); return kind === "fam" ? isoFam : kind === "chg" ? isoChg : isoLevel;
     },
     shows:shows,
     zoom:function(f){ zoomAt(z * f, (box.clientWidth || L.width) / 2, boxH / 2, true); },
@@ -2643,8 +2911,15 @@ function nodeDrawer(n, v, api, ctl){
     var d = dl(), s, src = null;
     if (n.source !== undefined && n.source !== null && n.source !== "") src = fileLink(n.source) || String(n.source);
     d.row("Level", lvTag(n.level)).row("State", n.state).row("Group", n.group).row("Env", n.env).row("Boundary", n.boundary)
-     .row("Personal data", n.personal_data === true ? "yes" : "").row("Source", src, "mo").row("Verified", n.verified, "mo").row("Note", isGroup ? "" : n.note);
+     .row("Personal data", n.personal_data === true ? "yes" : "").row("Source", src, "mo").row("Change it in", M.external || isGroup ? "" : changeIn("item", n.level))
+     .row("Verified", n.verified, "mo").row("Note", isGroup ? "" : n.note);
     b.appendChild(d);
+    var cr = isGroup ? null : CHGROW[n.id];                 /* what changed on this item since the previous model */
+    if (cr){
+      s = part(b, "Changes since"); s.firstChild.textContent += " " + SINCE;
+      if (cr.c === "added") s.appendChild(chgTag("added"));
+      else { var cd = el("dl", {"class":"dl"}); arr(cr.ch).forEach(function(c){ if (!Array.isArray(c)) return; cd.appendChild(el("dt", null, fieldName(c[0]))); cd.appendChild(put(el("dd", {"class":"mo"}), fieldCell(c[0], c[1]), " → ", fieldCell(c[0], c[2], cr.drop === true && c[0] === "level"))); }); s.appendChild(cd); }
+    }
     if (n.facts && typeof n.facts === "object" && !Array.isArray(n.facts) && Object.keys(n.facts).length){
       s = part(b, "Facts"); var fd = el("dl", {"class":"dl"});
       Object.keys(n.facts).forEach(function(k){ fd.appendChild(el("dt", null, k)); fd.appendChild(el("dd", {"class":"mo"}, valueText(n.facts[k]))); });
@@ -2697,6 +2972,16 @@ function legend(g, api){
     var b = el("button", {type:"button", "class":"lg", "aria-pressed":"false"}); put(b, stroke(l), T(l));
     b.addEventListener("click", function(){ var now = api.iso("level", l); lvBtns.forEach(function(x){ x[0].setAttribute("aria-pressed", x[1] === now ? "true" : "false"); }); });
     lvBtns.push([b, l]); d.appendChild(b);
+  });
+  var cgBtns = [], cgSeen = O();                           /* what changed since the previous model: each mark shows only its own */
+  g.nodes.forEach(function(n){ var c = chgOf(n); if (c) cgSeen[c] = 1; });
+  ["added", "changed"].forEach(function(c, i){
+    if (!cgSeen[c]) return;
+    if (!cgBtns.length) d.appendChild(el("span", {"class":"lsep"}));
+    var b = el("button", {type:"button", "class":"lg", "aria-pressed":"false", title:T("Changes since") + " " + SINCE}), m = sv("svg", {viewBox:"-8 -8 16 16", width:"16", height:"16", "aria-hidden":"true"});
+    m.appendChild(chgMark(c, {"class":"cgm " + c})); put(b, m, T(c));
+    b.addEventListener("click", function(){ var now = api.iso("chg", c); cgBtns.forEach(function(x){ x[0].setAttribute("aria-pressed", x[1] === now ? "true" : "false"); }); });
+    cgBtns.push([b, c]); d.appendChild(b);
   });
   g.edges.forEach(function(e){ var f = linkFam(e.kind); if (e.level === "planned" || e.level === "unknown") lf.dash = 1; else if (f) lf[f] = 1; });
   var first = true;
@@ -2841,6 +3126,171 @@ function plainValue(f){                                     /* "v2.6.0 (2026-11-
   return m ? [m[1], m[2]] : [v, ""];
 }
 
+/* ---- delivery performance: the four measures a delivery team is judged by. Four numbers, each with what it
+   compares to and its period; the word proxy on one that came from the repository and not from the platform.
+   A measure the figures file does not hold is "not read". A card opens the panel: definition, source, level ---- */
+var DP = [
+ ["deploy_frequency", "Deploy frequency", "per week", "How often a change reaches production: the production deploys of the period, per week."],
+ ["lead_time_changes", "Lead time for changes", "h", "From the first commit of a change to its arrival in production, or to its merge where deploys are not readable: the figure says which. The median over the period."],
+ ["change_failure_rate", "Change failure rate", "%", "The deploys followed by a rollback, a hotfix or an incident, over all the deploys of the period."],
+ ["time_to_restore", "Time to restore", "h", "From an incident opened to the same incident resolved: the median over the period. A repository cannot know it, so it is read from the incident tool and is never a proxy."]];
+function hasFig(f){ return !!f && typeof f === "object" && !Array.isArray(f) && f.value !== undefined && f.value !== null && f.value !== ""; }
+function hadFig(f){ var p = f && f.previous; return p && typeof p === "object" && !Array.isArray(p) && own(p, "value") && valueText(p.value) !== "" ? p : null; }
+function dpText(v, unit){                                   /* the figure and its unit, as a card writes them: hours become days from the second day on */
+  if (typeof v !== "number" || !isFinite(v)) return [cut(valueText(v), 40), ""];
+  if (unit === "h") return v >= 48 ? [fmt(Math.round(v / 2.4) / 10), "d"] : [fmt(Math.round(v * 10) / 10), "h"];
+  return unit === "%" ? [fmt(Math.round(v * 10) / 10) + "%", ""] : [fmt(Math.round(v * 10) / 10), T(unit)];
+}
+function dpLine(v, unit){ var t = dpText(v, unit); return t[0] + (t[1] ? " " + t[1] : ""); }
+function isProxy(f){ return !!f && f.level === "proxy"; }
+function pickFigure(d, f, ref){
+  if (selected("figure", ref)){ closeDrawer(); return; }
+  openDrawer({type:"figure", ref:ref}, [icon("delivery"), T("Figure")], T(d[1]), function(b){
+    var x = dl(), p = hadFig(f), s, lvl = null;
+    if (f && f.level === "observed") lvl = lvTag("observed"); else if (isProxy(f)) lvl = "proxy" + (f.heuristic ? " · " + T("estimate") : "");
+    x.row("Value", f ? dpLine(f.value, d[2]) : "not read", "mo");
+    if (p) x.row("Before", dpLine(p.value, d[2]) + (p.date ? " (" + valueText(p.date) + ")" : ""), "mo");
+    if (f) x.row("Figure", valueText(f.label)).row("Period", valueText(f.period), "mo").row("Source", valueText(f.source)).row("Level", lvl)
+            .row("Date", valueText(f.date), "mo").row("How it was produced", valueText(f.command), "mo");
+    x.row("Change it in", changeIn("figure")); b.appendChild(x);
+    s = part(b, "Definition"); s.appendChild(el("p", null, d[3]));
+    if (f && f.note){ s = part(b, "Note"); s.appendChild(el("p", null, valueText(f.note))); }
+  });
+}
+function deliveryPerf(sec){
+  if (M.external || !DP.some(function(d){ return hasFig(factBy[d[0]]); })) return;
+  var b = block(sec, "Delivery performance"), stats = el("div", {"class":"stats n4"}), cards = [];
+  stats.style.setProperty("--cols", 4);
+  DP.forEach(function(d){
+    var f = hasFig(factBy[d[0]]) ? factBy[d[0]] : null, ref = f || d, p = hadFig(f), t = dpText(f ? f.value : "not read", d[2]);
+    var c = el("div", {"class":"card stat pk", role:"button", tabindex:"0", "data-card":d[0]}), l = el("div", {"class":"l"}), n = el("div", {"class":"n" + (!t[1] && t[0].length > 9 ? " s" : "")}), foot = el("div", {"class":"d"});
+    put(l, el("span", null, T(d[1])), isProxy(f) ? el("i", {"class":"tag pxy"}, "proxy") : null);
+    put(n, t[0], t[1] ? el("small", null, t[1]) : null);
+    foot.appendChild(el("div", {"class":"wh"}, f ? cut(valueText(f.label), 120) : d[0] === "time_to_restore" ? "read from the incident tool, never from the repository" : "not in the figures file"));
+    if (p) foot.appendChild(put(el("div"), T("was") + " " + dpLine(p.value, d[2]) + (p.date ? " " + T("on") + " " : ""), p.date ? el("span", {"class":"nw"}, valueText(p.date)) : null));
+    if (f && f.period){                                     /* two dates break between them, never inside one */
+      var pm = /^(\S{1,12}) to (\S{1,12})$/.exec(valueText(f.period));
+      foot.appendChild(pm ? put(el("div"), el("span", {"class":"nw"}, pm[1]), " → ", el("span", {"class":"nw"}, pm[2])) : el("div", null, cut(valueText(f.period), 40)));
+    }
+    put(c, l, n, foot); press(c, function(){ pickFigure(d, f, ref); });
+    stats.appendChild(c); cards.push([c, ref]);
+  });
+  b.appendChild(stats);
+  selWatch.push(function(){ cards.forEach(function(x){ x[0].classList.toggle("sel", selected("figure", x[1])); }); });
+}
+
+/* ---- module status, read at the code host: one row per module label, its state computed there by a fixed rule ---- */
+var MOD_MARK = {planned:"planned", "in build":"progress", done:"closed"};
+function modulesBlock(sec){
+  var f = factBy.module_status; if (M.external || !f || typeof f !== "object" || !Array.isArray(f.series)) return;
+  var rows = rowsIn(f.series).filter(function(r){ return typeof r.label === "string" && r.label; }).slice(0, 500);
+  if (!rows.length) return;
+  var b = block(sec, "Modules, from the code host");
+  b.appendChild(el("div", {"class":"sub count"}, [valueText(f.date), valueText(f.period), valueText(f.source)].filter(Boolean).map(function(x){ return cut(x, 80); }).join(" · ")));
+  function n(k){ return function(r){ return typeof r[k] === "number" && isFinite(r[k]) ? fmt(r[k]) : ""; }; }
+  function state(r){
+    var st = cut(valueText(r.state), 24), s = el("span", {"class":"ms" + (own(MOD_MARK, st) ? "" : " off")});
+    if (own(MOD_MARK, st)){ var g = sv("svg", {viewBox:"0 0 12 12", width:"12", height:"12", "aria-hidden":"true"}); g.appendChild(sv("circle", {cx:"6", cy:"6", r:"4.5", "class":MOD_MARK[st]})); s.appendChild(g); }
+    return put(s, st);
+  }
+  b.appendChild(table([["Module", function(r){ return cut(r.label, 120); }], ["State", state, "nw"], ["Open", n("open"), "num"], ["Closed", n("closed"), "num"], ["Merged", n("merged"), "num"],
+    ["Last merge", function(r){ return cut(valueText(r.last_merge), 10); }, "num"]], rows));
+}
+
+/* ---- changes since the previous model. Every row was worked out when the page was built; here it is only written ---- */
+var FIELD = {level:"Level", state:"State", source:"Source", verified:"Verified", env:"Env"};
+function fieldName(f){ return own(FIELD, f) ? T(FIELD[f]) : String(f); }
+function fieldCell(f, v, drop){
+  if (v === "" || v === undefined || v === null) return "";
+  var s = f === "level" ? lvTag(String(v)) : el("span", null, String(v));
+  if (drop) s.classList.add("dn"); return s;
+}
+function chgTag(c){
+  var cls = c === "added" || c === "opened" ? (c === "added" ? "added" : "") : c === "removed" ? "removed" : c === "closed" ? "closed" : c === "late" ? "late" : "changed";
+  return el("span", {"class":"cg" + (cls ? " " + cls : "")}, c === "closed" ? T("Closed").toLowerCase() : c === "late" ? T("Late").toLowerCase() : c === "state" ? T("State").toLowerCase() : T(String(c)));
+}
+function cmpTotal(){
+  if (!CMP) return 0;
+  return rowsIn(CMP.items).filter(function(r){ return r.c !== "changed" || r.mark === true; }).length + rowsIn(CMP.links).filter(function(r){ return r.c !== "changed" || r.mark === true; }).length +
+    rowsIn(CMP.units).length + rowsIn(CMP.drift).length + (Array.isArray(CMP.drift_count) ? 1 : 0) + rowsIn(CMP.security).length + rowsIn(CMP.figures).length;
+}
+function changes(sec){
+  var it = rowsIn(CMP.items), lk = rowsIn(CMP.links), un = rowsIn(CMP.units), dr = rowsIn(CMP.drift), sc = rowsIn(CMP.security), fg = Array.isArray(CMP.figures) ? rowsIn(CMP.figures) : null;
+  var dc = Array.isArray(CMP.drift_count) ? CMP.drift_count : null, unitBy = O();
+  UNITS.forEach(function(u){ unitBy[String(u.id)] = u; });
+  function n(list, c){ return list.filter(function(r){ return r.c === c && (c !== "changed" || r.mark === true); }).length; }
+  head(sec, T("Changes since") + " " + SINCE, SINCE + " → " + valueText(CMP.to || M.generated) + " · " + (M.external ? "items matched by kind and name; drift as a count, no security" : "items matched by id; security as totals only"));
+  if (!cmpTotal() && !it.length && !lk.length){ sec.appendChild(el("div", {"class":"empty"}, "Nothing changed between the two models: no item, link, unit of work or drift row was added, removed or changed" + (fg ? ", and no figure moved." : ". The figures were not compared."))); return; }
+  /* 1. how much changed, in five numbers */
+  var stats = el("div", {"class":"stats n5 many odd"}); stats.style.setProperty("--cols", 5);
+  function card(label, bits, note){
+    var c = el("div", {"class":"card stat"}), nn = el("div", {"class":"n cgn"});
+    c.appendChild(put(el("div", {"class":"l"}), el("span", null, T(label))));
+    bits.forEach(function(x, i){ put(nn, i ? " " : "", el("span", {"class":x[2] || ""}, x[0])); });
+    put(c, nn, el("div", {"class":"d"}, note)); stats.appendChild(c);
+  }
+  function trio(list){ var a = n(list, "added"), r = n(list, "removed"), c = n(list, "changed"); return [["+" + a, 0, a ? "add" : "z"], ["−" + r, 0, r ? "rem" : "z"], ["~" + c, 0, c ? "" : "z"]]; }
+  function duo(a, b){ return [[String(a), 0, a ? "" : "z"], ["·", 0, "z"], [String(b), 0, b ? "" : "z"]]; }
+  var trioNote = T("added") + " · " + T("removed") + " · " + T("changed"), duoNote = T("opened") + " · " + T("Closed").toLowerCase();
+  card("Items", trio(it), trioNote); card("Links", trio(lk), trioNote);
+  card("Units of work", duo(n(un, "opened"), n(un, "closed")), duoNote);
+  if (dc) card("Drift rows", [[valueText(dc[0]), 0, "z"], ["→", 0, "z"], [valueText(dc[1])]], T("Before") + " → " + T("Now"));
+  else card("Drift rows", duo(n(dr, "opened"), n(dr, "closed")), duoNote);
+  card("Figures", fg ? [[String(fg.length), 0, fg.length ? "" : "z"]] : [["not compared", 0, "z"]], fg ? T("changed") : "no previous figures file");
+  if (!fg) stats.lastChild.querySelector(".n").classList.add("s");
+  sec.appendChild(stats);
+  /* 2. the rows: one per thing added or removed, one per field that changed */
+  function flat(list){
+    var out = [];
+    list.forEach(function(r){
+      if (r.c !== "changed"){ out.push({r:r, c:r.c, f:"", a:r.c === "removed" ? r.level : "", b:r.c === "added" ? r.level : "", lf:"level"}); return; }
+      arr(r.ch).forEach(function(c){ if (Array.isArray(c)) out.push({r:r, c:"changed", f:fieldName(c[0]), a:c[1], b:c[2], lf:c[0], drop:r.drop === true && c[0] === "level", again:r.mark !== true}); });
+    });
+    return out;
+  }
+  function fold(blk, t, what){                              /* rows that only say an item was verified again are kept folded */
+    var rest = t.rowsOf.filter(function(x){ return x.r.again === true; }); if (!rest.length) return;
+    var line = el("div", {"class":"tools np"}), more = el("button", {type:"button", "class":"btn", "aria-expanded":"false"}), open = false;
+    line.style.margin = "12px 0 0";
+    function set(v){ open = v; rest.forEach(function(x){ x.tr.hidden = !open; }); more.setAttribute("aria-expanded", open ? "true" : "false"); more.textContent = open ? T("Close") : T("All") + " " + t.rowsOf.length; }
+    more.addEventListener("click", function(){ set(!open); });
+    put(line, more, el("span", {"class":"m"}, rest.length + " " + what + " verified again, with no other change")); set(false);
+    folds.push(function(){ set(true); }); blk.appendChild(line);
+  }
+  var cells = [["Field","f"],["Before", function(x){ return fieldCell(x.lf, x.a); }],["Now", function(x){ return fieldCell(x.lf, x.b, x.drop); }]], b, t;
+  if (it.length){
+    b = block(sec, "Items");
+    t = table([["Change", function(x){ return chgTag(x.c); }, "nw"],["Item", function(x){ return x.r.label; }],["Kind", function(x){ return x.r.kind; }]].concat(cells), flat(it),
+      {pick:function(x){ var id = x.r.id, vs = x.c === "removed" || id === undefined || id === null ? [] : mapViewsOf(id); if (vs.length) jump(vs[0], id); }});
+    b.appendChild(t); fold(b, t, "items");
+  }
+  if (lk.length){
+    b = block(sec, "Links");
+    t = table([["Change", function(x){ return chgTag(x.c); }, "nw"],["From", function(x){ return x.r.from; }],["", function(x){ return x.r.kind; }],["To", function(x){ return x.r.to; }]].concat(cells), flat(lk));
+    b.appendChild(t); fold(b, t, "links");
+  }
+  if (un.length){
+    b = block(sec, "Units of work");
+    t = table([["Change", function(x){ return chgTag(x.c); }, "nw"],["Unit","label"],["Before","from"],["Now","to"]], un,
+      {pick:function(x){ var u = x.id === undefined || x.id === null ? null : unitBy[String(x.id)]; if (u) pickUnit(u, true); }});
+    selWatch.push((function(tt){ return function(){ tt.rowsOf.forEach(function(x){ var u = x.r.id === undefined || x.r.id === null ? null : unitBy[String(x.r.id)]; x.tr.classList.toggle("sel", !!u && selected("unit", u)); }); }; })(t));
+    b.appendChild(t);
+  }
+  if (dr.length){
+    b = block(sec, "Drift");
+    b.appendChild(table([["Change", function(x){ return chgTag(x.c); }, "nw"],["Kind","kind","nw"],["What","what"]], dr,
+      {pick:function(x){ var hit = null; arr(M.drift).forEach(function(d){ if (!hit && d && typeof d === "object" && String(d.kind) === x.kind && String(d.what) === x.what) hit = d; }); if (hit && x.c === "opened") pickDrift(hit, true); }}));
+  }
+  if (sc.length){
+    b = el("div", {"class":"blk"}); b.appendChild(el("h2", null, "Security, as totals only")); sec.appendChild(b);
+    b.appendChild(table([["What","what"],["Before", function(x){ return valueText(x.from); }, "num"],["Now", function(x){ return valueText(x.to); }, "num"]], sc));
+  }
+  if (fg && fg.length){
+    b = block(sec, "Figures");
+    b.appendChild(table([["Figure","label"],["Before", function(x){ return cut(valueText(x.from), 80); }],["Date","from_date","nw"],["Now", function(x){ return cut(valueText(x.to), 80); }],["Date","to_date","nw"]], fg));
+  }
+}
+
 function overview(sec){
   var lv = count(NODES, "level"), sc = secCounts();
   var dates = NODES.map(function(n){ return n.verified; }).filter(Boolean).sort();
@@ -2879,6 +3329,7 @@ function overview(sec){
     if (ns === 7) stats.firstChild.classList.add("w2");
     sec.appendChild(stats);
   }
+  deliveryPerf(sec);
 
   /* 3. the release history, and beside it what the last three closed units were about */
   var rowA = el("div", {"class":"lead"}), hist = el("div", {"class":"card hist"}), hh = el("div", {"class":"ch"}), holder = el("div", {"class":"track"});
@@ -2937,7 +3388,7 @@ function overview(sec){
   /* every other figure that carries a series, titled with the figure's own label. Where the values are not numbers
      (the version each file states), each value is written and no bar is drawn */
   FACTS.forEach(function(x){
-    if (!x || typeof x !== "object" || !Array.isArray(x.series) || (x.id !== undefined && drawn[x.id])) return;
+    if (!x || typeof x !== "object" || !Array.isArray(x.series) || x.id === "module_status" || (x.id !== undefined && drawn[x.id])) return;
     if (x.id !== undefined) drawn[x.id] = 1;
     var rs = rowsOf(x).slice(0, 40);
     var plain = x.id === "versions" || rs.some(function(r){ return typeof r[1] !== "number" || !isFinite(r[1]); });
@@ -3007,7 +3458,10 @@ function overview(sec){
     var cols = [["Figure","label"],["Value", function(x){ return valueText(x.value); }],
       ["Before", function(x){ var p = x.previous; return p && typeof p === "object" && !Array.isArray(p) && own(p, "value") ? valueText(p.value) + (p.date ? " (" + valueText(p.date) + ")" : "") : ""; }],
       ["Date","date","nw"],["", function(x){ return x.heuristic ? T("estimate") : ""; }]];
-    if (!M.external) cols.push(["How it was produced","command","src"]);
+    if (!M.external){
+      cols.push(["How it was produced","command","src"]);
+      det.appendChild(el("p", {"class":"sub fn"}, T("Change it in") + ": " + T("the source the figure is read from") + "; " + T("the page updates at the next run")));
+    }
     det.appendChild(table(cols, FACTS)); fb.appendChild(det);
   }
   if ((M.sources_not_read||[]).length){
@@ -3075,7 +3529,7 @@ function roadmap(sec){
   var prog = UNITS.filter(function(u){ return unitState(u) === "progress"; }), plan = UNITS.filter(function(u){ return unitState(u) === "planned"; });
   var late = UNITS.filter(function(u){ return u.state !== "closed" && unitLate(u); }).length, cards = [];
   head(sec, T("Roadmap"), prog.length + " " + T("In progress").toLowerCase() + " · " + plan.length + " " + T("Planned").toLowerCase() + (late ? " · " + late + " " + T("Late").toLowerCase() : "") + " · " + (M.generated || ""));
-  if (!UNITS.length){ sec.appendChild(el("div", {"class":"empty"}, "No units of work in the model. A unit is a release, a milestone, an epic, a sprint or a phase, with its state and its dates.")); return; }
+  if (!UNITS.length){ sec.appendChild(el("div", {"class":"empty"}, "No units of work in the model. A unit is a release, a milestone, an epic, a sprint or a phase, with its state and its dates.")); modulesBlock(sec); return; }
   var tc = el("div", {"class":"card"}), th = el("div", {"class":"ch"}), holder = el("div");
   put(th, el("h3", null, T("Units of work")), unitKeys()); put(tc, th, holder); sec.appendChild(tc);
   var tl = timeline(holder, UNITS);
@@ -3101,6 +3555,7 @@ function roadmap(sec){
   });
   sec.appendChild(cols);
   selWatch.push(function(){ cards.forEach(function(x){ x[0].classList.toggle("sel", selected("unit", x[1])); }); });
+  modulesBlock(sec);
   block(sec, "Units of work").appendChild(unitsTable());
 }
 
@@ -3188,10 +3643,11 @@ function build(v){
   if (built[v]) return; built[v] = 1;
   var sec = sections[v];
   if (v === "overview") overview(sec); else if (v === "releases") releases(sec); else if (v === "roadmap") roadmap(sec);
-  else if (v === "security") security(sec); else if (v === "drift") drift(sec);
+  else if (v === "security") security(sec); else if (v === "drift") drift(sec); else if (v === "changes") changes(sec);
   else {
     var g = viewGraph(v, false);
     head(sec, T(VIEW_NAME[v]), g.nodes.length + " " + T("items") + ", " + g.edges.length + " " + T("links"));
+    if (v === "delivery") deliveryPerf(sec);
     mapView(sec, v);
     if (v === "delivery" && (M.units||[]).length) block(sec, "Units of work").appendChild(unitsTable());
   }
@@ -3220,6 +3676,7 @@ function navCount(v){
   if (v === "overview") return ["", false];
   if (v === "releases") return [CLOSED_U.length, !CLOSED_U.length];
   if (v === "roadmap") return [UNITS.length - CLOSED_U.length, !UNITS.length];
+  if (v === "changes") return ["", !cmpTotal()];               /* its name carries a date: no room for a count beside it */
   if (v === "security") return [sc && !(nr(sc.findings) && nr(sc.alerts)) ? total(sc.findings) + total(sc.alerts) + (nr(sc.findings) || nr(sc.alerts) ? "+?" : "") : "?", false];
   if (v === "drift") return [(M.drift||[]).length, !(M.drift||[]).length];
   var n = viewGraph(v, false).nodes.length; return [n, !n];
@@ -3228,11 +3685,11 @@ GROUPS.forEach(function(gp){
   var vs = VIEWS.filter(function(v){ return v[2] === gp[0]; }); if (!vs.length) return;
   var box = el("div", {"class":"grp"}); box.appendChild(el("div", {"class":"grp-l"}, gp[0] === "risk" ? gp[1] : T(gp[1])));
   vs.forEach(function(v){
-    var n = navCount(v[0]), b = el("button", {type:"button", "class":"nv" + (n[1] ? " zero" : ""), "data-v":v[0], title:T(v[1])});
-    put(b, icon(v[0]), el("span", {"class":"nm"}, T(v[1])), n[0] === "" ? null : el("span", {"class":"ct"}, n[0]));
+    var n = navCount(v[0]), b = el("button", {type:"button", "class":"nv" + (n[1] ? " zero" : ""), "data-v":v[0], title:vTitle(v)});
+    put(b, icon(v[0]), el("span", {"class":"nm"}, vTitle(v)), n[0] === "" ? null : el("span", {"class":"ct"}, n[0]));
     b.addEventListener("click", function(){ show(v[0]); });
     box.appendChild(b); navOf[v[0]] = b;
-    var s = el("section", {"data-v":v[0], "aria-label":T(v[1])}); sections[v[0]] = s; main.appendChild(s);
+    var s = el("section", {"data-v":v[0], "aria-label":vTitle(v)}); sections[v[0]] = s; main.appendChild(s);
   });
   tabs.appendChild(box);
 });
@@ -3247,7 +3704,7 @@ var palList = el("ul", {id:"pal-list", role:"listbox"}), palItems = [], palHits 
     var s = el("span"); x[0].forEach(function(k){ s.appendChild(el("kbd", null, k)); }); put(s, x[1]); foot.appendChild(s);
   });
   put(pal, f, palList, foot); pal.setAttribute("aria-label", T("Search"));
-  VIEWS.forEach(function(v){ palItems.push({ic:v[0], name:T(v[1]), ty:T("View"), view:true, hay:T(v[1]).toLowerCase(), go:function(){ show(v[0]); }}); });
+  VIEWS.forEach(function(v){ palItems.push({ic:v[0], name:vTitle(v), ty:T("View"), view:true, hay:vTitle(v).toLowerCase(), go:function(){ show(v[0]); }}); });
   NODES.forEach(function(n){
     if (!n || typeof n !== "object") return;
     var vs = mapViewsOf(n.id); if (!vs.length) return;
@@ -3362,6 +3819,20 @@ def load(path: Path, what: str):
         sys.exit(f"{what} cannot be read: {safe(path)} ({safe(e)})")
 
 
+def read_facts(path: Path, what: str) -> list:
+    """The figures of a figures file, checked the same way whichever model they belong to."""
+    raw = load(path, what)
+    facts = raw.get("facts", []) if isinstance(raw, dict) else raw
+    if not isinstance(facts, list) or any(not isinstance(f, dict) for f in facts):
+        sys.exit(f"{what} has no list of facts: {safe(path)}")
+    fp: list[str] = []
+    secrets_walk(facts, "figures", fp)
+    fp += check_figures(facts)
+    if fp:
+        stop(path, fp)
+    return facts
+
+
 def stop(src, problems: list[str]) -> None:
     print(f"{len(problems)} problem(s) in {safe(src)}, nothing built:")
     for p in problems:
@@ -3387,6 +3858,9 @@ def main() -> None:
                     help="print the items of one view as a Markdown table; 'units' prints the units of work")
     ap.add_argument("--summary", action="store_true", help="print a short Markdown summary")
     ap.add_argument("--diff", metavar="OLD_MODEL", help="print what changed since an older model, as a Markdown list; with --external, between the two external copies")
+    ap.add_argument("--compare", metavar="OLD_MODEL", help="with a page to write: add the view 'Changes since <date of that model>' and mark on the maps "
+                                                           "what was added and what changed; the older model is validated like this one")
+    ap.add_argument("--compare-facts", metavar="OLD_FACTS", help="with --compare: the figures file of that older model, for the figures that moved")
     ap.add_argument("--posture", action="store_true", help="with --restricted: print the security posture for an outside copy, counts only")
     ap.add_argument("--findings", action="store_true", help="with --restricted: print the findings, the areas not checked and the alerts in full, for the internal dossier")
     a = ap.parse_args()
@@ -3399,6 +3873,11 @@ def main() -> None:
         sys.exit(f"--include takes {', '.join(EXT_OPTIONAL)}: the network view and the security view never leave")
     if (a.posture or a.findings) and not a.restricted:
         sys.exit("--posture and --findings read the security register: add --restricted FILE")
+    if a.compare_facts and not a.compare:
+        sys.exit("--compare-facts goes with --compare OLD_MODEL")
+    if a.compare and (a.check or a.mermaid or a.table or a.summary or a.diff or a.posture or a.findings):
+        sys.exit("--compare adds a view to the page: give the page to write, without --check, --mermaid, --table, --summary, "
+                 "--diff, --posture or --findings. --diff prints the same comparison as a list")
     if (a.focus is not None or a.direction != "LR") and not a.mermaid:
         sys.exit("--focus and --direction go with --mermaid VIEW")
     if a.depth != 1 and a.focus is None:
@@ -3416,7 +3895,10 @@ def main() -> None:
 
     src = Path(a.model)
     old_path = Path(a.diff).expanduser() if a.diff else None
-    for q in (src, Path(a.facts) if a.facts else src.with_name("facts.json"), Path(a.restricted).expanduser() if a.restricted else None, old_path):
+    cmp_path = Path(a.compare).expanduser() if a.compare else None
+    cmpf_path = Path(a.compare_facts).expanduser() if a.compare_facts else None
+    for q in (src, Path(a.facts) if a.facts else src.with_name("facts.json"), Path(a.restricted).expanduser() if a.restricted else None, old_path,
+              cmp_path, cmpf_path):
         if q is not None and q.is_symlink():
             sys.exit("an input is a symbolic link: it could point at a file that is not the product's. Nothing built")
     model = load(src, "model")
@@ -3427,14 +3909,7 @@ def main() -> None:
     facts_path = Path(a.facts) if a.facts else src.with_name("facts.json")
     facts = []
     if facts_path.exists():
-        raw = load(facts_path, "figures file")
-        facts = raw.get("facts", []) if isinstance(raw, dict) else raw
-        if not isinstance(facts, list) or any(not isinstance(f, dict) for f in facts):
-            sys.exit(f"figures file has no list of facts: {safe(facts_path)}")
-        fp: list[str] = []
-        secrets_walk(facts, "figures", fp)
-        if fp:
-            stop(facts_path, fp)
+        facts = read_facts(facts_path, "figures file")
     elif a.facts:
         sys.exit(f"figures file not found: {safe(facts_path)}")
 
@@ -3460,6 +3935,21 @@ def main() -> None:
         if old.get("external") is True and not (a.external or model.get("external") is True):
             sys.exit("the older model is an external copy: add --external, and the two are compared as external copies")
 
+    prev, prev_facts = None, None                          # the model to compare with: validated like this one, refused the same way
+    if cmp_path is not None:
+        prev = load(cmp_path, "previous model")
+        problems = validate(prev)
+        if problems:
+            stop(cmp_path, problems)
+        if prev.get("external") is True and not (a.external or model.get("external") is True):
+            sys.exit("the previous model is an external copy: add --external, and the two are compared as external copies")
+        if str(prev.get("generated")) > str(model.get("generated")):
+            sys.exit("the previous model is dated after this one: give the two the other way round")
+        if cmpf_path is not None:
+            prev_facts = read_facts(cmpf_path, "previous figures file")
+        elif prev.get("external") is True:                  # an external model carries its own open figures
+            prev_facts = [f for f in prev.get("facts", []) if isinstance(f, dict)]
+
     if model.get("external") is True:                       # already an external copy: it can only stay one
         if restricted:
             sys.exit("an external model cannot carry the security register: build the internal page from the full model")
@@ -3468,6 +3958,11 @@ def main() -> None:
         model, facts = external(model, facts, include)
     elif a.external:
         model, facts = external(model, facts, include)
+    if prev is not None:
+        prev.pop("facts", None)
+        if a.external:                                      # both sides through the same allowlist, with the same views, before anything is compared
+            prev, kept = external(prev, prev_facts or [], include)
+            prev_facts = None if prev_facts is None else kept
     wide = [v for v in model.get("external_views", []) if v in EXT_OPTIONAL] if a.external else []
     if a.external and a.env is not None:
         sys.exit("--env does not go with --external: the copy that leaves carries no env")
@@ -3529,17 +4024,22 @@ def main() -> None:
     if out.suffix.lower() == ".json":
         if not a.external:
             sys.exit("a .json output is the external model: add --external")
+        if prev is not None:
+            sys.exit("--compare adds a view to the page: it does not go with a .json output")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(dict(model, facts=facts), indent=2, ensure_ascii=False) + "\n")
         print(f"ok   {safe(out)}: external model, {summary_line}")
         return
     title = f"{model.get('product') or 'System'}: system view"
+    changes = compare(prev, model, prev_facts, facts) if prev is not None else None
     parts = {"TITLE": re.sub(r"[<>&]", "", title), "MODEL": embed(model),
-             "CFG": embed({"viewRules": VIEW_RULES, "facts": facts, "restricted": restricted, "labelKeys": LABEL_KEYS})}
+             "CFG": embed({"viewRules": VIEW_RULES, "facts": facts, "restricted": restricted, "labelKeys": LABEL_KEYS, "compare": changes})}
     html = re.sub(r"__(TITLE|MODEL|CFG)__", lambda k: parts[k.group(1)], PAGE)   # one pass: model text is never re-scanned
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
     print(f"ok   {safe(out)}: {build_name} build, {summary_line}, {len(html) // 1024} KB")
+    if changes is not None:
+        print("     " + compare_line(changes))
 
 
 if __name__ == "__main__":

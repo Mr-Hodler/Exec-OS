@@ -301,6 +301,148 @@
     "collateral-pitch-ops",
     "investor-management-ops"
    ]
+  },
+  {
+   "n": "security-audit-ops",
+   "g": "Security",
+   "q": "Is the code and its configuration safe, read without touching anything that runs?",
+   "reach": [
+    "A repository has to be audited before a release, a due diligence or a new customer",
+    "Dependencies and licences need checking, or a secret may be in the history",
+    "The configuration of the host, the cloud edge, the domain and the mail has never been reviewed",
+    "The product is an AI application and nobody has looked at it as one"
+   ],
+   "nf": [
+    {
+     "w": "attacking the running system",
+     "o": "pentest-ops"
+    },
+    {
+     "w": "judging whether the tests protect the code",
+     "o": "test-quality-ops"
+    },
+    {
+     "w": "the dashboard and the trend between two audits",
+     "o": "engineering-report"
+    },
+    {
+     "w": "fixing what it finds",
+     "o": "the engineers"
+    }
+   ],
+   "gives": [
+    "Findings with severity, reproducible proof, file and line, a fix and the test that covers it",
+    "The top three issues first, and a summary a non-specialist can read",
+    "A dated, immutable evidence bundle for compliance"
+   ],
+   "rule": "<b>Read-only, and never on production.</b> A finding without a reproducible proof is not a finding; what was not checked is listed.",
+   "feeds": [
+    "engineering-report"
+   ]
+  },
+  {
+   "n": "pentest-ops",
+   "g": "Security",
+   "q": "What can someone actually do to the running system, and what breaks under real use?",
+   "reach": [
+    "The live perimeter and the API have never been tested from outside",
+    "Tokens, roles and access rules need to be attacked, not only read",
+    "You want to know whether it survives two users at once, a slow network or absurd input"
+   ],
+   "nf": [
+    {
+     "w": "reading the code and the configuration",
+     "o": "security-audit-ops"
+    },
+    {
+     "w": "the product under ordinary use, feature by feature",
+     "o": "app-quality-ops"
+    },
+    {
+     "w": "the dashboard",
+     "o": "engineering-report"
+    }
+   ],
+   "gives": [
+    "A test plan the owner approves before anything runs",
+    "Findings with proof and remedy, by area",
+    "A configuration-driven kit to run it again"
+   ],
+   "rule": "<b>Only on systems the user owns, with an explicit go.</b> Production gets reads and unauthenticated probes; full attacks run on a local copy; nothing destructive without confirmation.",
+   "feeds": [
+    "engineering-report"
+   ]
+  },
+  {
+   "n": "test-quality-ops",
+   "g": "Security",
+   "q": "Do the tests actually catch a defect, or are they only green?",
+   "reach": [
+    "Coverage is high and bugs still reach production",
+    "A calculation or a transformation is tested with a handful of examples",
+    "You need to know which parts of the code no test would defend"
+   ],
+   "nf": [
+    {
+     "w": "security defects in the code",
+     "o": "security-audit-ops"
+    },
+    {
+     "w": "the application used as a person would",
+     "o": "app-quality-ops"
+    },
+    {
+     "w": "the dashboard",
+     "o": "engineering-report"
+    }
+   ],
+   "gives": [
+    "Surviving mutants: the defects no test noticed",
+    "Properties that should hold over generated inputs",
+    "Coverage read honestly, with the test that would close each weakness"
+   ],
+   "rule": "<b>Never weakens a test to make it pass.</b> Coverage is not a quality score by itself; every weakness carries a reproducible proof.",
+   "feeds": [
+    "engineering-report"
+   ]
+  },
+  {
+   "n": "app-quality-ops",
+   "g": "Product",
+   "q": "What is wrong, or could be better, when a real person uses the application?",
+   "reach": [
+    "The application has to be tried end to end before a launch",
+    "Onboarding, empty states or the phone layout have never been looked at as a user would",
+    "Product, marketing or support want a prioritised list of what to improve"
+   ],
+   "nf": [
+    {
+     "w": "security attacks",
+     "o": "pentest-ops"
+    },
+    {
+     "w": "the quality of the automated tests",
+     "o": "test-quality-ops"
+    },
+    {
+     "w": "deciding what gets built",
+     "o": "Founder-OS product-manager"
+    },
+    {
+     "w": "the dashboard",
+     "o": "engineering-report"
+    }
+   ],
+   "gives": [
+    "Every feature exercised with real clicks and taps, on desktop and phone",
+    "Usability, accessibility, performance and resilience findings with evidence",
+    "A prioritised list of improvements"
+   ],
+   "rule": "<b>On a test copy, never in production.</b> Success, time and errors are measured, not guessed.",
+   "feeds": [
+    "engineering-report",
+    "Founder-OS product-manager"
+   ]
   }
  ],
  "gloss": [
