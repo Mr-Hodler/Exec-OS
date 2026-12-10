@@ -35,6 +35,7 @@ Rules that override everything else:
 ### Hard formatting bans
 
 - **Never use an em dash anywhere.** No bare URLs. No internal codes.
+- **Look.** Documents (memos, plans, letters, briefs) carry the brand where one exists, otherwise the default Google style: the built-in styles only, Arial 11, left aligned, tables with a bold header row, no fill and column widths set. Workbooks: Arial 10, black text, no fills, header in row 1, bold, frozen and filtered; the input and placeholder fills only in a model. Decks keep the brand. **None of them carries AI-style decoration**: no kicker or eyebrow, no spaced capitals, no grey micro title, no coloured band or header row, no decorative rule (`standards/print-and-build.md`, `standards/deck-kit.md`). A length asked for is counted on the export.
 
 ---
 

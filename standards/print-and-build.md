@@ -14,13 +14,23 @@ A first teaser at 6 to 7 pt in light grey was rejected on sight: unreadable on p
 | Sources | 7 pt |
 | Grey text | no lighter than `#374151` |
 
-- Dense tables in a sans with tabular figures (Source Sans 3 or the brand's sans), so columns of numbers align.
+- Dense tables in a sans with tabular figures (Arial or the brand's sans), so columns of numbers align. **Every table has its column widths set**: the long column wide, the short ones narrow; left to the default, rows double in height and the page count breaks.
 - **Print the document in greyscale before delivery** and read every chart: a series distinguished only by hue is a series nobody can read on a printer.
 - One idea per slide or block, a chart or a stat block instead of a paragraph where the content is a number.
 
+## Documents: the default Google style
+
+Where the issuer has no brand tokens, a memo, a dossier, a letter or a report looks like a file made by hand in Google Docs with the default style: **the built-in styles only (Title or Heading 1, Heading 2, Normal text), Arial 11, left aligned.** No serif body, no justified text. With a brand, the brand's fonts and text colours replace those, and nothing else changes.
+
+**No AI-style decoration, with or without a brand**, in documents and workbooks alike: no small grey label above a heading (kicker, eyebrow), no spaced capitals, no grey micro title, no coloured section band, no coloured or grey header row, no grey title row above a table, no decorative rule. A table header is bold.
+
+**No internal id in a document meant for people**: names only.
+
+**Open the rendered file before delivery** and look for anything a default Google file would not have: a fill, a grey label, an odd font, a merged header. Remove it.
+
 ## Page count is part of the spec
 
-Any edit can change pagination. The build **asserts the expected page count and fails if it differs**; the expected count is set deliberately, not read off the output.
+Any edit can change pagination. The build **asserts the expected page count and fails if it differs**; the expected count is set deliberately, not read off the output. **A length the reader asked for ("two pages at most") is that expected count**, checked on the exported PDF, never estimated from words.
 
 ```python
 from pypdf import PdfReader
@@ -65,4 +75,4 @@ Where neither renderer is available, say so, deliver the HTML, and state which c
 
 ## Self-contained
 
-Single file, no external assets at view time. Charts as base64 PNG or inline SVG; fonts system-safe or embedded. The look comes from the issuer's brand tokens where they exist, otherwise neutral ink and grey, never a colour that reads as a brand choice.
+Single file, no external assets at view time. Charts as base64 PNG or inline SVG; fonts system-safe or embedded. The look comes from the issuer's brand tokens where they exist; otherwise a document follows the default Google style above and an HTML page neutral ink and grey, never a colour that reads as a brand choice.

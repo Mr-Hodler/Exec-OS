@@ -4,7 +4,13 @@ Read when the mode is Prototype: before writing screens, state, actions or walkt
 
 ## What the page is
 
-A numbered top bar with the sections present: the brief, one section per variant, Compare (two variants or more), How we got here, Decision. In a variant's section: a device the viewer taps, which keeps its state from screen to screen; a row of walkthroughs that play it by themselves, with Stop; the switches (captions, reduce motion, reset, expand to the window, light or dark in the top bar); under it the facts and what the page counted. `h` flashes once what can be tapped, `p` shows where each image came from, Escape leaves the expanded view.
+A numbered top bar with the tabs present: Brief, Prototype, Complexity, Threats, How we got here, Decision, Sources; the assumption switch, the hint, the provenance and light or dark sit at its end.
+
+- **Brief**: the headline, the ways compared, "30 seconds" (three or four cards, each with a figure the page computes and a button that plays that walkthrough on both phones), what to judge and what not, the glossary.
+- **Prototype**: with one variant, its device, its walkthroughs and its facts. With two or more, **two phones side by side**, each with its own picker of the variant it shows, both driven by the same walkthrough buttons on one clock; under them the facts with every variant as a column, what the page counted, and the open items beside them. The switches: captions, reduce motion, reset, expand to the window.
+- **Complexity** and **Threats**: below. **Sources**: the one numbered list, and where what is shown came from.
+
+`h` flashes once what can be tapped, `p` shows where each image came from, Escape leaves the expanded view.
 
 It is a small state machine played by the engine, not code, and nothing in its data is an expression.
 
@@ -35,6 +41,7 @@ What a screen does by itself when it is shown is its `enter` list. The engine fo
 **Walkthroughs** (`flows`). Each is one job in the user's words, two to eight steps, each step one user action: `tap` a block or a part of it, `type` a text, or `wait`. A walkthrough always starts from the first screen and the initial values, which is what makes two variants comparable. A caption says what the user gets, not what the cursor does, and holds no figure. A wait the user really faces (a mail to read, an approval by someone else) is a `wait` step with a caption, never cut.
 
 - **How many:** two to five. The ones that show the difference, one that is identical on every side (the control), and the one where things go wrong (a lost device, an empty list).
+- **Named by the point in the lifecycle**: "First launch", "Add a second wallet", "Lost phone". Never a bare verb ("Get a wallet", "Use the app"): the engine refuses a title that starts with get, use, open, do, try or see.
 - **Dead ends say so.** A row or a button the prototype does not wire answers with a toast ("Not part of this prototype"), so a viewer who strays is not left with a dead screen.
 - **The validator plays every walkthrough** against the machine before anything is built. A step that taps something not on the screen at that moment, or something that does nothing, is refused with its number.
 
@@ -50,7 +57,19 @@ What a screen does by itself when it is shown is its `enter` list. The engine fo
 - **Nobody wins every row.** The engine refuses a table where one variant is better or equal on every weighed row. Keep the row where the other way is stronger. A row whose answer was taken elsewhere is marked `decided_elsewhere` and not weighed; `judge.assumes` then names that decision.
 - **Each side at its own fidelity.** A variant may say `fidelity` itself. It never wears frames or tokens that belong to another.
 
-In the compare view two devices play the same walkthrough on one clock. Identical steps stay in step; a shorter way finishes first, and that is the point.
+The two phones play the same walkthrough on one clock. Identical steps stay in step; a shorter way finishes first, and that is the point.
+
+## Beyond the device: what a person carries, what each way survives
+
+Taps are one cost. The decision often turns on what a person must keep, and on what goes wrong. Keys in `references/data-schema.md`.
+
+- **Complexity.** Rows from a closed list: hardware to own, paper to keep, secrets to remember, outside parties to trust, and `other` with a label. A count per variant and per competitor, one weight per row, declared once and applied to every column; the page computes the score. Count the same way on every side: a card and a phone are each one piece of hardware.
+- **Competitors** are scored the same way, each with its source and date, read from Founder-OS `market-intel-gap` where it exists. A competitor is named only with its source.
+- **Claims.** Any sentence that compares a score or a count ("below every shared custody app", "the fewest taps") is a claim: the sentence, and its assertion (subject, operator, object, measure). The page shows what it computed beside it; a false one refuses the build. A comparing sentence outside the claims is refused.
+- **Threats.** Rows are threats, columns are variants, each cell a verdict with its reason and where it stops (`references/threat-presets.md`). Start from the preset of the product's kind; every variant loses at least one row.
+- **The assumption switch.** When the owner wants the target judged as finished, the page gets a switch ("Built today", "Finished"): the second state changes only the verdicts, counts and facts the data lists, every table it changes says so, the open items sit beside the facts, and the stamps and the row `built today` never change.
+- **Glossary.** The intake asks for the terms a viewer could stop at; they are defined on the first tab, and the words to watch are refused where they are used undefined.
+- **Words.** Each tab has a budget of words (defaults in the schema); a point is made on one tab. The brief says what to look at; the facts say it once.
 
 ## Playbook: one app, its real design, two ways of implementing one technology
 
@@ -92,7 +111,7 @@ python3 -B scripts/build_demo.py product-proto-<slug>.json product-proto-<slug>.
 python3 -B scripts/render_clip.py product-proto-<slug>.html <folder> --flow <id> --variant <id>
 ```
 
-`--check` prints what each walkthrough counts on each variant. Then tap through each variant by hand, play every walkthrough on every variant, stop one and continue by hand, play one in the compare view, look at both themes and at 390 px. The pass by someone who did not write it asks: what of each way exists today, and can I tell from the page alone? Is the judgement framed? Says who, for each fact?
+`--check` prints what each walkthrough counts on each variant, each claim with its values, what each variant loses, and the words per tab. Then tap through each variant by hand, play every walkthrough on both phones with every variant on a side at least once (`window.productDemo.fast(true)` for the quick run, once more at normal speed), stop one and continue by hand, switch the assumption and back, open a threat row, look at both themes and at 390 px. Export the text (`scripts/export_text.py`) for the independent pass. The pass by someone who did not write it asks: what of each way exists today, and can I tell from the page alone? Is the judgement framed? Says who, for each fact?
 
 **When one way has no design yet.** That side is built in `wireframe` fidelity and says so on its device. It never borrows a real frame or the tokens of the other way: a wireframe beside a real design is an honest picture of where the two stand.
 

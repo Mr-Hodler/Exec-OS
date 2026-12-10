@@ -75,4 +75,6 @@ A pattern is evidence of what users already know, not an argument that it suits 
 
 A figure is sourced, an `estimate` (the footnote says from what), or absent. A range is better than a false point. A figure that would change the decision if wrong is named in the footnote with what would size it: a third pilot, a paid test, a quote.
 
+The deck closes on a page the engine adds: the numbered list of every source its pages name; a page carries only the numbers.
+
 Last check: the headlines alone should tell the argument, and the decision pages alone should tell someone who missed the meeting what was asked.

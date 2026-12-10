@@ -78,6 +78,8 @@ Each is optional and opens with a headline that is a claim, not a topic.
 
 **Why it matters.** Two lists side by side: what today's approach proves, what the product adds. Then **one** measured comparison: two figures, today and with the product, each with a sentence and its source. A figure from a simulation or a model says `simulated` or `estimate` under the number.
 
+**Sources.** The last tab: every source the page names, numbered once; a figure carries only its number, which opens the list.
+
 **Compared.** A claim that concedes something ("Others record better. None of them decides in transit."), then the matrix. Rows are **categories** of alternatives, the status quo included (a spreadsheet, a script, doing nothing), with example names only where each has a source. Columns are capabilities a buyer would name, including those where others are stronger. `unknown` is an answer about someone else, never about the product. The note says where the product loses.
 
 Last check: switch to "Built today" and ask what a viewer would now believe that is not true. The note or the banner must say it.

@@ -2,6 +2,22 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.21.0] - 2026-12 - product-demo after its first real run; the default Google style for documents and workbooks
+
+**`product-demo`, thirteen fixes from a three-variant prototype built for a real decision.** What worked stays (no variant wins every row, a status on every claim, counts measured by the page, walkthroughs dry-run, where each scenario stops). What broke is fixed:
+- **A hand-built page is still checked.** It exports its data with a provided snippet and `build_demo.py --check-export` runs every rule on it; a full CSS theme can be given with `--css` instead of bypassing the engine.
+- **Sources in one place:** a numbered list on its own tab, a superscript inline. The rule is the same; the grey line under every box is gone.
+- **Less text:** a word budget per tab, and a check that flags the same point said on two tabs.
+- **Two phones side by side**, each with its own variant picker, driven by the same walkthrough buttons; the first tab opens with three or four "30 seconds" cards whose figures the page computes, each playing its walkthrough.
+- **A glossary** asked at intake and shown on the first tab; walkthroughs named by the point in the lifecycle, not by a generic verb.
+- **Complexity beyond taps:** hardware to own, paper to keep, secrets to remember, outside parties to trust, with declared weights and a computed score; competitors scored the same way with sources. A sentence that compares scores is a claim the engine evaluates, and a false one stops the build.
+- **A threat model:** threats against variants, a verdict, the reason and where it stops; a preset for consumer custody of money or keys; every variant loses at least one row.
+- **An assumption switch** (as built today, or finished) that recomputes what it changes, with the open items beside the built-today table.
+- **The independent pass is mandatory**, on the text exported per tab by `export_text.py`, with a cross-tab checklist.
+- Dark and light in every mode; how to share, said in a few lines; a preflight for the browser libraries, a fast mode for QA, page code in its own scope and a lint for colliding names.
+
+**The default Google style.** With no brand, documents use the built-in styles, Arial 11, left aligned; workbooks Arial 10, black text, no fills, a bold header row. No kickers, spaced capitals, coloured bands or decorative rules in any document, workbook or deck. Working lists (the investor CRM, the data-room logs) open on the list, one table per tab with its header frozen and filtered, every reference a clickable link, the legend in a Notes tab at the end. A requested length is measured on the exported file. Changed in `standards/` and in the skills that write documents.
+
 ## [v0.20.0] - 2026-12 - a guard that trusts properties, not names; engineering-report made followable; packages checked at the host
 
 **The production guard of the test kits, redesigned** (`pentest-ops`, `app-quality-ops`). The old guard let a writing test run when a host name looked like a test environment. A name is a label, not a property: a "staging" can share the production database or carry live payment and email keys, a preview and a production deployment share one platform suffix, and the guard only ever looked at the first address. Now:

@@ -59,6 +59,8 @@ Tracker columns (one row per investor):
 
 Flag unknown fields as `unknown` rather than guessing. Cite the source for every non-obvious fact.
 
+**The tracker is a working list** (SKILL.md, hard formatting bans): one flat table per tab with its header in row 1, frozen and filtered, no title row and no fill; `Investor` and `Source` are clickable links, never a URL typed as text; a grouping (a round, a geography) is a `Group` column, never a section label inside the tab. The first tab is the tracker itself; the stage words and the legend go in a `Notes` tab at the end.
+
 **Before a real round, with Founder-OS installed, these rows are not a separate file.** They are the `Investors` and `Programmes` tabs of the Founder-OS `lead-pipeline.xlsx`, keyed by the `L-nnn` id, with name, status, next action and follow-up held once in its `Leads` tab (Founder-OS `founder-os-config/references/lead-pipeline.md`). This skill fills the investor fields and the fit; at the round the rows move to `outreach.crm_location` with their ids. Without Founder-OS, the tracker above carries the same columns.
 
 **A grant or funding programme carries eligibility**: the condition as the programme states it, `met`, `blocked` or `to verify`, the source and the date it was read. A blocked programme stays in the list with its reason.

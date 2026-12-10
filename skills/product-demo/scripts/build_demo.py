@@ -6,6 +6,8 @@
     python3 -B build_demo.py data.json out.html --theme theme.json               # skin it with a product's own tokens
     python3 -B build_demo.py data.json out.html --assets folder                  # the images it may embed (default: <data name>-assets)
     python3 -B build_demo.py data.json --check --register clips.json             # also say which rendered clips are now stale
+    python3 -B build_demo.py data.json out.html --css theme.css                  # a full theme file, checked, after the engine's styles
+    python3 -B build_demo.py --check-export export.json                          # the export of a page built by hand, held to the same rules
 
 Four modes, chosen by the data's `mode`:
   demonstration  the product in use: scenarios played on a simulated stage (a map of moving things, a device
@@ -39,6 +41,14 @@ scripts/render_clip.py can step it frame by frame. Every key is named in
 a closed list here: an unknown key, an id that does not resolve, a figure without its source, a scenario that ends
 without a decision, a comparison the product wins in every column, a value shaped like a secret: all are refused,
 and nothing is written. references/data-schema.md is the schema in prose.
+
+What a page says beyond the device is checked on its words: every sentence that compares is a claim with an assertion
+the engine evaluates (a false one refuses the build); effort is counted beyond taps (hardware, paper, secrets, outside
+parties, weighed, competitors scored the same way); threats are judged per variant against a checklist and every
+variant loses one; an assumption switch judges the target as finished beside what is built today; sources are one
+numbered list; a tab has a budget of words; a point is said once; a glossary defines the terms. The same checks run on
+the export of a page built by hand. The page's own code is linted at every build: one scope, each name declared once,
+one class one meaning, and a theme file within its rules.
 
 The look follows the page of engineering-report: quiet neutral chrome, one accent, colour where it carries meaning.
 That design follows the unslop method by Damir Sokolovsky (@heydamir), licensed CC BY 4.0. Keep this credit in any copy.
@@ -126,11 +136,14 @@ LABEL_KEYS = (
     "Brief", "Compare", "How we got here", "Walkthroughs", "Stop", "Reset", "Expand", "Captions", "Reduce motion", "Hint", "Judge this", "Not this",
     "Decided by", "Held in", "If it changes", "What changes", "What does not", "Reference", "Target", "Facts", "user actions", "screens", "things typed", "Assumes",
     "Tried", "kept", "dropped", "learned", "for", "neutral", "against", "Left", "Right", "Try it", *FACT_KINDS[:-1],
+    "Prototype", "Sources", "What is shown", "30 seconds", "Play on both phones", "Glossary", "See", "Complexity", "Threats", "Weight", "Score", "Open items", "Judged as",
+    "Checklist", "Omitted", "below", "at most", "equal to", "at least", "above", "threats it fails", "threats it loses", "threats it holds", "facts for", "facts against",
+    "hardware to own", "paper to keep", "secrets to remember", "outside parties to trust", "consumer custody",
 )
 # The words that say what is real. They are the engine's: the page takes them from its own table for the page's `lang`
 # (en, it, de, fr, es, pt), never from `labels`, so that no data file can turn "simulated" or "coming soon" into something softer.
 OWN_WORDS = (*STATUSES, *BASES, "Everything shown is the target product, simulated.", "Coming soon", "Concept", "Rendering", "in build", "merged", "released",
-             "counted from the prototype", "decided elsewhere", "not applicable")
+             "counted from the prototype", "decided elsewhere", "not applicable", "holds", "holds in part", "fails", "computed by the page")
 THEME_KEYS = {"name", "mode", "accent", "accent_ink", "neutral", "font", "mono", "display", "radius", "radii", "surface", "source", "checked"}
 THEME_MODES = ("dark", "light", "auto")
 THEME_NEUTRALS = ("graphite", "warm", "ink")
@@ -193,6 +206,7 @@ class V:
         self.proto: dict | None = None         # the variant being read, while the screens of a prototype are checked
         self.once = False                      # a prototype reads its shared screens once per variant: the same problem is said once
         self.counts: list = []                 # per variant, what each walkthrough counts once played
+        self.report: list = []                 # what the checks of the words found to be true: claims that hold, words per tab
 
     def err(self, where: str, msg: str) -> None:
         if len(self.P) < 200 and not (self.once and f"{where}: {msg}" in self.P):
@@ -1965,7 +1979,8 @@ def check_facts(var: dict, w: str, v: V) -> dict:
 def check_prototype(d: dict, v: V) -> None:
     """A product the viewer tries, alone or as one to four ways of building the same thing compared like for like."""
     v.obj(d, "data", ("mode", "product", "generated", "audience", "frame", "brief", "variants", "flows"),
-          ("lang", "labels", "theme", "fidelity", "assets", "screens", "state", "start", "currency", "judge", "trail", "decision"))
+          ("lang", "labels", "theme", "fidelity", "assets", "screens", "state", "start", "currency", "judge", "trail", "decision",
+           "glossary", "watch", "competitors", "complexity", "claims", "threats", "assumptions", "thirty", "budget", "repeats"))
     v.once = True
     v.enum(d, "frame", "data", FRAMES)
     v.enum(d, "fidelity", "data", FIDELITIES)
@@ -2072,22 +2087,859 @@ def check_prototype(d: dict, v: V) -> None:
     if multi:
         if len(tables) != len(variants):
             v.err("variants", "every variant of a comparison carries its 'facts'")
-        marked = [r for _, t in tables for r in t.values() if r.get("decided_elsewhere") is True]
-        if marked and not (isinstance(j, dict) and "assumes" in j):
-            v.err("judge", "a fact is marked 'decided_elsewhere': 'judge.assumes' names that decision, its owner and the document that holds it")
-        rank = {"for": 3, "neutral": 2, "against": 1}
-        keys = [k for k in {k for _, t in tables for k in t} if sum(k in t for _, t in tables) >= 2
-                and all(t[k].get("weighs") in rank and t[k].get("decided_elsewhere") is not True for _, t in tables if k in t)]
-        if len(tables) >= 2 and not marked:
-            if not keys:
-                v.err("variants", "no fact is stated and weighed on two sides: a comparison holds at least one row that two variants share")
-            for i, t in tables:
-                beaten = any(rank[o[k]["weighs"]] > rank[t[k]["weighs"]] for k in keys if k in t for oi, o in tables if oi != i and k in o)
-                beats = any(rank[o[k]["weighs"]] < rank[t[k]["weighs"]] for k in keys if k in t for oi, o in tables if oi != i and k in o)
-                if beats and not beaten:
-                    v.err("variants", f"the variant '{safe(i, 40)}' is better or equal on every row of the facts: keep the rows where another way is stronger, or mark the row that was "
-                                      "'decided_elsewhere'. A table with no weakness is not believed")
+        nobody_wins(tables, j, v)
     v.counts = [(o["id"], o["counts"], o["never"]) for o in outs]
+    # what the page says beyond the device: effort, threats, the switch, claims, the glossary, its words per tab
+    vmap = {x["id"]: x for x, _ in variants if isinstance(x, dict) and isinstance(x.get("id"), str) and ID.fullmatch(x["id"]) and x["id"] not in RESERVED}
+    check_words(d, v, vmap, flow_ids, TAB_IDS)
+    if not v.P:
+        v.report = judge_words(export_of(d, v), v, counts_of(v))
+
+
+# ---------------------------------------------------------------- what the page says, checked on its words: the export
+
+# A comparison that a sentence makes is asserted, and the engine evaluates it. Effort counted beyond taps, threats per
+# variant, an assumption switch, a glossary, a budget of words per tab, one point said once. The same checks run on a
+# page built here and on the export of a page built by hand (--check-export).
+EXPORT = "product-demo/1"
+COMPLEXITY_KINDS = ("hardware to own", "paper to keep", "secrets to remember", "outside parties to trust", "other")
+CLAIM_OPS = ("below", "at most", "equal to", "at least", "above")
+METRICS = ("score", "row", "flow", "threats", "facts")
+FLOW_COUNTS = ("user actions", "screens", "things typed")
+THREAT_VERDICTS = ("holds", "partial", "fails", "not applicable")
+THREAT_CLASSES = ("fails", "loses", "holds")              # loses: fails or partial
+# The checklists a threat model is held against. Ids here, the wording in references/threat-presets.md.
+THREAT_PRESETS = {"consumer custody": ("theft-unlocked", "loss-no-backup", "loss-cloud-locked", "phishing-fake-app", "malware-update", "provider-breach-order",
+                                       "cloud-takeover", "provider-fooled", "vendor-gone", "hardware-loss", "home-disaster", "two-losses", "coercion", "inheritance")}
+GENERIC_VERBS = ("get", "use", "open", "do", "try", "see")
+COMPARE_WORDS = re.compile(r"\b(below|above|fewer|more|lower|higher|simpler|cheaper)\b", re.I)
+TAB_IDS = ("brief", "prototype", "complexity", "threats", "trail", "decision")
+BUDGET = {"brief": 250, "prototype": 220, "complexity": 160, "threats": 260, "trail": 260, "decision": 160}
+OTHER_BUDGET, SIMILAR, SAY_MIN = 250, 0.8, 5             # words for a tab the defaults do not name; the likeness of two sentences that say one thing; shorter sentences are not compared
+WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?", re.U)
+SENTENCE = re.compile(r"(?<=[.!?;:])\s+")
+
+
+def words(s: str) -> list:
+    return WORD.findall(s.lower()) if isinstance(s, str) else []
+
+
+def check_words(d: dict, v: V, variants: dict, flows: dict, tabs, export: bool = False) -> dict:
+    """The keys every prototype and every export share for what the page says: glossary, watch, competitors, complexity,
+    claims, threats, assumptions, thirty, budget, repeats. Read for their form; returns what the other checks need."""
+    out = {"competitors": {}, "rows": {}, "threats": {}, "states": [], "kinds": set()}
+    terms = {}
+    for g, gw in v.rows(d, "glossary", "data", 1, 24):
+        if v.obj(g, gw, ("term", "line"), ("see",)):
+            v.text(g, "term", gw, 40)
+            v.text(g, "line", gw, 200)
+            v.text(g, "see", gw, 40)
+            if isinstance(g.get("term"), str):
+                k = g["term"].strip().casefold()
+                if k in terms:
+                    v.err(gw, f"the term '{safe(g['term'], 40)}' is defined twice")
+                terms[k] = g
+    for g, gw in v.rows(d, "glossary", "data", 1, 24):
+        if isinstance(g, dict) and isinstance(g.get("see"), str) and g["see"].strip().casefold() not in terms:
+            v.err(gw, f"'see' names a term the glossary does not define: {safe(g['see'], 40)}")
+    out["terms"] = terms
+    out["watch"] = v.texts(d, "watch", "data", 1, 24, 40)
+    for c, cw in v.rows(d, "competitors", "data", 1, 8):
+        if v.obj(c, cw, ("id", "name", "kind", "source", "checked")):
+            v.text(c, "name", cw, 60)
+            v.text(c, "kind", cw, 40)
+            v.sourced(c, cw, need=True)
+    comp = v.ids(v.rows(d, "competitors", "data", 1, 8), "competitor")
+    for i in comp:
+        if i in variants:
+            v.err("competitors", f"'{safe(i, 40)}' is the id of a variant and of a competitor: one id names one thing")
+    out["competitors"] = comp
+    out["kinds"] = {c["kind"].strip().casefold() for c in comp.values() if isinstance(c.get("kind"), str)}
+    subjects = list(variants) + list(comp)
+    cx = d.get("complexity")
+    if "complexity" in d and v.obj(cx, "complexity", ("rows", "weights"), ("note",)):
+        v.text(cx, "note", "complexity", 300)
+        rows = v.rows(cx, "rows", "complexity", 1, 8)
+        out["rows"] = v.ids(rows, "complexity row")
+        for r, rw in rows:
+            if not v.obj(r, rw, ("id", "kind", "counts"), ("label", "source", "checked", "basis")):
+                continue
+            v.enum(r, "kind", rw, COMPLEXITY_KINDS)
+            v.text(r, "label", rw, 40)
+            if (r.get("kind") == "other") != ("label" in r):
+                v.err(rw, "a row of kind 'other' carries its 'label'; the other kinds are named by the page")
+            v.sourced(r, rw, need=True)
+            if v.obj(r.get("counts"), rw + ".counts", tuple(subjects)):
+                for k in r["counts"]:
+                    v.num(r["counts"], k, rw + ".counts", 0, 99, whole=True)
+        w = cx.get("weights")
+        if v.obj(w, "complexity.weights", tuple(out["rows"])):
+            for k in w:
+                v.num(w, k, "complexity.weights", .5, 10)
+    st = d.get("assumptions")
+    if "assumptions" in d and v.obj(st, "assumptions", ("states", "changes", "open_items"), ("label",)):
+        v.text(st, "label", "assumptions", 40)
+        states = v.rows(st, "states", "assumptions", 2, 2)
+        for s, sw in states:
+            if v.obj(s, sw, ("id", "label")):
+                v.text(s, "label", sw, 40)
+        out["states"] = list(v.ids(states, "state"))
+    out["threats"] = {}
+    th = d.get("threats")
+    if "threats" in d and v.obj(th, "threats", ("rows",), ("preset", "omitted")):
+        if "preset" in th:
+            v.enum(th, "preset", "threats", tuple(THREAT_PRESETS))
+        ids = THREAT_PRESETS.get(th.get("preset"), ()) if isinstance(th.get("preset"), str) else ()
+        rows = v.rows(th, "rows", "threats", 1, 24)
+        out["threats"] = v.ids(rows, "threat")
+        used = {}
+        for r, rw in rows:
+            if not v.obj(r, rw, ("id", "threat", "cells"), ("preset",)):
+                continue
+            v.text(r, "threat", rw, 120)
+            if "preset" in r:
+                if "preset" not in th:
+                    v.err(rw, "'preset' names a row of the checklist: give the threats their 'preset'")
+                elif not (isinstance(r["preset"], str) and r["preset"] in ids):
+                    v.err(rw, f"'preset' is a row of the checklist '{safe(th.get('preset'), 40)}': {', '.join(ids)}")
+                elif r["preset"] in used:
+                    v.err(rw, f"the checklist row '{r['preset']}' is covered twice")
+                else:
+                    used[r["preset"]] = r
+            if v.obj(r.get("cells"), rw + ".cells", (), tuple(variants)):
+                for k in variants:
+                    if k not in r["cells"]:
+                        v.err(rw + ".cells", f"no verdict for the variant '{safe(k, 40)}': every variant is judged on every threat")
+                for k, c in r["cells"].items():
+                    check_cell(c, v, f"{rw}.cells.{safe(k, 40)}")
+        for o, ow in v.rows(th, "omitted", "threats", 1, 14):
+            if v.obj(o, ow, ("preset", "reason")):
+                v.text(o, "reason", ow, 200)
+                if not (isinstance(o.get("preset"), str) and o["preset"] in ids):
+                    v.err(ow, f"'preset' is a row of the checklist: {', '.join(ids) or 'give the threats their preset first'}")
+                elif o["preset"] in used:
+                    v.err(ow, f"the checklist row '{o['preset']}' is both covered and omitted")
+                else:
+                    used[o["preset"]] = o
+        for k in ids:
+            if k not in used:
+                v.err("threats", f"the checklist row '{k}' of '{th['preset']}' is neither a threat of the table nor omitted with its reason: a threat model is complete against its checklist")
+    if "assumptions" in d and isinstance(st, dict):
+        for c, cw in v.rows(st, "changes", "assumptions", 1, 60):
+            check_change(c, v, cw, variants, out, d)
+        for o, ow in v.rows(st, "open_items", "assumptions", 1, 8):
+            if v.obj(o, ow, ("text",), ("variant", "owner")):
+                v.text(o, "text", ow, 200)
+                v.text(o, "owner", ow, 60)
+                if "variant" in o:
+                    v.ref(o, "variant", ow, variants, "variant")
+    for c, cw in v.rows(d, "claims", "data", 1, 16):
+        if v.obj(c, cw, ("id", "text", "tab", "assert"), ("under",)):
+            v.text(c, "text", cw, 200)
+            v.ref(c, "tab", cw, {t: 1 for t in tabs}, "tab")
+            if "under" in c:
+                v.ref(c, "under", cw, {s: 1 for s in out["states"]}, "state of the assumption switch")
+            check_assert(c.get("assert"), v, cw + ".assert", variants, flows, out)
+    v.ids(v.rows(d, "claims", "data", 1, 16), "claim")
+    for c, cw in v.rows(d, "thirty", "data", 3, 4):
+        if v.obj(c, cw, ("flow", "title", "figure"), ("line", "shown") if export else ("line",)):
+            v.text(c, "title", cw, 40)
+            v.text(c, "line", cw, 120)
+            v.ref(c, "flow", cw, flows, "walkthrough")
+            check_metric(c.get("figure"), v, cw + ".figure", flows, out, variant_only=True)
+    if "budget" in d and v.obj(d["budget"], "budget", (), tuple(tabs)):
+        for k in d["budget"]:
+            v.num(d["budget"], k, "budget", 20, 2000, whole=True)
+    for r, rw in v.rows(d, "repeats", "data", 1, 8):
+        if v.obj(r, rw, ("text", "why")):
+            v.text(r, "text", rw, 300)
+            v.text(r, "why", rw, 200)
+    return out
+
+
+def check_cell(c, v: V, w: str) -> None:
+    if v.obj(c, w, ("verdict", "reason"), ("stops",)):
+        v.enum(c, "verdict", w, THREAT_VERDICTS)
+        v.text(c, "reason", w, 200)
+        v.text(c, "stops", w, 160)
+        if c.get("verdict") in ("holds", "partial") and "stops" not in c:
+            v.err(w, "a defence that holds, in full or in part, says where it stops ('stops')")
+
+
+def check_change(c, v: V, w: str, variants: dict, out: dict, d: dict) -> None:
+    """One thing the second state of the switch changes: a verdict, a count, or a fact. 'Built today' is never one."""
+    if not isinstance(c, dict):
+        v.err(w, "must be an object")
+        return
+    if "threat" in c:
+        if v.obj(c, w, ("threat", "variant", "verdict", "reason"), ("stops",)):
+            v.ref(c, "threat", w, out["threats"], "threat")
+            v.ref(c, "variant", w, variants, "variant")
+            check_cell({k: c[k] for k in ("verdict", "reason", "stops") if k in c}, v, w)
+    elif "complexity" in c:
+        if v.obj(c, w, ("complexity", "subject", "count")):
+            v.ref(c, "complexity", w, out["rows"], "complexity row")
+            v.ref(c, "subject", w, {**variants, **out["competitors"]}, "variant or competitor")
+            v.num(c, "count", w, 0, 99, whole=True)
+    elif "fact" in c:
+        if v.obj(c, w, ("fact", "value"), ("weighs",)) and v.obj(c["fact"], w + ".fact", ("variant", "kind"), ("label",)):
+            f = c["fact"]
+            v.text(c, "value", w, 200)
+            v.enum(c, "weighs", w, WEIGHS)
+            if f.get("kind") == "built today":
+                v.err(w, "the row 'built today' is never changed by an assumption: what exists stays on the page as it was read")
+            var = variants.get(f.get("variant")) if isinstance(f.get("variant"), str) else None
+            if var is None:
+                v.err(w + ".fact", f"'variant': there is no variant called {safe(f.get('variant'), 40)}")
+            elif not any(isinstance(r, dict) and r.get("kind") == f.get("kind") and r.get("label") == f.get("label") for r in facts_of(d, f["variant"])):
+                v.err(w + ".fact", "names a fact the variant does not state: the switch changes what is there, it adds nothing")
+    else:
+        v.err(w, "changes a verdict ('threat', 'variant', 'verdict', 'reason'), a count ('complexity', 'subject', 'count') or a fact ('fact', 'value')")
+
+
+def facts_of(d: dict, vid: str) -> list:
+    """The facts of one variant: in a data file inside the variant, in an export keyed by the variant's id."""
+    if isinstance(d.get("facts"), dict):
+        x = d["facts"].get(vid)
+        return x if isinstance(x, list) else []
+    for var in d.get("variants", []) if isinstance(d.get("variants"), list) else []:
+        if isinstance(var, dict) and var.get("id") == vid:
+            return var.get("facts") if isinstance(var.get("facts"), list) else []
+    return []
+
+
+def check_metric(m, v: V, w: str, flows: dict, out: dict, variant_only: bool = False) -> bool:
+    """What is measured: the complexity score, one row of it, a count of a walkthrough, the threats, the facts."""
+    if not isinstance(m, dict) or m.get("of") not in METRICS:
+        v.err(w, f"'of' is one of: {', '.join(METRICS)}")
+        return False
+    k = m["of"]
+    n = len(v.P)
+    v.obj(m, w, ("of",) + {"score": (), "row": ("row",), "flow": ("flow", "count"), "threats": ("verdict",), "facts": ("weighs",)}[k])
+    if k in ("score", "row") and not out["rows"]:
+        v.err(w, "measures the complexity: the data holds no 'complexity'")
+    if k == "row":
+        v.ref(m, "row", w, out["rows"], "complexity row")
+    elif k == "flow":
+        v.ref(m, "flow", w, flows, "walkthrough")
+        v.enum(m, "count", w, FLOW_COUNTS)
+    elif k == "threats":
+        if not out["threats"]:
+            v.err(w, "measures the threats: the data holds no 'threats'")
+        v.enum(m, "verdict", w, THREAT_CLASSES)
+    elif k == "facts":
+        v.enum(m, "weighs", w, ("for", "against"))
+    return len(v.P) == n
+
+
+def check_assert(a, v: V, w: str, variants: dict, flows: dict, out: dict) -> None:
+    """A comparison written as data: a subject, an operator from a closed list, an object, a metric. Nothing is parsed from the sentence."""
+    if not v.obj(a, w, ("subject", "op", "object", "metric")):
+        return
+    v.enum(a, "op", w, CLAIM_OPS)
+    comp = out["competitors"]
+    who = a.get("subject")
+    if not (isinstance(who, dict) and len(who) == 1 and (isinstance(who.get("variant"), str) and who["variant"] in variants or isinstance(who.get("competitor"), str) and who["competitor"] in comp)):
+        v.err(w, "'subject' is {\"variant\": id} or {\"competitor\": id}, and the id exists")
+    o = a.get("object")
+    ok = isinstance(o, dict) and (
+        (set(o) == {"variant"} and o["variant"] in variants) or (set(o) == {"competitor"} and o["competitor"] in comp)
+        or (o.get("every") == "other variant" and set(o) == {"every"})
+        or (o.get("every") == "competitor" and set(o) <= {"every", "kind"} and (("kind" not in o and comp) or (isinstance(o.get("kind"), str) and o["kind"].strip().casefold() in out["kinds"]))))
+    if not ok:
+        v.err(w, "'object' is {\"variant\": id}, {\"competitor\": id}, {\"every\": \"other variant\"}, or {\"every\": \"competitor\"} with an optional 'kind' that some competitor has")
+    if check_metric(a.get("metric"), v, w + ".metric", flows, out) and a["metric"]["of"] not in ("score", "row"):
+        sides = [who if isinstance(who, dict) else {}, o if isinstance(o, dict) else {}]
+        if any("competitor" in x or x.get("every") == "competitor" for x in sides):
+            v.err(w, "a competitor is measured on the complexity only: walkthroughs, threats and facts are counted on the variants of this page")
+
+
+def subject_value(x: dict, who: dict, metric: dict, state: int, counts: dict):
+    """The value of a metric for one variant or one competitor, under one state of the switch. None where it does not exist."""
+    thr, cxo, fxo = overlay(x, state)
+    sid = who.get("variant") or who.get("competitor")
+    cx = x.get("complexity") if isinstance(x.get("complexity"), dict) else {}
+    k = metric.get("of")
+    if k in ("score", "row"):
+        rows = [r for r in cx.get("rows", []) if isinstance(r, dict)]
+        def count(r):
+            return cxo.get((r.get("id"), sid), (r.get("counts") or {}).get(sid, 0))
+        if k == "row":
+            r = next((r for r in rows if r.get("id") == metric.get("row")), None)
+            return count(r) if r else None
+        w = cx.get("weights") if isinstance(cx.get("weights"), dict) else {}
+        return round(sum(count(r) * w.get(r.get("id"), 0) for r in rows), 2)
+    if k == "flow":
+        c = counts.get((sid, metric.get("flow")))
+        return None if c is None else c.get(metric.get("count"))
+    if k == "threats":
+        cls = {"fails": ("fails",), "loses": ("fails", "partial"), "holds": ("holds",)}.get(metric.get("verdict"), ())
+        rows = x.get("threats", {}).get("rows", []) if isinstance(x.get("threats"), dict) else []
+        return sum(1 for r in rows if isinstance(r, dict) and verdict(r, sid, thr) in cls)
+    if k == "facts":
+        return sum(1 for r in facts_of(x, sid) if isinstance(r, dict) and fxo.get((sid, r.get("kind"), r.get("label")), {}).get("weighs", r.get("weighs")) == metric.get("weighs"))
+    return None
+
+
+def verdict(r: dict, sid: str, thr: dict):
+    c = thr.get((r.get("id"), sid)) or (r.get("cells") or {}).get(sid) or {}
+    return c.get("verdict") if isinstance(c, dict) else None
+
+
+def overlay(x: dict, state: int):
+    """What the second state of the switch changes: verdicts, counts and facts, each keyed by what it changes."""
+    thr, cx, fx = {}, {}, {}
+    a = x.get("assumptions")
+    if state == 1 and isinstance(a, dict):
+        for c in a.get("changes", []) if isinstance(a.get("changes"), list) else []:
+            if not isinstance(c, dict):
+                continue
+            if "threat" in c:
+                thr[(c.get("threat"), c.get("variant"))] = c
+            elif "complexity" in c:
+                cx[(c.get("complexity"), c.get("subject"))] = c.get("count", 0)
+            elif isinstance(c.get("fact"), dict):
+                f = c["fact"]
+                fx[(f.get("variant"), f.get("kind"), f.get("label"))] = c
+    return thr, cx, fx
+
+
+def holds(op: str, a, b) -> bool:
+    return a < b if op == "below" else a <= b if op == "at most" else a == b if op == "equal to" else a >= b if op == "at least" else a > b
+
+
+def objects(x: dict, a: dict, variants: list) -> list:
+    o, who = a.get("object") or {}, a.get("subject") or {}
+    if "variant" in o:
+        return [{"variant": o["variant"]}]
+    if "competitor" in o:
+        return [{"competitor": o["competitor"]}]
+    if o.get("every") == "other variant":
+        return [{"variant": i} for i in variants if i != who.get("variant")]
+    kind = o.get("kind").strip().casefold() if isinstance(o.get("kind"), str) else None
+    return [{"competitor": c["id"]} for c in x.get("competitors", []) if isinstance(c, dict) and (kind is None or str(c.get("kind", "")).strip().casefold() == kind)]
+
+
+def tab_sentences(tabs: list) -> list:
+    """(tab, sentence) for every sentence of every tab."""
+    out = []
+    for t in tabs:
+        for s in t["text"]:
+            for p in SENTENCE.split(s.strip()):
+                if p.strip():
+                    out.append((t["id"], p.strip()))
+    return out
+
+
+def judge_words(x: dict, v: V, counts: dict) -> list:
+    """What only the words of a page can show, checked on them: claims evaluated, every variant losing somewhere, budgets,
+    one point said once, comparisons outside the claims, the glossary, the names of the walkthroughs. Returns lines to print."""
+    report = []
+    variants = [r.get("id") for r in x.get("variants", []) if isinstance(r, dict)]
+    names = {r.get("id"): r.get("name", r.get("id")) for r in x.get("variants", []) if isinstance(r, dict)}
+    comps = {c.get("id"): c for c in x.get("competitors", []) if isinstance(c, dict)}
+    a = x.get("assumptions") if isinstance(x.get("assumptions"), dict) else None
+    states = [s.get("id") for s in a.get("states", [])] if a else [None]
+    # claims: every one evaluated, under every state it is shown in
+    for c in x.get("claims", []) if isinstance(x.get("claims"), list) else []:
+        a_ = c.get("assert") or {}
+        for si, sid in enumerate(states):
+            if c.get("under") not in (None, sid):
+                continue
+            left = subject_value(x, a_.get("subject") or {}, a_.get("metric") or {}, si, counts)
+            objs = objects(x, a_, variants)
+            right = [(o, subject_value(x, o, a_.get("metric") or {}, si, counts)) for o in objs]
+            where = f"claim '{safe(c.get('id'), 40)}'" + (f" under '{safe(sid, 40)}'" if sid else "")
+            if not objs:
+                v.err(where, "compares with nothing: the object names no variant or competitor")
+            elif left is None or any(r is None for _, r in right):
+                v.err(where, "cannot be evaluated: a walkthrough it measures is not applicable on one side")
+            else:
+                bad = [(o, r) for o, r in right if not holds(a_.get("op"), left, r)]
+                if bad:
+                    o, r = bad[0]
+                    v.err(where, f"is false: {left:g} is not {a_.get('op')} {r:g} ({safe(o.get('variant') or o.get('competitor'), 40)}). The sentence goes, or the data changes; the build is refused")
+                else:
+                    report.append(f"claim    {safe(c.get('id'), 40)}{' (' + safe(sid, 40) + ')' if sid else ''}: holds, {left:g} {a_.get('op')} {', '.join(f'{r:g}' for _, r in right)}")
+    # threats: every variant loses at least one row, in every state
+    th = x.get("threats") if isinstance(x.get("threats"), dict) else None
+    if th:
+        rows = [r for r in th.get("rows", []) if isinstance(r, dict)]
+        for si, sid in enumerate(states):
+            thr = overlay(x, si)[0]
+            for vid in variants:
+                lost = sum(1 for r in rows if verdict(r, vid, thr) in ("fails", "partial"))
+                if not lost:
+                    v.err("threats", f"the variant '{safe(vid, 40)}' holds on every row{' under ' + repr(sid) if sid else ''}: every way loses somewhere, and a table that says otherwise is missing a threat")
+                report.append(f"threats  {safe(vid, 40)}{' (' + safe(sid, 40) + ')' if sid else ''}: loses {lost} of {len(rows)}")
+    # the walkthroughs are named by the point in the lifecycle
+    for f in x.get("flows", []) if isinstance(x.get("flows"), list) else []:
+        t = words(f.get("title", ""))
+        if t and t[0] in GENERIC_VERBS:
+            v.err(f"walkthrough '{safe(f.get('id'), 40)}'", f"the title '{safe(f.get('title'), 40)}' starts with '{t[0]}': name the point in the lifecycle ('First launch', 'Add a second wallet'), not a generic verb")
+    tabs = [t for t in x.get("tabs", []) if isinstance(t, dict)]
+    claims_on = {}
+    for c in x.get("claims", []) if isinstance(x.get("claims"), list) else []:
+        claims_on.setdefault(c.get("tab"), []).append(c.get("text", ""))
+    budget = x.get("budget") if isinstance(x.get("budget"), dict) else {}
+    line = []
+    for t in tabs:
+        n = sum(len(words(s)) for s in t["text"] + claims_on.get(t["id"], []))
+        cap = budget.get(t["id"], BUDGET.get(t["id"], OTHER_BUDGET))
+        line.append(f"{t['id']} {n}/{cap}")
+        if n > cap:
+            v.err(f"tab '{safe(t['id'], 40)}'", f"holds {n} words, over its budget of {cap}: cut, or move the detail behind a click. A budget is raised in 'budget' only with a reason")
+    report.append("words    " + ", ".join(line))
+    # one point, said once
+    allowed = {" ".join(words(r.get("text", ""))) for r in x.get("repeats", []) if isinstance(r, dict)}
+    sents = [(tid, s, set(words(s)), " ".join(words(s))) for tid, s in tab_sentences(tabs)]
+    sents = [z for z in sents if len(z[2]) >= SAY_MIN and z[3] not in allowed]
+    twice = 0
+    for i in range(len(sents)):
+        for j in range(i + 1, len(sents)):
+            a1, b1 = sents[i], sents[j]
+            if a1[0] != b1[0] and len(a1[2] & b1[2]) / len(a1[2] | b1[2]) >= SIMILAR:
+                twice += 1
+                if twice <= 6:
+                    v.err(f"tabs '{safe(a1[0], 40)}' and '{safe(b1[0], 40)}'", f"say the same point twice: '{safe(a1[1], 90)}'. Say it once; an intended repeat is listed in 'repeats'")
+    report.append(f"said twice across tabs: {twice}")
+    # comparisons outside the claims
+    who = [n for n in names.values() if isinstance(n, str)] + [c.get("name") for c in comps.values() if isinstance(c.get("name"), str)] + [c.get("kind") for c in comps.values() if isinstance(c.get("kind"), str)]
+    pats = [re.compile(r"(?<![^\W_])" + re.escape(n.strip()) + r"(?![^\W_])", re.I) for n in who if n.strip()]
+    for tid, s in tab_sentences(tabs):
+        if COMPARE_WORDS.search(s) and any(p.search(s) for p in pats):
+            v.err(f"tab '{safe(tid, 40)}'", f"compares in prose: '{safe(s, 90)}'. A sentence that compares scores or counts is a claim with its assertion, which the engine evaluates")
+    # the glossary: the terms watched are defined before they are used
+    terms = {g.get("term", "").strip().casefold() for g in x.get("glossary", []) if isinstance(g, dict)}
+    for wt in x.get("watch", []) if isinstance(x.get("watch"), list) else []:
+        k = wt.strip().casefold()
+        p = re.compile(r"(?<![^\W_])" + re.escape(k) + r"s?(?![^\W_])", re.I)
+        used = [t["id"] for t in tabs if any(p.search(s) for s in t["text"] + claims_on.get(t["id"], []))]
+        if used and k not in terms:
+            v.err("glossary", f"the term '{safe(wt, 40)}' is used on {', '.join(used)} and the glossary does not define it")
+    report.append(f"glossary: {len(terms)} terms | watched terms used without a definition: {sum(1 for e in v.P if e.startswith('glossary: the term'))}")
+    return report
+
+
+# The tabs of a prototype and the words of the data each one shows. Labels of the engine are not counted.
+def proto_tabs(d: dict) -> list:
+    b = d.get("brief") if isinstance(d.get("brief"), dict) else {}
+    vs = [x for x in d.get("variants", []) if isinstance(x, dict)]
+    multi = len(vs) > 1
+
+    def ss(*xs):
+        return [x for x in xs if isinstance(x, str) and x.strip()]
+    brief = ss(b.get("headline"), *(b.get("context") or []))
+    brief += [s.get("caption") for s in b.get("screens", []) if isinstance(s, dict) and isinstance(s.get("caption"), str)]
+    for c in d.get("thirty", []) if isinstance(d.get("thirty"), list) else []:
+        if isinstance(c, dict):
+            brief += ss(c.get("title"), c.get("line"))
+    for var in vs:
+        brief += ss(var.get("name"), var.get("line"))
+    j = d.get("judge") if isinstance(d.get("judge"), dict) else {}
+    brief += ss(j.get("this"), j.get("not_this"))
+    if isinstance(j.get("assumes"), dict):
+        brief += ss(*(j["assumes"].get(k) for k in ("decision", "owner", "held_in")))
+    if isinstance(j.get("if_it_changes"), dict):
+        brief += ss(*(j["if_it_changes"].get("changes") or []), *(j["if_it_changes"].get("stays") or []))
+    proto = [f.get("title") for f in d.get("flows", []) if isinstance(f, dict) and isinstance(f.get("title"), str)]
+    for var in vs:
+        proto += ss(var.get("status_note"))
+        for r in var.get("facts", []) if isinstance(var.get("facts"), list) else []:
+            if isinstance(r, dict):
+                proto += ss(r.get("label"), r.get("value") if isinstance(r.get("value"), str) else None, r.get("note"))
+        for n in var.get("not_applicable", []) if isinstance(var.get("not_applicable"), list) else []:
+            if isinstance(n, dict):
+                proto += ss(n.get("reason"))
+    a = d.get("assumptions") if isinstance(d.get("assumptions"), dict) else {}
+    proto += [o.get("text") for o in a.get("open_items", []) if isinstance(o, dict) and isinstance(o.get("text"), str)]
+    tabs = [{"id": "brief", "title": "Brief", "text": brief}, {"id": "prototype", "title": "Prototype" if multi else (vs[0].get("name", "") if vs else ""), "text": proto}]
+    cx = d.get("complexity") if isinstance(d.get("complexity"), dict) else None
+    if cx:
+        t = ss(cx.get("note")) + [r.get("label") for r in cx.get("rows", []) if isinstance(r, dict) and isinstance(r.get("label"), str)]
+        for c in d.get("competitors", []) if isinstance(d.get("competitors"), list) else []:
+            if isinstance(c, dict):
+                t += ss(c.get("name"), c.get("kind"))
+        tabs.append({"id": "complexity", "title": "Complexity", "text": t})
+    th = d.get("threats") if isinstance(d.get("threats"), dict) else None
+    if th:
+        t = [r.get("threat") for r in th.get("rows", []) if isinstance(r, dict) and isinstance(r.get("threat"), str)]
+        t += [o.get("reason") for o in th.get("omitted", []) if isinstance(o, dict) and isinstance(o.get("reason"), str)]
+        tabs.append({"id": "threats", "title": "Threats", "text": t})
+    if d.get("trail"):
+        t = []
+        for e in d["trail"] if isinstance(d["trail"], list) else []:
+            if isinstance(e, dict):
+                t += ss(e.get("tried"), e.get("why"))
+        tabs.append({"id": "trail", "title": "How we got here", "text": t})
+    q = d.get("decision") if isinstance(d.get("decision"), dict) else None
+    if q:
+        t = ss(q.get("ask"), q.get("of"), q.get("by"), q.get("default"))
+        for o in q.get("options", []) if isinstance(q.get("options"), list) else []:
+            if isinstance(o, dict):
+                t += ss(o.get("label"), o.get("text"))
+        tabs.append({"id": "decision", "title": "Decision", "text": t})
+    return tabs
+
+
+SOURCE_SKIP = ("assets", "theme", "feature", "labels")
+
+
+def numbered_sources(d) -> list:
+    """Every source the data names, numbered in the order the page numbers them: a walk of the data, once each."""
+    out, seen = [], set()
+
+    def walk(x, key=""):
+        if isinstance(x, dict):
+            if isinstance(x.get("source"), str):
+                k = (x["source"], x.get("checked") if isinstance(x.get("checked"), str) else "")
+                if k not in seen:
+                    seen.add(k)
+                    out.append({"n": len(out) + 1, "source": k[0], **({"checked": k[1]} if k[1] else {})})
+            for k2, y in x.items():
+                if k2 not in SOURCE_SKIP:
+                    walk(y, k2)
+        elif isinstance(x, list):
+            for y in x:
+                walk(y, key)
+    walk(d)
+    return out
+
+
+def counts_of(v: V) -> dict:
+    """What the validator counted by playing every walkthrough, keyed (variant, walkthrough)."""
+    return {(vid, fid): {"user actions": c["actions"], "screens": c["screens"], "things typed": c["typed"]} for vid, cs, never in v.counts for fid, c in cs.items()}
+
+
+def export_of(d: dict, v: V) -> dict:
+    """The export of a prototype built here: what --check-export reads from a page built by hand, made from the data."""
+    vs = [x for x in d.get("variants", []) if isinstance(x, dict)]
+    counts = counts_of(v)
+    flows = []
+    for f in d.get("flows", []) if isinstance(d.get("flows"), list) else []:
+        if isinstance(f, dict):
+            na = {var.get("id"): n.get("reason") for var in vs for n in var.get("not_applicable", []) if isinstance(n, dict) and n.get("flow") == f.get("id")}
+            flows.append({"id": f.get("id"), "title": f.get("title"), "counts": {var.get("id"): counts[(var.get("id"), f.get("id"))] for var in vs if (var.get("id"), f.get("id")) in counts},
+                          **({"not_applicable": na} if na else {})})
+    x = {"export": EXPORT, "mode": "prototype", "product": d.get("product"), "variants": [{k: var.get(k) for k in ("id", "name", "status")} for var in vs],
+         "flows": flows, "facts": {var.get("id"): var.get("facts", []) for var in vs}, "sources": numbered_sources(d), "tabs": proto_tabs(d)}
+    for k in ("judge", "competitors", "complexity", "claims", "threats", "assumptions", "glossary", "watch", "budget", "repeats"):
+        if k in d:
+            x[k] = d[k]
+    if "thirty" in d:
+        x["thirty"] = [dict(c, shown=card_values(d, c, counts)) for c in d["thirty"] if isinstance(c, dict)]
+    return x
+
+
+def card_values(x: dict, c: dict, counts: dict, state: int = 0) -> dict:
+    """The headline of a card of the first tab, per variant: computed, never typed."""
+    out = {}
+    for var in x.get("variants", []):
+        if isinstance(var, dict):
+            val = subject_value(x, {"variant": var.get("id")}, c.get("figure") or {}, state, counts)
+            out[var.get("id")] = val
+    return out
+
+
+def check_export(x, v: V) -> list:
+    """An export of a page built by hand: the same rules as a page built here, on what the page says it shows."""
+    if not v.obj(x, "export", ("export", "mode", "variants", "flows", "tabs"), ("product", "facts", "sources", "judge", "competitors", "complexity", "claims", "threats", "assumptions",
+                                                                            "thirty", "glossary", "watch", "budget", "repeats")):
+        return []
+    if x.get("export") != EXPORT:
+        v.err("export", f"'export' is {EXPORT}: the format this engine reads")
+    v.enum(x, "mode", "export", MODES)
+    vrows = v.rows(x, "variants", "export", 1, 4)
+    variants = v.ids(vrows, "variant")
+    for r, rw in vrows:
+        if v.obj(r, rw, ("id", "name", "status")):
+            v.text(r, "name", rw, 60)
+            v.enum(r, "status", rw, STATUSES)
+    frows = v.rows(x, "flows", "export", 1, 8)
+    flows = v.ids(frows, "walkthrough")
+    counts = {}
+    for f, fw in frows:
+        if not v.obj(f, fw, ("id", "title", "counts"), ("not_applicable",)):
+            continue
+        v.text(f, "title", fw, 40)
+        na = f.get("not_applicable") if isinstance(f.get("not_applicable"), dict) else {}
+        if "not_applicable" in f:
+            v.obj(f["not_applicable"], fw + ".not_applicable", (), tuple(variants))
+        if v.obj(f.get("counts"), fw + ".counts", (), tuple(variants)):
+            for vid in variants:
+                c = f["counts"].get(vid)
+                if c is None and vid not in na:
+                    v.err(fw, f"no counts for the variant '{safe(vid, 40)}' and not declared not applicable there: every walkthrough exists on every side, or says why not")
+                elif c is not None and vid in na:
+                    v.err(fw, f"'{safe(vid, 40)}' has counts and is declared not applicable: one of the two")
+                elif c is not None and v.obj(c, f"{fw}.counts.{safe(vid, 40)}", FLOW_COUNTS):
+                    if all(v.num(c, k, f"{fw}.counts.{safe(vid, 40)}", 0, 999, whole=True) for k in FLOW_COUNTS):
+                        counts[(vid, f["id"])] = c
+    trows = v.rows(x, "tabs", "export", 1, 12)
+    tabs = v.ids([(t, tw) for t, tw in trows if not (isinstance(t, dict) and t.get("id") == "prototype")], "tab")
+    if any(isinstance(t, dict) and t.get("id") == "prototype" for t, _ in trows):
+        tabs = {"prototype": 1, **tabs}
+    for t, tw in trows:
+        if v.obj(t, tw, ("id", "title", "text")):
+            v.text(t, "title", tw, 60)
+            if not isinstance(t.get("text"), list) or any(not isinstance(s, str) or len(s) > 4000 for s in t["text"]) or len(t.get("text", [])) > 400:
+                v.err(tw, "'text' is the list of what the tab shows, as texts: at most 400, each at most 4000 characters")
+                t["text"] = []
+    multi = len(variants) > 1
+    tables = []
+    for vid in variants:
+        rows = facts_of(x, vid)
+        if not rows and multi:
+            v.err("export.facts", f"no facts for the variant '{safe(vid, 40)}': every variant of a comparison carries its facts")
+            continue
+        if rows:
+            t = check_facts({"facts": rows}, f"export.facts.{safe(vid, 40)}", v)
+            tables.append((vid, t))
+            if multi and ("built today", None) not in t:
+                v.err(f"export.facts.{safe(vid, 40)}", "no row 'built today': what exists of this way today is never left out of a comparison")
+    if isinstance(x.get("facts"), dict):
+        stray = [k for k in x["facts"] if k not in variants]
+        if stray:
+            v.err("export.facts", f"facts for a variant the export does not list: {', '.join(safe(k, 40) for k in stray)}")
+    j = x.get("judge")
+    if multi and not isinstance(j, dict):
+        v.err("export", "two or more variants are compared and 'judge' is missing: a comparison says what to judge and what not to judge")
+    elif isinstance(j, dict):
+        v.obj(j, "export.judge", ("this", "not_this"), ("assumes", "if_it_changes"))
+    nobody_wins(tables, j, v)
+    srcs = v.rows(x, "sources", "export", 0, 99)
+    known = set()
+    for s, sw in srcs:
+        if v.obj(s, sw, ("n", "source"), ("checked",)):
+            v.num(s, "n", sw, 1, 99, whole=True)
+            v.text(s, "source", sw, M)
+            known.add(s.get("source"))
+    if [s.get("n") for s, _ in srcs if isinstance(s, dict)] != list(range(1, len(srcs) + 1)):
+        v.err("export.sources", "the sources are numbered 1, 2, 3 in order, once each: one numbered list")
+    for vid, t in tables:
+        for r in t.values():
+            if isinstance(r.get("source"), str) and r["source"] not in known:
+                v.err(f"export.facts.{safe(vid, 40)}", f"the source '{safe(r['source'], 60)}' is not in the numbered list of sources")
+    n = len(v.P)
+    check_words(x, v, variants, flows, tuple(tabs), export=True)
+    for c in x.get("thirty", []) if isinstance(x.get("thirty"), list) else []:
+        if isinstance(c, dict) and "shown" in c:
+            want = card_values(x, c, counts)
+            got = c["shown"] if isinstance(c["shown"], dict) else {}
+            if any(got.get(k) != want[k] for k in want):
+                v.err(f"card '{safe(c.get('title'), 40)}'", f"shows {safe(got, 80)}, and the figures computed from the export are {want}: a headline is computed, never typed")
+    if len(v.P) > n:
+        return []
+    x["tabs"] = [t for t, _ in trows if isinstance(t, dict) and isinstance(t.get("text"), list)]
+    return judge_words(x, v, counts)
+
+
+def nobody_wins(tables: list, j, v: V) -> None:
+    """A comparison where one variant is never beaten on a weighed row and beats another is refused, unless a row was decided elsewhere."""
+    marked = [r for _, t in tables for r in t.values() if r.get("decided_elsewhere") is True]
+    if marked and not (isinstance(j, dict) and "assumes" in j):
+        v.err("judge", "a fact is marked 'decided_elsewhere': 'judge.assumes' names that decision, its owner and the document that holds it")
+    rank = {"for": 3, "neutral": 2, "against": 1}
+    keys = [k for k in {k for _, t in tables for k in t} if sum(k in t for _, t in tables) >= 2
+            and all(t[k].get("weighs") in rank and t[k].get("decided_elsewhere") is not True for _, t in tables if k in t)]
+    if len(tables) >= 2 and not marked:
+        if not keys:
+            v.err("variants", "no fact is stated and weighed on two sides: a comparison holds at least one row that two variants share")
+        for i, t in tables:
+            beaten = any(rank[o[k]["weighs"]] > rank[t[k]["weighs"]] for k in keys if k in t for oi, o in tables if oi != i and k in o)
+            beats = any(rank[o[k]["weighs"]] < rank[t[k]["weighs"]] for k in keys if k in t for oi, o in tables if oi != i and k in o)
+            if beats and not beaten:
+                v.err("variants", f"the variant '{safe(i, 40)}' is better or equal on every row of the facts: keep the rows where another way is stronger, or mark the row that was "
+                                  "'decided_elsewhere'. A table with no weakness is not believed")
+
+
+# ---------------------------------------------------------------- a theme file, and the lint of the page's own code
+
+CSS_MAX = 100_000
+PROTECTED = ("stp", "st", "tag", "fixed", "pv", "bt", "bmark", "sref", "srcl", "tv", "oi", "asm", "cnt", "na", "stamp", "pi-mk", "lt", "ec")   # what says what is real is styled by the engine only
+CSS_BANNED = (("@import", "imports another file"), ("@font-face", "loads a font, which the page's policy blocks"), ("@namespace", "is not a theme"), ("expression(", "evaluates"),
+              ("javascript:", "is an address that runs"), ("behavior", "binds code"), ("-moz-binding", "binds code"), ("</", "could close the style element"), ("<!--", "is markup"),
+              ("-->", "is markup"), ("\\", "is an escape, which could hide any of these"), ("!important", "overrides the engine, which keeps what says what is real visible"))
+GUARD = (".stp,.st,.tag.q,.fixed,.pv.fix,.bt,.sref,.tv,.oi,.asm{visibility:visible!important;opacity:1!important;clip-path:none!important;filter:none!important;"
+         "mask:none!important;transform:none!important;letter-spacing:normal!important}")
+
+
+def css_blocks(css: str) -> list:
+    """(context, selectors, declarations) for every rule; the prelude of @media or @supports is the context of what it holds."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    out = []
+
+    def parse(s, ctx):
+        j = 0
+        while j < len(s):
+            k = s.find("{", j)
+            if k < 0:
+                break
+            head, depth, m = s[j:k].strip(), 1, k + 1
+            while m < len(s) and depth:
+                depth += {"{": 1, "}": -1}.get(s[m], 0)
+                m += 1
+            body = s[k + 1:m - 1]
+            if head.startswith("@"):
+                if re.match(r"@(media|supports)\b", head):
+                    parse(body, head)
+                else:
+                    out.append((head, [head], []))
+            else:
+                decls = [(p.split(":", 1)[0].strip().lower(), p.split(":", 1)[1].strip().lower()) for p in body.split(";") if ":" in p]
+                out.append((ctx, [x.strip() for x in head.split(",") if x.strip()], decls))
+            j = m
+    parse(css, "")
+    return out
+
+
+def class_meanings(blocks: list) -> dict:
+    """A class whose own rules, outside any media query, lay it out inline in one context and as a block in another: one name, two meanings."""
+    seen: dict = {}
+    for ctx, sels, decls in blocks:
+        disp = [x for p, x in decls if p == "display"]
+        if ctx or not disp:
+            continue
+        x = disp[-1]
+        fam = "inline" if x.startswith("inline") else None if x in ("none", "contents") or x.startswith(("var", "revert", "inherit", "initial", "unset")) else "block"
+        if fam is None:
+            continue
+        for s in sels:
+            subj = re.split(r"\s*[>+~]\s*|\s+", re.sub(r"\([^)]*\)|\[[^\]]*\]", lambda m: m.group(0).replace(" ", ""), s.strip()))[-1]
+            if re.search(r"[:\[]", subj):                  # a state of the element, not what it is
+                continue
+            for c in re.findall(r"\.([A-Za-z0-9_-]+)", subj):
+                seen.setdefault(c, set()).add((fam, s))
+    return {k: sorted(x) for k, x in seen.items() if len({f for f, _ in x}) > 1}
+
+
+def check_css(css: str) -> list:
+    """A theme file, inlined after the engine's styles. It may restyle; it may not load anything, run anything, hide what
+    says what is real, or give a class of the engine a second meaning."""
+    P = []
+    if len(css.encode("utf-8")) > CSS_MAX:
+        return [f"--css: {len(css.encode('utf-8')) // 1000} KB is over the cap of {CSS_MAX // 1000} KB for a theme"]
+    if any(unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Co", "Zl", "Zp") and ch not in "\n\r\t" for ch in css):
+        P.append("--css: holds a control or invisible character")
+    low = re.sub(r"/\*.*?\*/", "", css, flags=re.S).lower()
+    if "/*" in low or "*/" in low:
+        P.append("--css: a comment that does not close")
+    for word, why in CSS_BANNED:
+        if word in low:
+            P.append(f"--css: '{word}' {why}: refused")
+    for m in re.finditer(r"url\(\s*([^)]*)\)", low):
+        u = m.group(1).strip().strip("'\"")
+        if not re.fullmatch(r"data:image/(png|jpeg|webp);base64,[a-z0-9+/]+=*", u):
+            P.append(f"--css: url({safe(u, 40)}) is not an image embedded as data (png, jpeg or webp): the page loads nothing")
+    if re.search(r"url\s+\(|\burl\b(?!\()", low) and "url(" not in low:
+        P.append("--css: 'url' written in a way the check cannot read")
+    for ctx, sels, decls in css_blocks(css):
+        if ctx.startswith("@") and not re.match(r"@(media|supports)\b", ctx) and not ctx.startswith("@keyframes"):
+            P.append(f"--css: the at-rule {safe(ctx.split()[0], 30)} is not part of a theme")
+        for s in sels:
+            hit = [c for c in re.findall(r"\.([A-Za-z0-9_-]+)", s) if c in PROTECTED or c.startswith(("st-", "tv-", "stp"))]
+            if hit:
+                P.append(f"--css: the selector '{safe(s, 60)}' styles '.{hit[0]}', which says what is real: the engine styles it, a theme does not")
+        for p, x in decls:
+            if p == "content" or p.startswith("mask") or p in ("clip", "clip-path", "visibility"):
+                P.append(f"--css: the property '{safe(p, 30)}' can add or hide words: refused")
+            elif p == "display" and x.startswith("none"):
+                P.append("--css: 'display: none' hides what the engine shows: refused")
+            elif p == "opacity" and re.fullmatch(r"0*\.?[0-5]\d*%?|0", x.replace(" ", "")):
+                P.append("--css: an opacity this low hides what the engine shows: refused")
+            elif p == "font-size" and re.fullmatch(r"0[a-z%]*", x):
+                P.append("--css: a font size of zero hides words: refused")
+            elif p == "color" and "transparent" in x:
+                P.append("--css: transparent text hides words: refused")
+            elif re.search(r"scale[xy]?\(\s*0*\.?0*\s*[,)]", x) or any(abs(float(n)) >= 2000 or float(n) <= -500 for n in re.findall(r"(-?\d+(?:\.\d+)?)px", x)):
+                P.append(f"--css: '{safe(p, 30)}: {safe(x, 40)}' moves or shrinks something out of sight: refused")
+            elif p == "font-size" and any(float(n) < 6 for n in re.findall(r"(\d+(?:\.\d+)?)px", x)):
+                P.append("--css: a font size under 6 px hides words: refused")
+    engine = PAGE[PAGE.index("<style>") + 7:PAGE.index("</style>")]
+    mine = {k for k in class_meanings(css_blocks(engine))}
+    for k, uses in class_meanings(css_blocks(engine + "\n" + css)).items():
+        if k not in mine:
+            P.append(f"--css: the class '.{safe(k, 40)}' is laid out inline in one place and as a block in another ({safe('; '.join(s for _, s in uses[:2]), 120)}): one class, one meaning")
+    return P
+
+
+def js_top(js: str) -> tuple:
+    """The names declared at depth one of the page's own scope (function declarations, var declarators), and whether the
+    script is one function that wraps everything."""
+    s, names, probs = js.strip(), [], []
+    if not (s.startswith("(function(){") and s.endswith("})();")):
+        probs.append("the page script is not one function that wraps everything: (function(){ ... })();")
+    i, n, curly, paren, prev, word, mode, at = 0, len(s), 0, 0, "(", "", None, None
+    idc = re.compile(r"[A-Za-z0-9_$]")
+    while i < n:
+        c = s[i]
+        if c in "\"'`":
+            q, i = c, i + 1
+            while i < n and s[i] != q:
+                i += 2 if s[i] == "\\" else 1
+            i, prev, word = i + 1, q, ""
+            continue
+        if s.startswith("//", i):
+            i = s.find("\n", i)
+            i = n if i < 0 else i
+            continue
+        if s.startswith("/*", i):
+            i = s.find("*/", i + 2)
+            i = n if i < 0 else i + 2
+            continue
+        if c == "/" and (prev in "(,=:[!&|?{};+-*%<>~^" or word in ("return", "typeof", "case", "in", "of", "void")):
+            i, cls = i + 1, False
+            while i < n and (s[i] != "/" or cls):
+                if s[i] == "\\":
+                    i += 1
+                elif s[i] == "[":
+                    cls = True
+                elif s[i] == "]":
+                    cls = False
+                i += 1
+            i += 1
+            while i < n and s[i].isalpha():
+                i += 1
+            prev, word = "/", ""
+            continue
+        if idc.match(c):
+            j = i
+            while j < n and idc.match(s[j]):
+                j += 1
+            w, top = s[i:j], curly == 1 and paren == 1
+            if top and mode == "name":
+                names.append(w)
+                mode = "init"
+            elif top and w == "var" and mode is None:
+                mode, at = "name", (curly, paren)
+            elif top and w == "function" and mode is None:
+                m = re.match(r"function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(", s[i:])
+                if m:
+                    names.append(m.group(1))
+            word, prev, i = w, w[-1], j
+            continue
+        curly += {"{": 1, "}": -1}.get(c, 0)
+        paren += {"(": 1, "[": 1, ")": -1, "]": -1}.get(c, 0)
+        if c == "," and mode == "init" and (curly, paren) == at:
+            mode = "name"
+        elif c == ";" and mode is not None and (curly, paren) == at:
+            mode = None
+        if not c.isspace():
+            prev, word = c, ""
+        i += 1
+    return names, sorted({x for x in names if names.count(x) > 1}), probs
+
+
+def lint_page(css: str = "") -> list:
+    """The page's own code: every name at the top of its one scope declared once, one class one meaning, and a theme file within its rules."""
+    js = PAGE[PAGE.index("<script>\n(function") + 9:PAGE.index("</script>\n</body>")]
+    names, dup, probs = js_top(js)
+    P = [f"page script: {p}" for p in probs] + [f"page script: the name '{x}' is declared twice at the top of the page's scope" for x in dup]
+    engine = PAGE[PAGE.index("<style>") + 7:PAGE.index("</style>")]
+    P += [f"page styles: the class '.{k}' is laid out inline in one place and as a block in another: one class, one meaning" for k in class_meanings(css_blocks(engine))]
+    if css:
+        P += check_css(css)
+    return P
 
 
 def validate(d) -> list[str]:
@@ -2239,13 +3091,15 @@ def embed(obj) -> str:
     return s
 
 
-def render(d: dict, assets: dict | None = None) -> str:
-    """The page for one data file. The data and the images go in as JSON text, in one pass: they are never scanned again."""
+def render(d: dict, assets: dict | None = None, css: str = "") -> str:
+    """The page for one data file. The data, the images and a theme file go in, in one pass: they are never scanned again.
+    A theme file was checked by check_css; the engine's guard follows it, so that what says what is real stays visible."""
     name = d.get("product", {}).get("name", "") if isinstance(d.get("product"), dict) else ""
     title = f"{name}: {d.get('mode') if d.get('mode') in MODES else 'demonstration'}"
     lang = d.get("lang") if isinstance(d.get("lang"), str) and LANG.fullmatch(d["lang"]) else "en"
-    parts = {"TITLE": re.sub(r"[<>&\"']", "", safe(title, 120)), "LANG": lang, "DATA": embed(d), "ASSETS": embed(assets or {})}
-    return re.sub(r"__(TITLE|LANG|DATA|ASSETS)__", lambda k: parts[k.group(1)], PAGE)
+    parts = {"TITLE": re.sub(r"[<>&\"']", "", safe(title, 120)), "LANG": lang, "DATA": embed(d), "ASSETS": embed(assets or {}),
+             "CSS": f"/* the theme file, after the engine's styles */\n{css}\n/* the engine's guard */\n{GUARD}\n" if css else ""}
+    return re.sub(r"__(TITLE|LANG|DATA|ASSETS|CSS)__", lambda k: parts[k.group(1)], PAGE)
 
 
 # ---------------------------------------------------------------- the page
@@ -2984,6 +3838,8 @@ html[data-hint] .hot{outline:2px solid var(--accent-ink);outline-offset:-2px;ani
 .pvg.px .pi{height:100%}
 .pvg.px .pi-stage{flex:1;height:auto;max-height:none}
 .pvg.px .inf{display:none}
+.cmpw.px{position:fixed;inset:0;z-index:50;margin:0;padding:8px 16px 16px;background:var(--bg);overflow:auto}
+.cmpw.px .pi-stage{height:calc(100vh - 170px);max-height:none}
 html[data-px] body{overflow:hidden}
 html[data-pbare] .top,html[data-pbare] .pvh,html[data-pbare] .pp,html[data-pbare] .pi-cap .m{display:none!important}
 html[data-pbare] body{overflow:hidden}
@@ -2994,6 +3850,83 @@ html[data-pbare] .pi-cap.idle,html[data-pbare] .pi-cap:empty{display:none}
 html[data-pbare] .pi-mk{left:18px;top:16px}
 html[data-pbare] .pi .stp{right:18px;top:16px;height:24px}
 
+/* sources: one numbered list on one tab, and only a number where a figure or a fact stands */
+.sref{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:15px;margin-left:4px;padding:0 3px;border:1px solid var(--line2);border-radius:4px;background:none;color:var(--tx3);font:500 10px/13px var(--mono);vertical-align:super;cursor:pointer;transition:color 140ms var(--ease),border-color 140ms var(--ease)}
+.sref:hover{color:var(--accent-ink);border-color:var(--accent-ink)}
+.srcl{display:grid;gap:2px;margin-top:20px;max-width:920px}
+.srcl li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:10px 12px;border-radius:var(--r-ctl);font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.srcl .sn{font:500 13px/20px var(--mono);color:var(--accent-ink)}
+.srcl li.hl{background:var(--raised);animation:srchl 1600ms var(--ease) 1 both}
+@keyframes srchl{0%{box-shadow:inset 0 0 0 2px var(--accent-ink)}100%{box-shadow:inset 0 0 0 2px transparent}}
+.wis{margin-top:36px;max-width:920px}
+.wis h2{margin-bottom:8px;font-size:16px;line-height:24px;font-weight:500}
+.wisv{margin-top:12px;font-size:13px;line-height:20px;color:var(--tx2)}
+.wisv b{font-weight:500;color:var(--tx)}
+.wisv .bl{margin-top:4px;gap:2px}
+/* the first tab: thirty seconds to try it, and the words it uses */
+.t30{margin-top:36px}
+.t30 .hd2,.fob .hd2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:12px}
+.t30 h2,.glw h2{font-size:18px;line-height:26px;font-weight:600}
+.t30c{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.t30b{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);box-shadow:var(--sh);text-align:left;transition:border-color 140ms var(--ease)}
+.t30b:hover{border-color:var(--accent-ink)}
+.t30t{font-size:15px;line-height:20px;font-weight:600}
+.t30b p{font-size:13px;line-height:20px;color:var(--tx2)}
+.t30f{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:4px 12px;width:100%;margin-top:4px}
+.t30f > span{display:flex;flex-direction:column;min-width:0}
+.t30f b{font:500 24px/30px var(--mono);letter-spacing:-.02em}
+.t30f span span{font-size:12px;line-height:16px;color:var(--tx3);overflow-wrap:anywhere}
+.t30p{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:6px;font-size:13px;line-height:20px;color:var(--accent-ink)}
+.glw{margin-top:36px}
+.gls{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr);gap:8px 24px;margin-top:12px;max-width:920px;font-size:14px;line-height:20px}
+.gls dt{font-weight:600}
+.gls dd{color:var(--tx2)}
+/* claims: each sentence that compares, with what the page computed for it */
+.clm{display:grid;gap:8px;margin-top:20px;max-width:920px}
+.clm li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 14px;border-left:2px solid var(--accent-ink);background:var(--card);font-size:14px;line-height:20px}
+.clm .cv{font:400 12px/16px var(--mono);color:var(--tx3)}
+/* the assumption switch, the state each table is judged in, what it changed, the open items */
+.aswr{display:flex;align-items:center;gap:8px}
+.asm{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--line2);border-radius:var(--r-tag);font:400 11px/16px var(--mono);color:var(--tx3);white-space:nowrap}
+.asm.on{border-color:var(--warn);color:var(--warn)}
+.ft td.chg,.ft td.n.chg{box-shadow:inset 2px 0 0 var(--warn)}
+.fob{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;margin-top:24px}
+.fob.one{grid-template-columns:minmax(0,1fr)}
+.oi{padding:16px;border:1px solid var(--line2);border-radius:var(--r-card);background:var(--card)}
+.oi .bl{margin-top:8px;gap:6px}
+.oi .bl li{font-size:13px;line-height:20px}
+/* the two phones: each with its own picker */
+.cmpc .pvh .seg{flex-wrap:wrap;max-width:100%}
+.cmpc .seg button{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pvn{display:flex;align-items:center;gap:10px;min-height:20px;margin-bottom:8px}
+/* complexity and threats: rows of what is counted or feared, a column per way */
+.cxt th small{display:block;font:400 11px/16px var(--mono);color:var(--tx3)}
+.cxt td.n,.cxt th.w,.cxt td.w{font-family:var(--mono);text-align:right}
+.cxt td.w,.cxt th.w{color:var(--tx3)}
+.cxt tr.cxs td{background:var(--raised);font-weight:600}
+.tht .thb{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:0;border:0;background:none;text-align:left;font:inherit;color:var(--tx)}
+.tht .thb .i{transition:transform 140ms var(--ease);color:var(--tx3)}
+.tht .thb[aria-expanded="true"] .i{transform:rotate(90deg)}
+.tvb{padding:0;border:0;background:none}
+.tv{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border:1px solid var(--line2);border-radius:var(--r-tag);font-size:12px;line-height:16px;white-space:nowrap}
+.tv::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--tx3)}
+.tv-holds::before{background:var(--pos);border-color:var(--pos)}
+.tv-partial::before{background:linear-gradient(90deg,var(--warn) 50%,transparent 50%);border-color:var(--warn)}
+.tv-fails::before{background:var(--neg);border-color:var(--neg)}
+.tv-not-applicable{color:var(--tx3)}
+.tht tr.thd td{background:var(--raised)}
+.thx{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.thi{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);font-size:13px;line-height:20px}
+.thi.hit{border-color:var(--accent-ink)}
+.thn{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ths{color:var(--tx2)}
+.ths .k{color:var(--tx3)}
+.thp{margin-top:8px}
+.thom{margin-top:20px;font-size:13px;line-height:20px;color:var(--tx2)}
+.thom .bl{margin-top:6px}
+html[data-pbare] .pi:not(.sel){display:none!important}
+html[data-pbare] .cmpg .pi-stage{padding-top:0}
+html[data-pbare] .cmpg .pi .stp{left:auto;right:18px;top:16px;height:24px;padding:0 10px;font-size:12px}
 @media screen and (max-width:1100px){
  .demo{grid-template-columns:260px minmax(0,1fr) 300px}
  .brand span{display:none}
@@ -3068,14 +4001,23 @@ html[data-pbare] .pi .stp{right:18px;top:16px;height:24px}
  .cmpg{gap:8px}
  .cmpg.f-desktop,.cmpg.f-panel{grid-template-columns:minmax(0,1fr)}
  .cmpc .pvh h2{font-size:13px;line-height:20px}
- .cmpg .pi-mk{display:none}
- .cmpg .pi .stp{right:auto;left:8px;height:20px;padding:0 6px;font-size:10px}
+ .cmpg .pi-stage{padding-top:58px}
+ .cmpg .pi-mk{left:6px;top:6px;max-width:calc(100% - 12px)}
+ .cmpg .pi .stp{right:auto;left:6px;top:32px;height:20px;padding:0 6px;font-size:10px}
  .pi-mk > *{height:20px;padding:0 6px;font-size:11px}
  .ft td:first-child{width:auto;min-width:88px}
  .ft th,.ft td{padding:8px 10px}
  .rm.trl li{grid-template-columns:minmax(0,1fr)}
  .rm.trl .er{grid-column:1}
  .pvg.px{padding:8px}
+ .fob{grid-template-columns:minmax(0,1fr)}
+ .t30c{grid-template-columns:minmax(0,1fr)}
+ .gls{grid-template-columns:minmax(0,1fr);gap:2px 0}
+ .gls dd{margin-bottom:8px}
+ .aswr .m{display:none}
+ .tools{flex-wrap:wrap}
+ .cxt th,.cxt td,.tht th,.tht td{padding:8px 6px}
+ .thx{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @page{size:A4 landscape;margin:12mm}
@@ -3110,9 +4052,11 @@ html[data-pbare] .pi .stp{right:18px;top:16px;height:24px}
  .pvg{grid-template-columns:minmax(0,1fr) 420px}
  .pvg > .inf{grid-row:1 / span 2}
  .jg,.ref,.pi,.ft tr{break-inside:avoid}
+ .tht tr.thd[hidden]{display:table-row!important}
+ .sref{border:0;padding:0;min-width:0}
  h1,h2,h3{break-after:avoid}
 }
-</style>
+__CSS__</style>
 </head>
 <body>
 <div id="app"></div>
@@ -3161,23 +4105,28 @@ var OWN = {
   it: {"live": "in uso", "built": "costruito", "in test": "in test", "simulated": "simulato", "designed": "progettato", "planned": "pianificato", "estimate": "stima",
        "Everything shown is the target product, simulated.": "Tutto ciò che è mostrato è il prodotto obiettivo, simulato.", "Coming soon": "In arrivo", "Concept": "Concept", "Rendering": "Rendering",
        "in build": "in sviluppo", "merged": "integrato", "released": "rilasciato",
-       "counted from the prototype": "contato dal prototipo", "decided elsewhere": "deciso altrove", "not applicable": "non applicabile"},
+       "counted from the prototype": "contato dal prototipo", "decided elsewhere": "deciso altrove", "not applicable": "non applicabile",
+       "holds": "regge", "holds in part": "regge in parte", "fails": "cede", "computed by the page": "calcolato dalla pagina"},
   de: {"live": "im Einsatz", "built": "gebaut", "in test": "im Test", "simulated": "simuliert", "designed": "entworfen", "planned": "geplant", "estimate": "Schätzung",
        "Everything shown is the target product, simulated.": "Alles Gezeigte ist das Zielprodukt, simuliert.", "Coming soon": "Demnächst", "Concept": "Konzept", "Rendering": "Rendering",
        "in build": "in Arbeit", "merged": "integriert", "released": "veröffentlicht",
-       "counted from the prototype": "am Prototyp gezählt", "decided elsewhere": "anderswo entschieden", "not applicable": "nicht anwendbar"},
+       "counted from the prototype": "am Prototyp gezählt", "decided elsewhere": "anderswo entschieden", "not applicable": "nicht anwendbar",
+       "holds": "hält", "holds in part": "hält teilweise", "fails": "versagt", "computed by the page": "von der Seite berechnet"},
   fr: {"live": "en service", "built": "construit", "in test": "en test", "simulated": "simulé", "designed": "conçu", "planned": "prévu", "estimate": "estimation",
        "Everything shown is the target product, simulated.": "Tout ce qui est montré est le produit cible, simulé.", "Coming soon": "Bientôt", "Concept": "Concept", "Rendering": "Rendu",
        "in build": "en développement", "merged": "intégré", "released": "publié",
-       "counted from the prototype": "compté sur le prototype", "decided elsewhere": "décidé ailleurs", "not applicable": "sans objet"},
+       "counted from the prototype": "compté sur le prototype", "decided elsewhere": "décidé ailleurs", "not applicable": "sans objet",
+       "holds": "tient", "holds in part": "tient en partie", "fails": "cède", "computed by the page": "calculé par la page"},
   es: {"live": "en uso", "built": "construido", "in test": "en pruebas", "simulated": "simulado", "designed": "diseñado", "planned": "planificado", "estimate": "estimación",
        "Everything shown is the target product, simulated.": "Todo lo mostrado es el producto objetivo, simulado.", "Coming soon": "Próximamente", "Concept": "Concepto", "Rendering": "Render",
        "in build": "en desarrollo", "merged": "integrado", "released": "publicado",
-       "counted from the prototype": "contado en el prototipo", "decided elsewhere": "decidido en otro lugar", "not applicable": "no aplicable"},
+       "counted from the prototype": "contado en el prototipo", "decided elsewhere": "decidido en otro lugar", "not applicable": "no aplicable",
+       "holds": "resiste", "holds in part": "resiste en parte", "fails": "falla", "computed by the page": "calculado por la página"},
   pt: {"live": "em uso", "built": "construído", "in test": "em teste", "simulated": "simulado", "designed": "desenhado", "planned": "planeado", "estimate": "estimativa",
        "Everything shown is the target product, simulated.": "Tudo o que é mostrado é o produto alvo, simulado.", "Coming soon": "Em breve", "Concept": "Conceito", "Rendering": "Render",
        "in build": "em desenvolvimento", "merged": "integrado", "released": "publicado",
-       "counted from the prototype": "contado no protótipo", "decided elsewhere": "decidido noutro lugar", "not applicable": "não aplicável"}
+       "counted from the prototype": "contado no protótipo", "decided elsewhere": "decidido noutro lugar", "not applicable": "não aplicável",
+       "holds": "resiste", "holds in part": "resiste em parte", "fails": "falha", "computed by the page": "calculado pela página"}
 };
 var LANG = pick(["it","de","fr","es","pt"], S(D.lang).slice(0, 2), "en");
 function W(s){ var t = own(OWN, LANG) ? OWN[LANG] : null; return t && own(t, s) ? t[s] : s; }
@@ -3246,13 +4195,54 @@ function status(s){
 }
 function chip(text, tone){ return el("span", "chip t-" + pick(TONES, tone, "dim"), text); }
 function basisTag(o){ var b = pick(["estimate","simulated"], rec(o).basis, null); return b ? el("span", "tag q", W(b)) : null; }
+/* ---- sources: one numbered list on one tab, and only a number where a figure or a fact stands. The list is every
+   source the data names, numbered in the order the data names them (the builder numbers them the same way); the
+   number is a button that opens the list at that line. An estimate says so where it stands ---- */
+var SRC = (function(){
+  var list = [], at = O(), skip = ["assets","theme","feature","labels"];
+  (function walk(x, d){
+    var k;
+    if (d > 16) return;
+    if (Array.isArray(x)){ x.forEach(function(y){ walk(y, d + 1); }); return; }
+    if (!isRec(x)) return;
+    if (typeof x.source === "string"){
+      k = x.source + "\u0000" + (typeof x.checked === "string" ? x.checked : "");
+      if (!own(at, k)){ list.push({source: x.source, checked: typeof x.checked === "string" ? x.checked : ""}); at[k] = list.length; }
+    }
+    for (k in x) if (own(x, k) && skip.indexOf(k) < 0) walk(x[k], d + 1);
+  })(D, 0);
+  return {list: list, at: at, els: [], go: null};
+})();
 function srcLine(o){
   o = rec(o);
-  var b = pick(["estimate","simulated"], o.basis, null), t = "";
-  if (typeof o.source === "string") t = T("Source") + ": " + o.source + (typeof o.checked === "string" ? " · " + T("checked") + " " + o.checked : "");
-  else if (b) t = W(b);
-  return t ? el("p", "src", t) : null;
+  var b = pick(["estimate","simulated"], o.basis, null), k, n, e;
+  if (typeof o.source === "string"){
+    k = o.source + "\u0000" + (typeof o.checked === "string" ? o.checked : ""); n = own(SRC.at, k) ? SRC.at[k] : 0;
+    if (!n) return null;
+    e = btn("sref", T("Source") + " " + n); e.textContent = String(n);
+    e.addEventListener("click", function(ev){ ev.stopPropagation(); if (SRC.go) SRC.go(n); });
+    return e;
+  }
+  return b ? el("span", "tag q", W(b)) : null;
 }
+function sourceList(){                                 /* the one numbered list: what was read, and when */
+  var ol = el("ol", "srcl");
+  SRC.els = [];
+  SRC.list.forEach(function(x, i){
+    var li = add(el("li"), el("span", "sn", String(i + 1)), add(el("span"), el("span", null, x.source), x.checked ? el("span", "m", " · " + T("checked") + " " + x.checked) : null));
+    ol.appendChild(li); SRC.els.push(li);
+  });
+  return ol;
+}
+function flashSrc(n){
+  var e = SRC.els[n - 1];
+  if (!e) return;
+  try { e.scrollIntoView({block: "center"}); } catch (x) {}
+  e.classList.remove("hl"); void e.offsetWidth; e.classList.add("hl");
+}
+function onSrc(e, o){ var x = srcLine(o); if (e && x) e.appendChild(x); return e; }
+var FAST = 1;                                          /* quality checks only: window.productDemo.fast(true) runs every clock this many times faster, and changes no frame */
+function setFast(on){ FAST = on === true ? 24 : 1; return FAST > 1; }
 function bullets(items, cls){ var u = el("ul", "bl" + (cls ? " " + cls : "")); arr(items).forEach(function(x){ if (typeof x === "string") u.appendChild(el("li", null, x)); }); return u; }
 
 /* ---- theme: dark, light or the system's, kept in a variable and nowhere else. A product's own tokens may skin
@@ -4027,7 +5017,7 @@ function sources(){
 function expose(api){ try { Object.defineProperty(window, "productDemo", {value: Object.freeze(api), enumerable: true}); } catch (e) {} }
 function two(n){ return (n < 10 ? "0" : "") + n; }
 function cell(v){ v = pick(["full","partial","none","unknown"], v, "unknown"); var c = el("span", "cg c-" + v, v === "unknown" ? "?" : null); c.setAttribute("title", T(v)); return c; }
-function figure(f, key, label){ f = rec(f); return add(el("div", "fig" + (key ? " key" : "")), label ? el("div", "l", label) : null, el("div", "n", f.value), el("p", null, f.text), srcLine(f)); }
+function figure(f, key, label){ f = rec(f); return add(el("div", "fig" + (key ? " key" : "")), label ? el("div", "l", label) : null, el("div", "n", f.value), onSrc(el("p", null, f.text), f)); }
 
 /* ---- demonstration ---- */
 function demo(){
@@ -4044,6 +5034,7 @@ function demo(){
   if (isRec(D.how)) VIEWS.push(["how", T("How it works")]);
   if (isRec(D.why)) VIEWS.push(["why", T("Why it matters")]);
   if (isRec(D.compared)) VIEWS.push(["compared", T("Compared")]);
+  if (SRC.list.length) VIEWS.push(["sources", T("Sources")]);
   add(top, add(el("div", "brand"), el("b", null, PROD.name), typeof PROD.line === "string" ? el("span", null, PROD.line) : null), VIEWS.length > 1 ? tabsEl : null, tools);
   tabsEl.setAttribute("role", "tablist");
   VIEWS.forEach(function(v){
@@ -4114,7 +5105,7 @@ function demo(){
     SC.forEach(function(s){ var k = pick(STATUSES, s.status, null); if (k) tally[k] = (tally[k] || 0) + 1; });
     counts.appendChild(el("span", "m", T("Scenarios")));
     STATUSES.forEach(function(k){ if (tally[k]) counts.appendChild(add(el("span"), el("b", null, String(tally[k])), status(k))); });
-    add(left, el("h2", null, T("Built today")), el("p", null, BT.text), counts, never.length ? add(el("p", "nv"), el("b", null, T("Never done") + ": "), el("span", null, never.join(" · "))) : null, srcLine(BT));
+    add(left, el("h2", null, T("Built today")), onSrc(el("p", null, BT.text), BT), counts, never.length ? add(el("p", "nv"), el("b", null, T("Never done") + ": "), el("span", null, never.join(" · "))) : null);
     recs(BT.items).slice(0, 12).forEach(function(it){
       ul.appendChild(add(el("li"), status(it.status) || el("span"), add(el("span"), el("b", null, it.label), typeof it.note === "string" ? el("span", null, " " + it.note) : null)));
     });
@@ -4158,7 +5149,7 @@ function demo(){
       ev.forEach(function(x){ list.appendChild(add(el("li", x.ok === true ? "y" : "n"), icon(x.ok === true ? "yes" : "no"), el("span", null, x.text))); });
       card.appendChild(list);
     }
-    if (isRec(d.key)) add(card, add(el("div", "ky"), el("b", null, d.key.value), el("span", null, d.key.meaning), basisTag(d.key)), typeof d.key.source === "string" ? srcLine(d.key) : null);
+    if (isRec(d.key)) add(card, add(el("div", "ky"), el("b", null, d.key.value), onSrc(el("span", null, d.key.meaning), d.key), basisTag(d.key)));
     if (typeof d.record === "string") card.appendChild(el("p", "m rc", T("Record") + " " + d.record));
     return card;
   }
@@ -4247,7 +5238,7 @@ function demo(){
     var dt;
     raf = 0;
     if (!playing) return;
-    dt = clamp((now - last) / 1000, 0, .25); last = now;
+    dt = clamp((now - last) / 1000, 0, .25) * FAST; last = now;
     if (time < dur){
       time = Math.min(dur, time + dt * speed); render(false);
       if (time >= dur && !finish()){ pause(); return; }
@@ -4262,7 +5253,7 @@ function demo(){
       if (held){ load(ci + 1); play(); return; }
       time = Math.min(dur, next); render(false);
       if (time >= dur && !finish()) pause(); else hop();
-    }, held ? clamp(TOURP * 1000, 300, 30000) : clamp((next - time) * 1000 / speed, 300, 6000));
+    }, held ? clamp(TOURP * 1000 / FAST, 16, 30000) : clamp((next - time) * 1000 / speed / FAST, FAST > 1 ? 16 : 300, 6000));
   }
   function play(){
     if (playing) return;
@@ -4353,23 +5344,23 @@ function demo(){
   (function(){
     var h = D.how, y = D.why, c = D.compared, v, dg, cards, t, tr, m;
     if (isRec(h)){
-      v = add(el("div", "view"), el("h1", null, h.claim), el("p", "lead", h.text));
+      v = add(el("div", "view"), onSrc(el("h1", null, h.claim), h), el("p", "lead", h.text));
       if (isRec(h.diagram)){ dg = diagram(h.diagram, false); diagrams.push(dg); v.appendChild(add(el("div", "box"), dg.el)); }
       cards = el("div", "cards");
       recs(h.steps).slice(0, 6).forEach(function(x, i){ cards.appendChild(add(el("div", "card"), el("span", "no", two(i + 1)), el("h3", null, x.title), el("p", null, x.text))); });
-      sections.how.appendChild(add(v, cards.firstChild ? cards : null, srcLine(h)));
+      sections.how.appendChild(add(v, cards.firstChild ? cards : null));
     }
     if (isRec(y)){
-      v = add(el("div", "view"), el("h1", null, y.claim), typeof y.text === "string" ? el("p", "lead", y.text) : null);
+      v = add(el("div", "view"), onSrc(el("h1", null, y.claim), y), typeof y.text === "string" ? el("p", "lead", y.text) : null);
       v.appendChild(add(el("div", "duo"), add(el("div", "card"), el("h3", null, rec(y.left).title), bullets(rec(y.left).items)), add(el("div", "card key"), el("h3", null, rec(y.right).title), bullets(rec(y.right).items))));
       if (isRec(y.measure)){
         m = y.measure;
         v.appendChild(add(el("div", "msr"), el("h2", null, m.label), add(el("div", "duo"), add(el("div", "card"), figure(m.today, false, T("Today"))), add(el("div", "card key"), figure(m["with"], true, T("With the product"))))));
       }
-      sections.why.appendChild(add(v, srcLine(y)));
+      sections.why.appendChild(v);
     }
     if (isRec(c)){
-      v = add(el("div", "view"), el("h1", null, c.claim), typeof c.text === "string" ? el("p", "lead", c.text) : null);
+      v = add(el("div", "view"), onSrc(el("h1", null, c.claim), c), typeof c.text === "string" ? el("p", "lead", c.text) : null);
       t = el("table", "mx"); tr = el("tr"); tr.appendChild(el("th"));
       arr(c.capabilities).slice(0, 8).forEach(function(x){ tr.appendChild(el("th", null, S(x))); });
       t.appendChild(add(el("thead"), tr));
@@ -4383,13 +5374,20 @@ function demo(){
       v.appendChild(add(el("div", "tw"), add(t, m)));
       tr = el("div", "lgd"); tr.appendChild(el("span", null, T("Legend")));
       ["full", "partial", "none", "unknown"].forEach(function(k){ tr.appendChild(add(el("span"), cell(k), el("span", null, T(k)))); });
-      sections.compared.appendChild(add(v, tr, typeof c.note === "string" ? el("p", "note", c.note) : null, srcLine(c)));
+      sections.compared.appendChild(add(v, tr, typeof c.note === "string" ? el("p", "note", c.note) : null));
+    }
+    if (sections.sources){                             /* the one list of sources, and where what is shown came from */
+      v = add(el("div", "view"), el("h1", null, T("Sources")), sourceList());
+      m = sources();
+      if (m.length) v.appendChild(add(el("div", "wis"), el("h2", null, T("What is shown")), bullets(m)));
+      sections.sources.appendChild(v);
+      SRC.go = function(n){ show("sources"); flashSrc(n); };
     }
   })();
   paintPlayer(); show("main");
   if (!fromHash()) load(0);
   live = true;
-  expose({get ready(){ return PENDING === 0; }, mode: "demonstration", aspect: null, frame: null, scenarios: Object.freeze(SC.map(function(s){ return S(s.id); })),
+  expose({get ready(){ return PENDING === 0; }, mode: "demonstration", aspect: null, frame: null, scenarios: Object.freeze(SC.map(function(s){ return S(s.id); })), fast: setFast,
           get duration(){ return dur; }, get poster(){ return dur; },
           scenario: function(id){ var i; for (i = 0; i < SC.length; i++) if (typeof id === "string" && SC[i].id === id){ load(i); return true; } return false; },
           seek: function(t){ pause(); time = clamp(N(t, 0), 0, dur); render(false); return time; },
@@ -4424,7 +5422,7 @@ function clip(){
   track.setAttribute("role", "slider"); track.setAttribute("tabindex", "0"); track.setAttribute("aria-label", T("Timeline")); track.setAttribute("aria-valuemin", "0"); track.setAttribute("aria-valuemax", dur.toFixed(1));
   restB.appendChild(icon("restart"));
   if (provB) provB.appendChild(icon("info"));
-  add(ctl, add(player, playB, restB, add(track, fill, head), tm, provB), info);
+  add(ctl, add(player, playB, restB, add(track, fill, head), tm, provB), add(info, themeButton()));
   ctl.hidden = true; ctl.setAttribute("aria-label", T("Controls"));
   (function(){
     var refs = arr(FEAT.refs).filter(function(x){ return typeof x === "string"; }).slice(0, 8);
@@ -4468,7 +5466,7 @@ function clip(){
   function tick(now){
     raf = 0;
     if (!playing) return;
-    time += clamp((now - last) / 1000, 0, .25); last = now;
+    time += clamp((now - last) / 1000, 0, .25) * FAST; last = now;
     if (time >= dur){
       if (!loop){ time = dur; render(false); pause(); return; }
       time = 0;
@@ -4482,7 +5480,7 @@ function clip(){
       if (!playing) return;
       time = Math.min(dur, next); render(false);
       if (time >= dur) pause(); else hop();
-    }, clamp((next - time) * 1000, 300, 6000));
+    }, clamp((next - time) * 1000 / FAST, FAST > 1 ? 16 : 300, 6000));
   }
   function play(){
     if (playing) return;
@@ -4525,7 +5523,7 @@ function clip(){
   stage.load({steps: steps}); stage.layout();
   FX.load(steps, function(n){ return computeState(steps, n); });
   paintPlayer(); fit();
-  expose({get ready(){ return PENDING === 0; }, mode: "clip", aspect: AS, frame: Object.freeze([FR[0], FR[1]]), scenarios: Object.freeze([]),
+  expose({get ready(){ return PENDING === 0; }, mode: "clip", aspect: AS, frame: Object.freeze([FR[0], FR[1]]), scenarios: Object.freeze([]), fast: setFast,
           get duration(){ return dur; }, get poster(){ return Math.max(0, endAt - .05); },
           scenario: function(){ return false; }, seek: show,
           chrome: function(on){                        /* false: no control, no style that moves by itself; the stamp stays */
@@ -4538,7 +5536,7 @@ function clip(){
 
 /* ---- direction: a paged deck ---- */
 function deck(){
-  var PG = recs(D.pages).slice(0, 60), CH = recs(D.chapters).slice(0, 8), chBy = byId(CH), inCh = O(), n = PG.length, at = 0, PROD = rec(D.product);
+  var PG = recs(D.pages).slice(0, 60), CH = recs(D.chapters).slice(0, 8), chBy = byId(CH), inCh = O(), n = PG.length + (SRC.list.length ? 1 : 0), at = 0, PROD = rec(D.product);
   var wrap = el("div", "deck"), topEl = el("header", "dkt"), main = el("main", "dkm"), nav = el("nav", "dkn"), eb = el("span", "eb"), ps = el("span", "ps"), dots = el("div", "dots");
   var prevB = btn("ib", T("Previous")), nextB = btn("ib", T("Next")), cntB = btn("cnt-b", T("Index")), ix = el("div", "ix"), pages = [], dotEls = [], ixRows = [];
   PG.forEach(function(p, i){ if (typeof p.chapter === "string" && chBy[p.chapter]) (inCh[p.chapter] || (inCh[p.chapter] = [])).push(i); });
@@ -4633,18 +5631,27 @@ function deck(){
       recs(p.figures).slice(0, 3).forEach(function(f){ box.appendChild(figure(f, true, null)); });
       add(s, body.firstChild ? body : null, box.firstChild ? box : null);
     }
-    return add(s, srcLine(p));
+    onSrc(s.querySelector("h1"), p);
+    return s;
   }
   PG.forEach(function(p, i){
     var s = page(p, i), d = btn("dot" + (i && PG[i - 1].chapter !== p.chapter ? " g" : ""), (i + 1) + " " + S(p.title));
     d.addEventListener("click", function(){ go(i); });
     pages.push(s); main.appendChild(s); dotEls.push(d); dots.appendChild(d);
   });
+  if (SRC.list.length) (function(){                    /* the last page: the one numbered list of sources */
+    var i = PG.length, s = el("section", "pg"), d = btn("dot g", (i + 1) + " " + T("Sources"));
+    add(s, add(el("div", "pgh"), el("span", null, eb.textContent), el("span", null, (i + 1) + " / " + n), el("span", "stamp" + (D.stamp === "final" ? " final" : ""), T(D.stamp === "final" ? "Final" : "Draft"))),
+        el("h1", null, T("Sources")), sourceList());
+    d.addEventListener("click", function(){ go(i); });
+    pages.push(s); main.appendChild(s); dotEls.push(d); dots.appendChild(d);
+    SRC.go = function(k){ go(i); flashSrc(k); };
+  })();
   (function(){                                         /* the index: every page under its chapter */
     var close = btn("ib", T("Close")), grp = null, lastCh = null;
     close.appendChild(icon("no")); close.addEventListener("click", function(){ ix.hidden = true; cntB.focus(); });
     ix.appendChild(add(el("div", "ixh"), el("h2", null, T("Index")), close));
-    PG.forEach(function(p, i){
+    PG.concat(SRC.list.length ? [{title: T("Sources")}] : []).forEach(function(p, i){
       var c = typeof p.chapter === "string" ? chBy[p.chapter] : null, key = c ? c.id : "", r = btn("ixr");
       if (!grp || key !== lastCh){ grp = el("div", "grp"); if (c) grp.appendChild(el("span", null, c.id + " · " + S(c.name) + " · " + S(c.decision))); ix.appendChild(grp); lastCh = key; }
       add(r, el("span", "m", String(i + 1)), el("span", null, p.title));
@@ -4681,7 +5688,7 @@ function deck(){
   });
   add(app, add(wrap, topEl, main, nav), ix);
   go(fromHash());
-  expose({ready: true, mode: "direction", aspect: null, frame: null, scenarios: Object.freeze([]), duration: 0, poster: 0,
+  expose({ready: true, mode: "direction", aspect: null, frame: null, scenarios: Object.freeze([]), duration: 0, poster: 0, fast: setFast,
           scenario: function(){ return false; }, seek: function(){ return 0; }, chrome: function(){ return true; }});
 }
 
@@ -5181,25 +6188,61 @@ function pInst(V, ui){
   return self;
 }
 
+/* ---- what the page judges beyond taps: the effort a person carries, the threats each way meets, and the switch
+   between what is built today and the product as it would be finished. Every figure here is computed by the page
+   from the data; nothing is typed. The second state of the switch changes only what the data lists ---- */
+var ASM = isRec(D.assumptions) ? D.assumptions : null, ASI = 0, ASW = [];
+var CXD = isRec(D.complexity) ? D.complexity : null, CXROWS = CXD ? recs(CXD.rows).slice(0, 8) : [], CXW = CXD ? rec(CXD.weights) : O(), COMPS = recs(D.competitors).slice(0, 8);
+var THD = isRec(D.threats) ? D.threats : null, THROWS = THD ? recs(THD.rows).slice(0, 24) : [], CLAIMS = recs(D.claims).slice(0, 16);
+var CX_KINDS = ["hardware to own","paper to keep","secrets to remember","outside parties to trust","other"], TV = ["holds","partial","fails","not applicable"];
+function pOv(){                                        /* what the state shown changes: verdicts, counts, facts, each keyed by what it changes */
+  var o = {thr: O(), cx: O(), fx: O()};
+  if (!ASM || ASI !== 1) return o;
+  recs(ASM.changes).slice(0, 60).forEach(function(c){
+    if (typeof c.threat === "string") o.thr[c.threat + "\u0000" + S(c.variant)] = c;
+    else if (typeof c.complexity === "string") o.cx[c.complexity + "\u0000" + S(c.subject)] = clamp(Math.round(N(c.count, 0)), 0, 99);
+    else if (isRec(c.fact) && c.fact.kind !== "built today") o.fx[S(c.fact.variant) + "\u0000" + S(c.fact.kind) + "\u0000" + S(c.fact.label)] = c;
+  });
+  return o;
+}
+function pCount(r, sid, ov){ var k = S(r.id) + "\u0000" + sid; return own(ov.cx, k) ? ov.cx[k] : clamp(Math.round(N(rec(r.counts)[sid], 0)), 0, 99); }
+function pWeight(r){ return own(CXW, r.id) ? clamp(N(CXW[r.id], 0), 0, 10) : 0; }
+function pScore(sid, ov){ var t = 0; CXROWS.forEach(function(r){ t += pCount(r, sid, ov) * pWeight(r); }); return Math.round(t * 100) / 100; }
+function pCell(r, sid, ov){ var k = S(r.id) + "\u0000" + sid; return own(ov.thr, k) ? ov.thr[k] : rec(rec(r.cells)[sid]); }
+function pNum(v){ return v === null ? "-" : String(Math.round(v * 100) / 100); }
+function pChanged(){ return !!ASM && ASI === 1; }
+function asmTag(){                                     /* on every table the switch changes: which state it is judged in */
+  var e;
+  if (!ASM) return null;
+  e = el("span", "asm");
+  function draw(){ var st = recs(ASM.states)[ASI]; e.textContent = T("Judged as") + ": " + S(st ? st.label : ""); e.classList.toggle("on", ASI === 1); }
+  draw(); ASW.push(draw);
+  return e;
+}
+
 function prototype(){
   var VARS = recs(D.variants).slice(0, 4).map(pVariant), PROD = rec(D.product), BR = rec(D.brief), JG = isRec(D.judge) ? D.judge : null, TRL = recs(D.trail).slice(0, 12), DEC = isRec(D.decision) ? D.decision : null;
   var FLOWS = recs(D.flows).slice(0, 8).filter(function(f){ return typeof f.id === "string"; }), multi = VARS.length > 1, FRAME = pick(FRAMES, D.frame, "phone");
-  var narrowQ = typeof window.matchMedia === "function" ? window.matchMedia("screen and (max-width:860px)") : null, insts = [], panels = [], sections = O(), tabBtns = O(), order = [], bare = false, sel = null, px = null;
+  var narrowQ = typeof window.matchMedia === "function" ? window.matchMedia("screen and (max-width:860px)") : null, insts = [], panels = [], sections = O(), tabBtns = O(), order = [], bare = false, sel = null, px = null, pair = [], at = [0, 1], putSide = null;
   var CL = {list: [], raf: 0, timer: 0, last: 0}, top = el("header", "top"), tabsEl = el("nav", "tabs"), tools = el("div", "tools"), mainEl = el("main"), provB = recs(D.assets).length ? btn("ib", T("Provenance")) : null, hintB = btn("ib", T("Hint"));
   var COUNTS = VARS.map(function(V){ var o = O(); V.flows.forEach(function(f){ o[f.id] = f.steps ? pCompile(V, f, null) : null; }); return o; });
   var UI = {wake: wake, changed: refresh, auto: function(e){ return !!narrowQ && narrowQ.matches; }, big: function(e){ return !!px && px.contains(e); }};
+  var byVar = O(), byComp = O();
+  VARS.forEach(function(V){ byVar[V.id] = V; });
+  COMPS.forEach(function(c){ if (typeof c.id === "string") byComp[c.id] = c; });
   PS.reduce = REDUCED;
 
   /* The clock: one for the page. It runs while something moves (a screen sliding, a sheet, a toast, a wait, a
      walkthrough) and stops by itself when nothing does. One animation frame at a time, or one timeout per event
-     where motion is reduced; cancelled when the tab is hidden. It is the only timer of the page. */
+     where motion is reduced; cancelled when the tab is hidden. It is the only timer of the page. In the fast mode
+     of a quality check it runs many times faster; every frame is still computed from the time. */
   function wake(inst){ if (CL.list.indexOf(inst) < 0) CL.list.push(inst); run(); }
   function run(){
     if (CL.raf || CL.timer || bare || document.hidden || !CL.list.length) return;
     if (PS.reduce) hop(); else { CL.last = window.performance.now(); CL.raf = window.requestAnimationFrame(tick); }
   }
   function tick(now){
-    var dt = clamp((now - CL.last) / 1000, 0, .1);
+    var dt = clamp((now - CL.last) / 1000, 0, .1) * FAST;
     CL.raf = 0; CL.last = now;
     CL.list = CL.list.filter(function(i){ return i.step(dt); });
     if (CL.list.length) CL.raf = window.requestAnimationFrame(tick);
@@ -5211,7 +6254,7 @@ function prototype(){
       CL.timer = 0;
       CL.list = CL.list.filter(function(i){ return i.step(n); });
       if (CL.list.length) hop();
-    }, clamp(n * 1000, 40, 6000));
+    }, clamp(n * 1000 / FAST, FAST > 1 ? 16 : 40, 6000));
   }
   function still(){ if (CL.raf) window.cancelAnimationFrame(CL.raf); if (CL.timer) window.clearTimeout(CL.timer); CL.raf = 0; CL.timer = 0; }
   function stopAll(){ insts.forEach(function(i){ i.stop(); }); refresh(); }
@@ -5232,8 +6275,48 @@ function prototype(){
     return s;
   }
   function num(id){ return two(order.indexOf(id) + 1); }
+  function head(id, title){ return add(el("div", "pvh"), el("span", "no", num(id)), el("h1", null, title)); }
   function pbtn(label, ic){ var b = btn("pb2"); if (ic) b.appendChild(icon(ic)); b.appendChild(el("span", null, label)); return b; }
   function mark(V){ var word = pStamp(V); return word ? el("span", "stp in" + (word === "Concept" ? " concept" : ""), W(word)) : null; }
+  function slot(build){ var e = el("div", "slot"); function draw(){ clear(e); add(e, build()); } draw(); ASW.push(draw); return e; }
+  function claimsOn(tab){                              /* each sentence that compares, with what the page computed for it */
+    var list = el("ul", "clm");
+    CLAIMS.forEach(function(c){
+      var a = rec(c.assert), st = ASM ? recs(ASM.states)[ASI] : null, vals;
+      if (c.tab !== tab || (typeof c.under === "string" && (!st || st.id !== c.under))) return;
+      vals = claimValues(a);
+      list.appendChild(add(el("li"), el("span", "ct", c.text), vals ? el("span", "cv", W("computed by the page") + ": " + vals) : null));
+    });
+    return list.firstChild ? list : null;
+  }
+  function metricOf(m, sid, ov){                       /* the value of a measure for one variant or one competitor; null where it does not exist */
+    var k = rec(m).of, c, V = byVar[sid], n = 0, cls;
+    if (k === "score") return CXROWS.length ? pScore(sid, ov) : null;
+    if (k === "row"){ c = null; CXROWS.forEach(function(r){ if (r.id === m.row) c = r; }); return c ? pCount(c, sid, ov) : null; }
+    if (!V) return null;
+    if (k === "flow"){ c = COUNTS[V.n][m.flow]; return c ? (m.count === "user actions" ? c.actions : m.count === "screens" ? c.screens : m.count === "things typed" ? c.typed : null) : null; }
+    if (k === "threats"){
+      cls = m.verdict === "fails" ? ["fails"] : m.verdict === "loses" ? ["fails","partial"] : m.verdict === "holds" ? ["holds"] : [];
+      THROWS.forEach(function(r){ if (cls.indexOf(pCell(r, sid, ov).verdict) >= 0) n++; }); return n;
+    }
+    if (k === "facts"){
+      recs(V.v.facts).forEach(function(r){ var x = ov.fx[sid + "\u0000" + S(r.kind) + "\u0000" + S(r.label)]; if ((x && typeof x.weighs === "string" ? x.weighs : r.weighs) === m.weighs) n++; }); return n;
+    }
+    return null;
+  }
+  function claimValues(a){
+    var ov = pOv(), m = rec(a.metric), who = rec(a.subject), o = rec(a.object), sid = S(who.variant || who.competitor), left = metricOf(m, sid, ov), right = [];
+    if (typeof o.variant === "string") right.push(metricOf(m, o.variant, ov));
+    else if (typeof o.competitor === "string") right.push(metricOf(m, o.competitor, ov));
+    else if (o.every === "other variant") VARS.forEach(function(V){ if (V.id !== sid) right.push(metricOf(m, V.id, ov)); });
+    else if (o.every === "competitor") COMPS.forEach(function(c){ if (typeof o.kind !== "string" || S(c.kind).toLowerCase() === o.kind.toLowerCase()) right.push(metricOf(m, S(c.id), ov)); });
+    return left === null ? null : pNum(left) + " " + T(pick(["below","at most","equal to","at least","above"], a.op, "equal to")) + " " + right.map(pNum).join(", ");
+  }
+  function measureName(m){
+    m = rec(m);
+    return m.of === "flow" ? T(pick(["user actions","screens","things typed"], m.count, "user actions")) : m.of === "score" ? T("Score") : m.of === "row" ? (function(){ var n = ""; CXROWS.forEach(function(r){ if (r.id === m.row) n = r.kind === "other" ? S(r.label) : T(pick(CX_KINDS, r.kind, "other")); }); return n; })()
+      : m.of === "threats" ? T(m.verdict === "fails" ? "threats it fails" : m.verdict === "holds" ? "threats it holds" : "threats it loses") : T(m.weighs === "for" ? "facts for" : "facts against");
+  }
 
   /* the walkthroughs and the viewer's switches, for one device or for two played on the same clock */
   function controls(list, grid, row){
@@ -5267,10 +6350,10 @@ function prototype(){
     add(boxEl, add(el("div"), el("div", "hd", T("Walkthroughs")), fbs), add(sw, stopB, resetB, capB, redB, expB));
     return boxEl;
   }
-  /* what the people who decide read: the facts of each variant with where each was read, and what the page itself
-     counted by playing every walkthrough. The counted figures say that they are counted */
+  /* what the people who decide read: the facts of each variant, a number for where each was read, and what the page
+     itself counted by playing every walkthrough. The counted figures say that they are counted */
   function facts(list){
-    var keys = [], seen = O(), t = el("table", "ft"), body = el("tbody"), tr, any = false;
+    var keys = [], seen = O(), t = el("table", "ft"), body = el("tbody"), tr, ov = pOv();
     list.forEach(function(V){ recs(V.v.facts).slice(0, 14).forEach(function(r){
       var kind = pick(P_FACTS, r.kind, "other"), k = kind + "\u0000" + (kind === "other" ? S(r.label) : "");
       if (!seen[k]){ seen[k] = 1; keys.push({k: k, kind: kind, label: kind === "other" ? S(r.label) : T(kind)}); }
@@ -5279,15 +6362,18 @@ function prototype(){
     keys.forEach(function(key){
       var row = el("tr"); row.appendChild(el("td", null, key.label));
       list.forEach(function(V){
-        var r = null, td = el("td"), wg, line;
-        recs(V.v.facts).forEach(function(x){ var kind = pick(P_FACTS, x.kind, "other"); if (!r && kind + "\u0000" + (kind === "other" ? S(x.label) : "") === key.k) r = x; });
+        var r = null, td = el("td"), wg, x, val, ws;
+        recs(V.v.facts).forEach(function(y){ var kind = pick(P_FACTS, y.kind, "other"); if (!r && kind + "\u0000" + (kind === "other" ? S(y.label) : "") === key.k) r = y; });
         if (!r){ td.appendChild(el("span", "m", "-")); row.appendChild(td); return; }
-        wg = pick(["for","neutral","against"], r.weighs, null);
-        line = typeof r.source === "string" ? r.source + (typeof r.checked === "string" ? " · " + r.checked : "") : r.basis === "estimate" ? W("estimate") : "";
-        if (wg){ wg = el("i", "wg w-" + wg); wg.setAttribute("title", T(r.weighs)); }
-        add(td, add(el("div", "fv"), wg || el("i"), add(el("div"), el("b", null, r.value), key.kind === "built today" ? el("span", "tag q", W(pick(P_STATES, r.state, "planned"))) : null, r.decided_elsewhere === true ? el("span", "tag q", W("decided elsewhere")) : null)),
-            typeof r.note === "string" ? el("div", "fn", r.note) : null, line || typeof r.ref === "string" ? el("div", "fs", [line, S(r.ref)].filter(Boolean).join(" · ")) : null);
-        row.appendChild(td); any = true;
+        x = key.kind === "built today" ? null : ov.fx[V.id + "\u0000" + S(r.kind) + "\u0000" + S(r.label)];
+        val = x && typeof x.value === "string" ? x.value : r.value; ws = x && typeof x.weighs === "string" ? x.weighs : r.weighs;
+        wg = pick(["for","neutral","against"], ws, null);
+        if (wg){ wg = el("i", "wg w-" + wg); wg.setAttribute("title", T(ws)); }
+        if (x) td.className = "chg";
+        add(td, add(el("div", "fv"), wg || el("i"), add(el("div"), onSrc(el("b", null, val), r),
+              key.kind === "built today" ? el("span", "tag q", W(pick(P_STATES, r.state, "planned"))) : null, r.decided_elsewhere === true ? el("span", "tag q", W("decided elsewhere")) : null)),
+            typeof r.note === "string" ? el("div", "fn", r.note) : null, typeof r.ref === "string" ? el("div", "fs", r.ref) : null);
+        row.appendChild(td);
       });
       body.appendChild(row);
     });
@@ -5306,13 +6392,32 @@ function prototype(){
     });
     return add(el("div", "tw"), add(t, body));
   }
-  function sourcesOf(V){
-    var out = [], seen = O(), id, box2;
-    if (V.fid !== "wireframe" && typeof V.theme.source === "string") out.push(T("Design tokens") + ": " + V.theme.source + (typeof V.theme.checked === "string" ? " · " + V.theme.checked : ""));
-    for (id in V.scr) recs(V.scr[id].blocks).forEach(function(b){ var a = b.type === "image" && typeof b.asset === "string" ? ASSETS[b.asset] : null; if (a && !seen[b.asset]){ seen[b.asset] = 1; out.push(provText(a)); } });
-    box2 = add(el("div", "srcs in"), el("b", null, T("Sources of what is shown")), el("span", null, T("Fidelity") + ": " + T(V.fid)));
-    out.slice(0, 26).forEach(function(x){ box2.appendChild(el("span", null, x)); });
-    return box2;
+  function openItems(){                                /* beside what is built today: what the finished product still needs */
+    var box, ul;
+    if (!ASM) return null;
+    ul = el("ul", "bl");
+    recs(ASM.open_items).slice(0, 8).forEach(function(o){
+      var V = typeof o.variant === "string" ? byVar[o.variant] : null;
+      ul.appendChild(add(el("li"), el("span", null, o.text), V || typeof o.owner === "string" ? el("span", "m", " " + [V ? S(V.v.name) : "", S(o.owner)].filter(Boolean).join(" · ")) : null));
+    });
+    box = add(el("div", "oi"), el("div", "hd", T("Open items")), ul);
+    return box;
+  }
+  function factsBlock(list){                           /* the facts, the open items beside them, and the state the switch judges */
+    return add(el("div", "fob" + (ASM ? "" : " one")), add(el("div"), add(el("div", "hd2"), el("span", "hd", T("Facts")), asmTag()), slot(function(){ return facts(list); })), openItems());
+  }
+  function whatIsShown(){                              /* where the look and the images of each way came from: on the sources tab, with the numbered list */
+    var box = el("div", "wis"), any = false;
+    box.appendChild(el("h2", null, T("What is shown")));
+    VARS.forEach(function(V){
+      var out = [], got = O(), id;
+      if (V.fid !== "wireframe" && typeof V.theme.source === "string") out.push(T("Design tokens") + ": " + V.theme.source + (typeof V.theme.checked === "string" ? " · " + V.theme.checked : ""));
+      for (id in V.scr) recs(V.scr[id].blocks).forEach(function(b){ var a = b.type === "image" && typeof b.asset === "string" ? ASSETS[b.asset] : null; if (a && !got[b.asset]){ got[b.asset] = 1; out.push(provText(a)); } });
+      box.appendChild(add(el("div", "wisv"), add(el("b"), el("span", null, S(V.v.name)), el("span", "m", " · " + T("Fidelity") + ": " + T(V.fid))), out.length ? bullets(out.slice(0, 26)) : null));
+      any = true;
+    });
+    recs(BR.screens).forEach(function(x){ var a = typeof x.asset === "string" ? ASSETS[x.asset] : null; if (a) box.appendChild(add(el("div", "wisv"), el("b", null, T("Brief")), bullets([provText(a)]))); });
+    return any ? box : null;
   }
   function judge(){
     var b = el("div", "jg"), a = rec(JG.assumes), c = rec(JG.if_it_changes);
@@ -5321,9 +6426,24 @@ function prototype(){
         add(el("div"), el("span", "k", T("If it changes")), add(el("dl"), el("dt", null, T("What changes")), add(el("dd"), bullets(arr(c.changes).slice(0, 4))), el("dt", null, T("What does not")), add(el("dd"), bullets(arr(c.stays).slice(0, 4))))));
     return b;
   }
+  function playBoth(fid){                              /* a card of the first tab: the prototype, and that walkthrough on every device it shows */
+    var list = multi ? pair : insts.slice(0, 1);
+    show(multi ? "proto" : "v0"); stopAll();
+    list.forEach(function(i){ if (i) i.play(fid); }); refresh();
+  }
 
   add(top, add(el("div", "brand"), el("b", null, PROD.name), typeof PROD.line === "string" ? el("span", null, PROD.line) : null), tabsEl, tools);
   tabsEl.setAttribute("role", "tablist");
+  if (ASM) (function(){                                /* the assumption switch: the same page judged as built today or as finished, both stated */
+    var seg = el("div", "seg asw"), bs = [];
+    recs(ASM.states).slice(0, 2).forEach(function(st, i){
+      var b = btn(null); b.textContent = S(st.label); bs.push(b);
+      b.addEventListener("click", function(){ if (ASI === i) return; ASI = i; bs.forEach(function(x, j){ x.setAttribute("aria-pressed", j === ASI ? "true" : "false"); }); root.setAttribute("data-asm", String(ASI)); ASW.forEach(function(f){ f(); }); });
+      b.setAttribute("aria-pressed", i === 0 ? "true" : "false"); seg.appendChild(b);
+    });
+    if (typeof ASM.label === "string") seg.setAttribute("aria-label", ASM.label);
+    tools.appendChild(add(el("div", "aswr"), typeof ASM.label === "string" ? el("span", "m", ASM.label) : null, seg));
+  })();
   hintB.appendChild(icon("tap")); hintB.classList.add("xb"); hintB.addEventListener("click", hint); tools.appendChild(hintB);
   if (provB){ provB.appendChild(icon("info")); provB.classList.add("xb"); provB.setAttribute("aria-pressed", "false"); provB.addEventListener("click", prov); tools.appendChild(provB); }
   tools.appendChild(themeButton());
@@ -5332,18 +6452,18 @@ function prototype(){
   function hint(){ if (root.hasAttribute("data-hint")) root.removeAttribute("data-hint"); else root.setAttribute("data-hint", "1"); }
   document.addEventListener("animationend", function(ev){ if (ev.animationName === "hint") root.removeAttribute("data-hint"); });
 
-  /* 1. the brief: what this is about, the ways compared, the screens it starts from, and what to judge */
+  /* 1. the brief: what this is about, thirty seconds to try it, the ways compared, the screens it starts from, what to judge, the words it uses */
   (function(){
-    var s = section("brief", T("Brief")), v = el("div", "pvw"), g = el("div", "pbr"), left = el("div"), refs = el("div", "refs"), cards = el("div", "pvs");
-    left.appendChild(el("h1", null, BR.headline));
+    var s = section("brief", T("Brief")), v = el("div", "pvw"), g = el("div", "pbr"), left = el("div"), refs = el("div", "refs"), cards = el("div", "pvs"), gl = recs(D.glossary).slice(0, 24), th = recs(D.thirty).slice(0, 4);
+    left.appendChild(onSrc(el("h1", null, BR.headline), BR));
     arr(BR.context).slice(0, 3).forEach(function(x){ if (typeof x === "string") left.appendChild(el("p", "lead", x)); });
     VARS.forEach(function(V, i){
       var b = btn("pvc");
-      add(b, el("span", "no", two(i + 2)), el("b", null, V.v.name), add(el("span", "pvm"), status(V.v.status), mark(V)), el("p", null, V.v.line));
-      b.addEventListener("click", function(){ show("v" + i); });
+      add(b, el("span", "no", two(i + 1)), el("b", null, V.v.name), add(el("span", "pvm"), status(V.v.status), mark(V)), el("p", null, V.v.line));
+      b.addEventListener("click", function(){ if (multi){ show("proto"); if (putSide) putSide(0, i); } else show("v0"); });
       cards.appendChild(b);
     });
-    add(left, cards, srcLine(BR));
+    add(left, cards);
     recs(BR.screens).slice(0, 3).forEach(function(x){
       var role = pick(["today","reference","target"], x.role, "reference"), fr = pick(FRAMES, x.frame, FRAME), h = el("div", "wfh f-" + fr);
       var f = wire(fr, typeof x.asset === "string" ? [{type: "image", asset: x.asset, fill: true}] : x.blocks, null);
@@ -5352,60 +6472,145 @@ function prototype(){
     });
     add(g, left, refs.firstChild ? refs : null); v.appendChild(g);
     if (!refs.firstChild) g.classList.add("one");
+    if (th.length) v.appendChild(add(el("div", "t30"), add(el("div", "hd2"), el("h2", null, T("30 seconds")), asmTag()), slot(function(){
+      var box = el("div", "t30c"), ov = pOv();
+      th.forEach(function(c){
+        var b = btn("t30b"), fig = el("div", "t30f");
+        VARS.forEach(function(V){ fig.appendChild(add(el("span"), el("b", null, pNum(metricOf(c.figure, V.id, ov))), el("span", null, S(V.v.name)))); });
+        add(b, el("b", "t30t", c.title), typeof c.line === "string" ? el("p", null, c.line) : null, fig, el("span", "m", measureName(c.figure)), add(el("span", "t30p"), icon("play"), el("span", null, T("Play on both phones"))));
+        if (!multi) b.lastChild.lastChild.textContent = T("Play");
+        b.addEventListener("click", function(){ playBoth(S(c.flow)); });
+        box.appendChild(b);
+      });
+      return box;
+    })));
     if (JG) v.appendChild(judge());
+    add(v, slot(function(){ return claimsOn("brief"); }));
+    if (gl.length){
+      var dl = el("dl", "gls");
+      gl.forEach(function(x){ add(dl, el("dt", null, x.term), add(el("dd"), el("span", null, x.line), typeof x.see === "string" ? el("span", "m", " " + T("See") + ": " + x.see) : null)); });
+      v.appendChild(add(el("div", "glw"), el("h2", null, T("Glossary")), dl));
+    }
     s.appendChild(v);
   })();
-  /* one section per variant: its name, the line that says what carries it, the device to try, its walkthroughs */
-  VARS.forEach(function(V, i){
-    var s = section("v" + i, S(V.v.name)), v = el("div", "pvw"), head = el("div", "pvh"), grid = el("div", "pvg"), inst = pInst(V, UI), inf = el("div", "pp inf");
-    add(head, el("span", "no", num("v" + i)), el("h1", null, V.v.name), status(V.v.status), typeof V.v.status_note === "string" ? el("span", "m", V.v.status_note) : null, el("p", "lead", V.v.line));
-    add(inf, add(el("div"), el("div", "hd", T("Facts")), facts([V])), sourcesOf(V));
+  /* 2. the prototype. One way: its device, its walkthroughs, its facts. Two ways or more: two devices side by side, each
+     with its own picker of the way it shows, both driven by the same walkthroughs on one clock */
+  if (!multi) VARS.forEach(function(V, i){
+    var s = section("v0", S(V.v.name)), v = el("div", "pvw"), hd = el("div", "pvh"), grid = el("div", "pvg"), inst = pInst(V, UI), inf = el("div", "pp inf");
+    add(hd, el("span", "no", num("v0")), el("h1", null, V.v.name), status(V.v.status), typeof V.v.status_note === "string" ? el("span", "m", V.v.status_note) : null);
     add(grid, controls(function(){ return [inst]; }, grid, false), inst.el, inf);
-    add(v, head, grid); s.appendChild(v);
+    add(v, hd, grid, factsBlock([V]), slot(function(){ return claimsOn("prototype"); })); s.appendChild(v);
     insts.push(inst); V.inst = inst;
   });
-  /* the compare view: two devices on one clock, one set of walkthroughs, the facts and the counts with the variants as columns */
-  if (multi) (function(){
-    var s = section("compare", T("Compare")), v = el("div", "pvw"), grid = el("div", "cmpg f-" + FRAME), at = [0, 1], cols = [el("div", "cmpc"), el("div", "cmpc")], pair = [null, null], picks = el("div", "prow pks");
-    function put(k){
-      var V = VARS[at[k]], old = pair[k], inst = pInst(V, UI), j = old ? insts.indexOf(old) : -1;
+  else (function(){
+    var s = section("proto", T("Prototype")), v = el("div", "pvw"), grid = el("div", "cmpg f-" + FRAME), cols = [el("div", "cmpc"), el("div", "cmpc")], segs = [], wrapG;
+    function put(k, i){
+      var V = VARS[i], old = pair[k], inst = pInst(V, UI), j = old ? insts.indexOf(old) : -1, seg = segs[k], c;
       if (old) old.stop();
+      at[k] = i;
       if (j >= 0) insts[j] = inst; else insts.push(inst);
-      pair[k] = inst; clear(cols[k]);
-      add(cols[k], add(el("div", "pvh"), el("span", "no", num("v" + at[k])), el("h2", null, V.v.name), status(V.v.status)), inst.el);
+      pair[k] = inst; V.inst = V.inst || inst;
+      while (cols[k].childNodes.length > 1) cols[k].removeChild(cols[k].lastChild);
+      add(cols[k], typeof V.v.status_note === "string" ? add(el("div", "pvn"), el("span", "m", V.v.status_note)) : null, inst.el);
+      for (c = 0; c < seg.children.length; c++) seg.children[c].setAttribute("aria-pressed", c === i ? "true" : "false");
     }
-    put(0); put(1);
-    if (VARS.length > 2) [0, 1].forEach(function(k){
-      var seg = el("div", "seg");
+    [0, 1].forEach(function(k){
+      var seg = el("div", "seg pks");
+      seg.setAttribute("aria-label", T(k ? "Right" : "Left"));
       VARS.forEach(function(V, i){
-        var b = btn(null); b.textContent = S(V.v.name); b.setAttribute("aria-pressed", at[k] === i ? "true" : "false");
-        b.addEventListener("click", function(){ var c; stopAll(); at[k] = i; put(k); for (c = 0; c < seg.children.length; c++) seg.children[c].setAttribute("aria-pressed", c === i ? "true" : "false"); layout(); refresh(); });
+        var b = btn(null); b.textContent = S(V.v.name);
+        b.addEventListener("click", function(){ stopAll(); put(k, i); layout(); refresh(); });
         seg.appendChild(b);
       });
-      picks.appendChild(add(el("div", "pk"), el("span", "m", T(k ? "Right" : "Left")), seg));
+      segs.push(seg); cols[k].appendChild(add(el("div", "pvh"), seg));
     });
+    put(0, 0); put(1, 1);
+    putSide = function(k, i){ stopAll(); put(k, i); layout(); refresh(); };
     add(grid, cols[0], cols[1]);
-    add(v, add(el("div", "pvh"), el("span", "no", num("compare")), el("h1", null, T("Compare"))),
-        JG ? add(el("p", "jl"), add(el("span"), el("b", null, T("Judge this") + ": "), el("span", null, JG["this"])), add(el("span"), el("b", null, T("Not this") + ": "), el("span", null, JG.not_this))) : null,
-        picks.firstChild ? picks : null, controls(function(){ return pair; }, null, true), grid, add(el("div", "cmpf"), el("div", "hd", T("Facts")), facts(VARS)));
+    wrapG = el("div", "cmpw");
+    add(wrapG, controls(function(){ return pair; }, wrapG, true), grid);
+    add(v, head("proto", T("Prototype")), wrapG, add(el("div", "cmpf"), factsBlock(VARS)), slot(function(){ return claimsOn("prototype"); }));
+    s.appendChild(v);
+  })();
+  /* 3. what a person must carry, counted, weighed and scored by the page; competitors scored the same way, each with its source */
+  if (CXD) (function(){
+    var s = section("complexity", T("Complexity")), v = el("div", "pvw");
+    add(v, add(head("complexity", T("Complexity")), asmTag()), typeof CXD.note === "string" ? el("p", "lead", CXD.note) : null, slot(function(){
+      var t = el("table", "ft cxt"), tr = el("tr"), body = el("tbody"), ov = pOv(), subs = VARS.map(function(V){ return {id: V.id, name: S(V.v.name), c: null}; }).concat(COMPS.map(function(c){ return {id: S(c.id), name: S(c.name), c: c}; }));
+      add(tr, el("th"), el("th", "w", T("Weight")));
+      subs.forEach(function(x){ tr.appendChild(x.c ? add(el("th", "cp"), onSrc(el("span", null, x.name), x.c), el("small", null, S(x.c.kind))) : el("th", null, x.name)); });
+      t.appendChild(add(el("thead"), tr));
+      CXROWS.forEach(function(r){
+        var row = el("tr");
+        add(row, add(el("td"), onSrc(el("span", null, r.kind === "other" ? S(r.label) : T(pick(CX_KINDS, r.kind, "other"))), r), basisTag(r)), el("td", "w", pNum(pWeight(r))));
+        subs.forEach(function(x){ var k = S(r.id) + "\u0000" + x.id; row.appendChild(el("td", "n" + (own(ov.cx, k) ? " chg" : ""), String(pCount(r, x.id, ov)))); });
+        body.appendChild(row);
+      });
+      tr = add(el("tr", "cxs"), add(el("td"), el("b", null, T("Score")), el("span", "m", " " + W("computed by the page"))), el("td"));
+      subs.forEach(function(x){ tr.appendChild(el("td", "n", pNum(pScore(x.id, ov)))); });
+      body.appendChild(tr);
+      return add(el("div", "tw"), add(t, body));
+    }), slot(function(){ return claimsOn("complexity"); }));
+    s.appendChild(v);
+  })();
+  /* 4. the threats: rows are threats, columns are ways; a verdict in each cell, and its reason and where it stops when the row is opened */
+  if (THD) (function(){
+    var s = section("threats", T("Threats")), v = el("div", "pvw"), open = O();
+    add(v, add(head("threats", T("Threats")), asmTag()), typeof THD.preset === "string" ? el("p", "m thp", T("Checklist") + ": " + T(THD.preset) + " · " + THROWS.filter(function(r){ return typeof r.preset === "string"; }).length + " + " + recs(THD.omitted).length + " " + T("Omitted").toLowerCase()) : null, slot(function(){
+      var t = el("table", "ft tht"), tr = el("tr"), body = el("tbody"), ov = pOv();
+      tr.appendChild(el("th", null, T("Threats")));
+      VARS.forEach(function(V){ tr.appendChild(el("th", null, S(V.v.name))); });
+      t.appendChild(add(el("thead"), tr));
+      THROWS.forEach(function(r){
+        var row = el("tr", "thr"), det = el("tr", "thd"), td = el("td"), tb = btn("thb"), id = S(r.id), box = el("div", "thx");
+        det.hidden = !open[id];
+        tb.setAttribute("aria-expanded", open[id] ? "true" : "false");
+        add(tb, el("span", null, r.threat), icon("next"));
+        function flip(vid){
+          open[id] = !open[id] || !!vid; det.hidden = !open[id]; tb.setAttribute("aria-expanded", open[id] ? "true" : "false");
+          Array.prototype.forEach.call(box.children, function(e){ e.classList.toggle("hit", !!vid && e.getAttribute("data-k") === vid); });
+        }
+        tb.addEventListener("click", function(){ flip(null); });
+        row.appendChild(add(td, tb));
+        VARS.forEach(function(V){
+          var c = pCell(r, V.id, ov), vd = pick(TV, c.verdict, "not applicable"), cb = btn("tvb"), chg = own(ov.thr, id + "\u0000" + V.id), it;
+          add(cb, el("span", "tv tv-" + vd.replace(" ", "-"), W(vd === "partial" ? "holds in part" : vd)));
+          cb.setAttribute("aria-label", S(V.v.name) + ": " + W(vd === "partial" ? "holds in part" : vd));
+          cb.addEventListener("click", function(){ flip(V.id); });
+          row.appendChild(add(el("td", chg ? "chg" : null), cb));
+          it = add(el("div", "thi"), add(el("div", "thn"), el("b", null, S(V.v.name)), el("span", "tv tv-" + vd.replace(" ", "-"), W(vd === "partial" ? "holds in part" : vd))), el("p", null, c.reason),
+                   typeof c.stops === "string" ? add(el("p", "ths"), el("span", "k", T("Where it stops") + ": "), el("span", null, c.stops)) : null);
+          it.setAttribute("data-k", V.id); box.appendChild(it);
+        });
+        det.appendChild(add(el("td"), box)); det.firstChild.setAttribute("colspan", String(VARS.length + 1));
+        body.appendChild(row); body.appendChild(det);
+      });
+      return add(el("div", "tw"), add(t, body));
+    }), slot(function(){ return claimsOn("threats"); }));
+    if (recs(THD.omitted).length) v.appendChild(add(el("div", "thom"), el("div", "hd", T("Omitted")), bullets(recs(THD.omitted).map(function(o){ return S(o.preset) + ": " + S(o.reason); }))));
     s.appendChild(v);
   })();
   if (TRL.length) (function(){
     var s = section("trail", T("How we got here")), v = el("div", "pvw"), list = el("ol", "rm trl");
     TRL.forEach(function(e){
       var r = pick(["kept","dropped","learned"], e.result, "learned");
-      list.appendChild(add(el("li"), el("span", "no", S(e.date)), add(el("div"), add(el("div", "hd2"), el("b", null, e.tried), chip(T(r), r === "kept" ? "ok" : r === "dropped" ? "stop" : "info")), el("p", null, e.why)),
-          add(el("div", "er"), el("span", "k", T("Source")), el("div", null, e.source))));
+      list.appendChild(add(el("li"), el("span", "no", S(e.date)), add(el("div"), add(el("div", "hd2"), onSrc(el("b", null, e.tried), e), chip(T(r), r === "kept" ? "ok" : r === "dropped" ? "stop" : "info")), el("p", null, e.why))));
     });
-    add(v, add(el("div", "pvh"), el("span", "no", num("trail")), el("h1", null, T("How we got here"))), list); s.appendChild(v);
+    add(v, head("trail", T("How we got here")), list); s.appendChild(v);
   })();
   if (DEC) (function(){
     var s = section("decision", T("Decision")), v = el("div", "pvw"), opts = el("div", "cards col");
     recs(DEC.options).slice(0, 4).forEach(function(x, j){ opts.appendChild(add(el("div", "card"), el("span", "no", String.fromCharCode(97 + j)), el("h3", null, x.label), el("p", null, x.text))); });
-    add(v, add(el("div", "pvh"), el("span", "no", num("decision")), el("h1", null, T("Decision"))),
-        add(el("div", "ask"), add(el("div", "card key"), el("span", "no", T("What is asked")), el("p", "q", DEC.ask),
-            add(el("dl", "kv"), el("dt", null, T("Asked of")), el("dd", null, DEC.of), el("dt", null, T("By when")), el("dd", null, DEC.by), el("dt", null, T("If nobody decides")), el("dd", null, DEC["default"]))), opts), srcLine(DEC));
+    add(v, head("decision", T("Decision")),
+        add(el("div", "ask"), add(el("div", "card key"), el("span", "no", T("What is asked")), onSrc(el("p", "q", DEC.ask), DEC),
+            add(el("dl", "kv"), el("dt", null, T("Asked of")), el("dd", null, DEC.of), el("dt", null, T("By when")), el("dd", null, DEC.by), el("dt", null, T("If nobody decides")), el("dd", null, DEC["default"]))), opts), slot(function(){ return claimsOn("decision"); }));
     s.appendChild(v);
+  })();
+  (function(){                                         /* the last tab: the one numbered list of sources, and where what is shown came from */
+    var s = section("sources", T("Sources")), v = el("div", "pvw");
+    add(v, head("sources", T("Sources")), SRC.list.length ? sourceList() : null, whatIsShown());
+    s.appendChild(v);
+    SRC.go = function(n){ show("sources"); flashSrc(n); };
   })();
 
   document.addEventListener("keydown", function(ev){
@@ -5420,7 +6625,7 @@ function prototype(){
   window.addEventListener("beforeprint", layout);
   if (typeof window.matchMedia === "function" && typeof window.matchMedia("print").addEventListener === "function") window.matchMedia("print").addEventListener("change", layout);
   show("brief"); refresh();
-  expose({get ready(){ return PENDING === 0; }, mode: "prototype", aspect: null, frame: null, scenarios: Object.freeze([]),
+  expose({get ready(){ return PENDING === 0; }, mode: "prototype", aspect: null, frame: null, scenarios: Object.freeze([]), fast: setFast,
           variants: Object.freeze(VARS.map(function(V){ return V.id; })), flows: Object.freeze(FLOWS.map(function(f){ return f.id; })),
           get duration(){ return sel ? sel.duration() : 0; }, get poster(){ return sel ? Math.max(0, sel.duration() - .6) : 0; },
           scenario: function(){ return false; },
@@ -5430,8 +6635,10 @@ function prototype(){
             if (!V) return false;
             V.flows.forEach(function(x){ if (!f && x.steps && (typeof id === "string" ? x.id === id : true)) f = x; });
             if (!f) return false;
-            still(); show("v" + V.n);
+            still();
+            if (multi){ show("proto"); putSide(0, V.n); V.inst = pair[0]; } else show("v0");
             if (!V.inst.select(f.id)) return false;
+            insts.forEach(function(i){ i.el.classList.toggle("sel", i === V.inst); });
             sel = V.inst; sel.seek(0); return true;
           },
           seek: function(t){ return sel ? sel.seek(clamp(N(t, 0), 0, sel.duration())) : 0; },
@@ -5471,27 +6678,68 @@ def load(path: Path, what: str):
         sys.exit(f"{what} cannot be read: {safe(path)} ({safe(e)})")
 
 
+def read_css(path: Path) -> str:
+    """A theme file: a regular file, not a link, UTF-8, under its cap."""
+    if path.is_symlink():
+        sys.exit("the theme file is a symbolic link: it could point at a file that is not this product's. Nothing built")
+    try:
+        if path.stat().st_size > CSS_MAX:
+            sys.exit(f"--css: the file is over the cap of {CSS_MAX // 1000} KB for a theme. Nothing built")
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        sys.exit(f"--css: not found: {safe(path)}")
+    except (UnicodeDecodeError, OSError) as e:
+        sys.exit(f"--css: cannot be read as UTF-8 text: {safe(path)} ({safe(e)})")
+
+
+def check_export_file(path: Path) -> None:
+    """--check-export: the export of a page built by hand, held to every rule that does not need the engine's rendering."""
+    if path.is_symlink():
+        sys.exit("the export is a symbolic link: nothing checked")
+    x = load(path, "export")
+    v = V()
+    v.once = True
+    scan(x, v)
+    report = check_export(x, v) if not v.P else []
+    if v.P:
+        print(f"{len(v.P)} problem(s) in {safe(path)}: the page it came from is not delivered until its export passes")
+        for p in v.P:
+            print("  " + safe(p, 400))
+        sys.exit(1)
+    print(f"ok   {safe(path)}: export of a {safe(x.get('mode'), 20)} page, {len(x['variants'])} variant(s), {len(x['flows'])} walkthrough(s), {len(x['tabs'])} tab(s)")
+    for line in report:
+        print(safe(line, 400))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    if "--check-export" in sys.argv[1:2]:
+        if len(sys.argv) != 3:
+            sys.exit("usage: build_demo.py --check-export <export.json>")
+        check_export_file(Path(sys.argv[2]).expanduser())
+        return
     ap.add_argument("data", help="the data file the skill wrote: product-demo-<slug>.json")
     ap.add_argument("out", nargs="?", help="the page to write: product-demo-<slug>.html")
     ap.add_argument("--check", action="store_true", help="validate only: list every problem, write nothing")
     ap.add_argument("--theme", metavar="FILE", help="a theme file (accent, surface, neutral, fonts, radius, mode); it replaces the data's own 'theme'")
     ap.add_argument("--assets", metavar="FOLDER", help="the folder holding the images the data names in 'assets' (default: <data file name>-assets, beside the data file)")
     ap.add_argument("--register", metavar="FILE", help="with --check on a clip: a clips.json register to compare; prints the rendered clips that are now stale")
+    ap.add_argument("--css", metavar="FILE", help="a full theme file, inlined after the engine's styles: checked (no import, no address, nothing that hides what says what is real), size-capped")
+    ap.add_argument("--check-export", metavar="FILE", help="(alone) check the export of a page built by hand: every rule that does not need the engine's rendering")
     a = ap.parse_args()
     src, theme = Path(a.data).expanduser(), Path(a.theme).expanduser() if a.theme else None
     folder = Path(a.assets).expanduser() if a.assets else src.with_name(src.stem + "-assets")
     reg = Path(a.register).expanduser() if a.register else None
     if src.is_symlink() or (theme is not None and theme.is_symlink()) or (reg is not None and reg.is_symlink()):
         sys.exit("an input is a symbolic link: it could point at a file that is not this product's. Nothing built")
+    css = read_css(Path(a.css).expanduser()) if a.css else ""
     d = load(src, "data file")
     if theme is not None:
         t = load(theme, "theme file")
         if isinstance(d, dict):
             d = dict(d, theme=t.get("theme", t) if isinstance(t, dict) else t)
     seen = read(d)
-    problems = seen.P
+    problems = lint_page(css) + seen.P
     assets, more = read_assets(d, folder) if isinstance(d, dict) else ({}, [])
     problems += more
     if problems:
@@ -5521,6 +6769,8 @@ def main() -> None:
                 print(f"counted  {safe(vid, 40)} / {safe(fid, 40)}: user actions {c['actions']}, screens {c['screens']}, things typed {c['typed']}, ends on {safe(c['ends'], 40)}")
             for fid in never:
                 print(f"counted  {safe(vid, 40)} / {safe(fid, 40)}: not applicable")
+        for row in seen.report:
+            print(safe(row, 400))
         if reg is not None:
             if d["mode"] != "clip":
                 sys.exit("--register compares a clip with the register of rendered clips: this data file is not a clip")
@@ -5540,10 +6790,10 @@ def main() -> None:
         sys.exit("the output is a page: give it a name ending in .html")
     if out.resolve() == src.resolve():
         sys.exit("the output would overwrite the data file: nothing written")
-    html = render(d, assets)
+    html = render(d, assets, css)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
-    print(f"ok   {safe(out)}: {line}, {len(html) // 1024} KB")
+    print(f"ok   {safe(out)}: {line}, {len(html) // 1024} KB" + (f", theme file {len(css.encode('utf-8')) // 1024} KB" if css else ""))
 
 
 if __name__ == "__main__":

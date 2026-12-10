@@ -16,7 +16,7 @@ description: >-
 
 # product-demo
 
-The **stage on which a product is shown**: in use, as a choice to make, as one feature in ten seconds, or as something to try. Product, development and marketing meet here: what the product is comes from its owners, what is real from the code host and the design tool, and what leaves is a page to play and a clip to post. It writes a data file, builds the page with `scripts/build_demo.py` and renders video with `scripts/render_clip.py`; the page is never edited by hand.
+The **stage on which a product is shown**: in use, as a choice to make, as one feature in ten seconds, or as something to try. Product, development and marketing meet here: what the product is comes from its owners, what is real from the code host and the design tool, and what leaves is a page to play and a clip to post. It writes a data file, builds the page with `scripts/build_demo.py` and renders video with `scripts/render_clip.py`; the page is never edited by hand. A brand look the engine cannot reach is a theme file (`--css`); a page that still has to be built by hand is not delivered until its export passes `--check-export` (`references/export-format.md`).
 
 It **decides nothing about the product**: a gap in substance goes back to the skill that owns it.
 
@@ -37,9 +37,11 @@ Rules that override everything else:
 7. **A scenario shows a failure the product handles, and where it stops.** At least one states its limit.
 8. **The comparison keeps the columns where others win.** A competitor is named only with a source and its date. The engine refuses a matrix the product wins or ties everywhere, a facts table one variant wins on every row, and a comparison with no stated frame of judgement.
 9. **No customer name, logo or quote** unless the owner confirms it in this run. No real person's data on any screen.
-10. **No figure without its source.** A figure carries `source` and `checked`, or says `estimate` or `simulated`, and is copied from its owner, never recomputed.
+10. **No figure without its source.** A figure carries `source` and `checked`, or says `estimate` or `simulated`, and is copied from its owner, never recomputed. Sources are shown once, as one numbered list on the last tab; a figure carries only its number.
 11. **The data file is the source.** A change is made in the JSON, the page is rebuilt whole, and a clip is rendered again from it.
 12. **Verified before it leaves**, by a reader who did not write it and does not rewrite (`standards/verification.md`). **This skill never publishes.**
+13. **Every comparison is asserted, every way loses somewhere.** A sentence that compares scores or counts is a claim the engine evaluates, and a false one refuses the build. Effort is counted beyond taps (what a person must own, keep, remember and trust), threats are judged per variant against a checklist, and each variant loses at least one row.
+14. **Said once, in few words.** Each tab has a word budget; a point lives on one tab; terms are defined in a glossary on the first tab.
 
 ### Hard formatting bans
 
@@ -98,7 +100,8 @@ Everything an owner's file answers is read, not asked. The rest is asked in one 
 - **Direction, BLOCKING:** the one question the deck asks; the chapters and the decision each asks; who decides and by when; what happens if nobody decides.
 - **Clip, BLOCKING:** which feature, by its identifier at the code host or the tracker; the job it does, in the user's words; the channels, so the aspects (`16:9`, `1:1`, `4:5`, `9:16`); where real screens may come from (the design tool, a build on a test copy, the owner's files, or none).
 
-- **Prototype, BLOCKING:** who decides, and what; what differs between the ways and what is identical; the two to five walkthroughs that show it; the decision taken elsewhere that every way assumes, its owner and the document holding it; where each way lives in the design tool and the repository, or that nothing exists.
+- **Prototype, BLOCKING:** who decides, and what; what differs between the ways and what is identical; the two to five walkthroughs that show it, each named by its point in the lifecycle ("First launch", "Add a second wallet"); the decision taken elsewhere that every way assumes, its owner and the document holding it; where each way lives in the design tool and the repository, or that nothing exists.
+- **Prototype, asked once:** the terms a viewer could stop at, for the glossary; the competitors to score, from `market-intel-gap`; the threat checklist of the product's kind (`references/threat-presets.md`); judged as built today, or as finished (then a switch and the open items).
 
 An answer that belongs to an owner is printed as "answered in the run, owner: `<skill>`", so the next run reads it from the owner's file.
 
@@ -112,7 +115,7 @@ An answer that belongs to an owner is printed as "answered in the run, owner: `<
 
 **A clip.** One feature, one job, one sentence it must leave. Four beats the engine enforces: an opening frame that sets the context (1.5 s at most), the action (the cursor does the job), the result held for at least 1.5 s, an end card with the product's name, one line naming the feature in the user's words, and the stamp. Six to thirty seconds, ten as a rule. Captions are lower thirds of seven words at most. One aspect per channel. Detail, and what makes a clip dishonest: `references/clips.md`.
 
-**A prototype.** Screens, named variables, and actions from a closed list that run on a tap: the viewer taps through it and it keeps its state. Two to five walkthroughs play it by themselves, and the validator plays each before anything is built. One to four variants carry the same walkthroughs, facts with a source or `estimate` on every row, and what the page counts itself: user actions, screens, things typed. A comparison says what to judge and what not. No expression is evaluated. Detail, and the playbook for two ways of implementing one technology: `references/prototype.md`.
+**A prototype.** Screens, named variables, and actions from a closed list that run on a tap: the viewer taps through it and it keeps its state. Two to five walkthroughs play it by themselves, and the validator plays each before anything is built. One to four variants carry the same walkthroughs, facts with a source or `estimate` on every row, and what the page counts itself: user actions, screens, things typed. Two variants or more are shown as two phones side by side, each with its own picker. The first tab gives "30 seconds": three or four cards with a computed figure that play a walkthrough on both phones. Beyond taps: a complexity score with competitors, claims, a threat model, an assumption switch. A comparison says what to judge and what not. No expression is evaluated. Detail, and the playbook for two ways of implementing one technology: `references/prototype.md`.
 
 ---
 
@@ -141,7 +144,7 @@ A **physical product** is shown on the `object` stage: parts from a closed list 
    python3 -B scripts/build_demo.py <data>.json <page>.html --theme theme.json --assets <folder>
    ```
 
-   `--check` lists every problem and writes nothing. A refusal is fixed in the data or with the owner, never by removing the rule.
+   `--check` lists every problem and writes nothing, and prints what it computed: walkthrough counts, each claim with its values, what each variant loses, words per tab. A refusal is fixed in the data or with the owner, never by removing the rule. A brand look: `--css theme.css` (checked, inlined after the engine's styles). A page built by hand includes `scripts/export_snippet.js`, and `build_demo.py --check-export export.json` holds it to every rule that does not need the engine's rendering.
 7. **Render**, for a clip, one scenario of a demonstration, or one walkthrough of one variant of a prototype:
 
    ```
@@ -150,7 +153,7 @@ A **physical product** is shown on the `object` stage: parts from a closed list 
    python3 -B scripts/render_clip.py <page>.html <folder> --flow <id> --variant <id>
    ```
 
-   It steps the page frame by frame, network off, and writes an MP4, a WebM, a GIF under a size cap and a poster. It needs a headless browser driver and an encoder: it says what is missing and installs nothing.
+   It steps the page frame by frame, network off, and writes an MP4, a WebM, a GIF under a size cap and a poster. `scripts/preflight.py` says exactly what the machine lacks (the browser, its system libraries, the encoder) and how to install it; nothing here installs anything.
 8. **Look**, **verify** (below), **save**.
 
 ---
@@ -180,15 +183,17 @@ The words of a post, the channel plan and publishing belong to Founder-OS `marke
 - **Publishing, posting or sharing is an outward action.** The skill builds and renders, and stops; the rest needs the owner's go in the session, naming where and for whom, through the skill that owns the channel.
 - The data file holds what the page shows and nothing more: no secret, no customer data, no real person. Presenter notes travel inside the page: they are outward content.
 
+**How to share.** The file goes in the project's shared folder, for the people named. A link is made by the owner, publishing from claude.ai; a public host only with the owner's go, naming where. A local artifact is not a link, and a drive may not preview HTML: say so when a link is asked for.
+
 ---
 
 ## Verification before delivery
 
 1. `--check` passes on the data that was built.
 2. **The page is rendered and looked at**: dark and light, desktop width and phone width (390 px), every tab, the built-today state, the print preview.
-3. **Every scenario is played to its end** and scrubbed back once; every page of a deck is opened. **A prototype is tapped through by hand** until a value changes and survives a change of screen; every walkthrough is played on every variant, one is stopped and continued by hand, one is played in the compare view.
+3. **Every scenario is played to its end** and scrubbed back once; every page of a deck is opened. **A prototype is tapped through by hand** until a value changes and survives a change of screen; every walkthrough is played on both phones with every variant on a side at least once, quickly with `window.productDemo.fast(true)` and once at normal speed; one is stopped and continued by hand; the switch is turned and a threat row opened.
 4. **Every clip is watched as a file**, and six frames spread over it are looked at: the cursor path makes sense, the camera does not lurch, text is legible at phone size, the stamp is where the state requires it, the result is held.
-5. **A pass by someone who did not write it**, with a sceptical viewer's questions: What of this is real today, and can I tell from the page or the clip alone? Where does it stop? Says who, for each figure and each claim about someone else? Each answer is PASS or FIX; a FIX goes back to the data or the owner.
+5. **The independent pass, mandatory**: run by someone who did not write the page, on the text exported by `scripts/export_text.py` (per tab, per variant, per state of the switch), before delivery, with the cross-tab checklist of `references/independent-pass.md`: states consistent across tabs, every comparing sentence asserted, scoring even across rows, "tested" backed by a test, threats complete against the preset, numbers equal wherever they repeat, and the sceptic's questions (real today? where does it stop? says who?). Each answer is PASS or FIX; a FIX goes back to the data or the owner.
 6. The self-check is printed with the reply:
 
 ```
@@ -201,12 +206,19 @@ feature: <id>, <state>, read at <source> on <date> | stamp: <coming soon | conce
 clips rendered: <n> (aspect, seconds, bytes) | frames viewed: <n> | register row: <yes | no> | stale clips reported: <n>
 prototype: variants <n> (status, fidelity) | walkthroughs played: <n> of <n> on each, not applicable <n> | tapped by hand: <yes | no> | judgement frame: <present | one variant>
 counted: <user actions, screens, things typed per walkthrough and variant> | facts: <n> (source <n>, estimate <n>, decided elsewhere <n>)
+sources: one list, numbered | inline source lines: <n> (target 0)
+glossary: <n terms> | undefined terms used: <n>
+complexity: rows <n>, weights declared, comparing sentences asserted: <n>, false: 0
+threats: <n> rows (preset <name>: <covered>, omitted <n>), each variant loses at least one: yes | no
+assumption switch: <none | label>, open items listed: <n>
+words per tab: <list> | points said twice across tabs: <n>
+page: built by the engine | theme file <name> | built by hand, export checked: <PASS>
 sources read, each read-only: <list> | written back to a source: <n> (must be 0)
 assets: <n by kind> | generated media: <n batches, each with the owner's go and its stated cost>
 figures: <n> (source <n>, estimate <n>, simulated <n>) | competitors named: <n>, each with source and date
 names, logos, quotes: <n>, each confirmed in this run | real people's data on a screen: <n> (must be 0)
 answered in the run, to hand to an owner: <list with the owner>
-independent pass: <who> | real today: PASS | where it stops: PASS | says who: PASS
+independent pass: <who>, on the exported text | across tabs: PASS | comparisons: PASS | evidence: PASS | threats: PASS | real today, where it stops, says who: PASS
 published, posted or shared: <no | where, with the owner's go in this session>
 ```
 
@@ -232,7 +244,7 @@ followed by the counted lines of `standards/safe-operation.md`, R9.
 - Fidelity declared and true; every image with its kind, source and date; every rendering tagged.
 - The comparison with a column another approach wins; every figure sourced or marked.
 - A direction deck with one question, a decision per chapter, objections with status, patterns with sources.
-- A prototype whose state changes and is kept, every walkthrough played on every variant; a comparison with its frame of judgement, sourced facts, counted figures, and a row where each way loses.
+- A prototype whose state changes and is kept, every walkthrough played on both phones; a comparison with its frame of judgement, sourced facts, counted figures, a row where each way loses, every comparing sentence asserted, threats complete against their checklist, each tab within its budget.
 - Rendered and viewed, every scenario played, every clip watched, the independent pass done, the self-check printed.
 - No em dash, no address, no internal code, no name without consent.
 
@@ -244,7 +256,10 @@ followed by the counted lines of `standards/safe-operation.md`, R9.
 - `references/demonstration.md`: scenarios, the four stages, camera and cursor, tour, notes, "Built today".
 - `references/direction.md`: page kinds, chapters and decisions, objections, patterns.
 - `references/clips.md`: writing a clip, rendering it, what makes it dishonest.
-- `references/prototype.md`: screens, state, actions, walkthroughs; comparing variants honestly; the playbook for two ways of implementing one technology.
+- `references/prototype.md`: screens, state, actions, walkthroughs; comparing variants honestly; complexity, claims, threats, the switch; the playbook for two ways of implementing one technology.
+- `references/threat-presets.md`: writing a threat model; the checklist for custody of money or keys by a consumer.
+- `references/export-format.md`: the theme file; the export of a page built by hand, its snippet, `--check-export`.
+- `references/independent-pass.md`: the mandatory pass and its cross-tab checklist.
 - `references/sources-and-connectors.md`: the design tool, the code host, a running build, the repository.
 - `references/media-generation.md`: hardware in motion, photos and footage, a media generation service.
-- `scripts/build_demo.py`: the engine, standard library only. `scripts/render_clip.py`: the renderer.
+- `scripts/build_demo.py`: the engine, standard library only; it also lints its own page code (one scope, each name once, one class one meaning). `scripts/render_clip.py`: the renderer. `scripts/export_text.py`: the text per tab, for the pass. `scripts/export_snippet.js`: the export of a page built by hand. `scripts/preflight.py`: what the machine lacks, installing nothing.

@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Exec OS: the operating layer above Founder OS. Twelve skills that turn decisions into investor documents, demos, data rooms, engineering reports and security reviews.",
-    "version": "0.20.0"
+    "version": "0.21.0"
   },
   "plugins": [
     {
       "name": "exec-os",
       "source": "./",
       "description": "Presents and runs what Founder OS decides. Twelve skills in five desks. Capital: investor documents, the data room, investors and lenders. Market: sales material, product demos, clickable prototypes and feature clips. Engineering: what is built and what runs, read from the repository. Security and quality: a read-only audit, consented pentests, the app tried like a user, the quality of the tests. Company: files and workspaces, org design. Nothing is sent, shared or published without your yes.",
-      "version": "0.20.0",
+      "version": "0.21.0",
       "author": {
         "name": "Aron Clementi"
       },
