@@ -1,6 +1,6 @@
 # Clips: one feature, one job, ten seconds
 
-Read when the mode is Clip, or when a scenario of a demonstration is rendered to video: before writing the shot list, choosing aspects, rendering, or handing a clip to marketing. The keys are in `references/data-schema.md`.
+Read when the mode is Clip, or when a scenario of a demonstration or a walkthrough of a prototype is rendered to video: before writing the shot list, choosing aspects, rendering, or handing a clip to marketing. The keys are in `references/data-schema.md`.
 
 ## What a clip is
 
@@ -79,6 +79,7 @@ The same steps rarely serve two aspects unchanged: a camera move tuned for `16:9
 python3 -B scripts/render_clip.py product-clip-<feature>-<aspect>.html <folder> --register clips.json
 python3 -B scripts/render_clip.py <page>.html <folder> --formats mp4,gif,poster --size 1080 --fps 30
 python3 -B scripts/render_clip.py product-demo-<slug>.html <folder> --scenario <id> --from 0 --to 20 --aspect 16:9
+python3 -B scripts/render_clip.py product-proto-<slug>.html <folder> --flow <id> --variant <id>
 ```
 
 - The renderer opens the page in a headless browser with the network off, hides the controls, and asks the page for the frame at each time through its one interface. The page computes every position from the time, so the same page gives the same frames on the same machine: the digest printed at the end is compared between two runs.
@@ -86,6 +87,7 @@ python3 -B scripts/render_clip.py product-demo-<slug>.html <folder> --scenario <
 - It needs two things on the machine, a headless browser driver and a video encoder. It names what is missing in one line and how the operator installs it, and never installs anything. With no encoder it leaves the numbered frames and prints the exact commands.
 - It refuses a page that is not a file on disk, an output through a link, and a page that asks for anything beyond itself.
 - `--scenario` renders one scenario of a demonstration the same way: the stage alone, its caption as a lower third, its status in a corner, the decision card when it comes.
+- `--flow` with `--variant` renders one walkthrough of one variant of a prototype: the device alone, each step's caption as a lower third, the variant's status in a corner, and the stamp its `built today` row requires, which nothing hides. A walkthrough is a timeline the page lays out by running it, so two renders give the same frames. The frame is `9:16` for a phone and `16:9` otherwise, unless `--aspect` says so. It is not a clip of a feature: it gets no row in the register, and a walkthrough declared not applicable on a variant cannot be rendered there. Meant for a post, its captions follow the rule of seven words; the rendering of a way that was not chosen stays internal.
 - Fonts are the machine's: a product's own typeface shows only where it is installed on the machine that renders. Say which face the render used.
 - Text is not burnt in twice: the clip has no subtitles track and no sound. Music, voice and platform captions are added by whoever posts, in their own tool.
 

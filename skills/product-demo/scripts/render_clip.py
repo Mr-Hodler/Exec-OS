@@ -3,12 +3,14 @@
 
     python3 -B render_clip.py product-clip-<slug>.html out-folder                        # a clip: MP4, WebM, GIF, poster
     python3 -B render_clip.py product-demo-<slug>.html out-folder --scenario <id>        # one scenario of a demonstration
+    python3 -B render_clip.py product-proto-<slug>.html out-folder --flow <id> --variant <id>   # one walkthrough of one variant of a prototype
     python3 -B render_clip.py page.html out-folder --from 2 --to 9 --fps 30 --size 1080 --formats mp4,gif,poster
     python3 -B render_clip.py page.html out-folder --after footage.mp4                   # join a file of footage after the clip
     python3 -B render_clip.py page.html out-folder --register clips.json                 # and write the clip's row in the register
 
 It opens the page in a headless browser with the network off, hides the controls, asks the page for the frame at each
-time through the one interface the page offers (window.productDemo: ready, duration, seek, chrome), and captures every
+time through the one interface the page offers (window.productDemo: ready, duration, seek, chrome; scenario for a
+demonstration, flow for a prototype), and captures every
 frame at the pixel size of the aspect: 1920x1080 (16:9), 1080x1080 (1:1), 1080x1350 (4:5), 1080x1920 (9:16), scaled by
 --size, which is the short side. The page computes each frame from the time alone, so two runs give the same frames:
 the digest printed at the end is the proof. Then it encodes with the encoder found on this machine (ffmpeg): an MP4
@@ -19,7 +21,8 @@ This is the only script of the skill that needs something beyond the standard li
 (the Python package `playwright` with its Chromium). It is imported when the script runs, the script says in one line
 what is missing and how the operator installs it, and it never installs anything itself.
 
-What it refuses: a page that is not a file on disk, or is a symbolic link, or was not built by build_demo.py; an output
+What it refuses: a page that is not a file on disk, or is a symbolic link, or was not built by build_demo.py; a
+walkthrough that a variant declares not applicable; an output
 folder, a frames folder or an output file that is a symbolic link; a frames folder that already holds something; any
 request the page makes beyond itself. Nothing is passed through a shell: every command is a list of arguments, and the
 encoder's exit code is checked. Footage joined with --before or --after is tagged as a rendering on its face unless
@@ -91,9 +94,11 @@ def main() -> None:
     ap.add_argument("page", help="the page build_demo.py wrote: a file on disk")
     ap.add_argument("out", help="the folder to write into")
     ap.add_argument("--scenario", metavar="ID", help="a demonstration: the scenario to render (default: the first)")
+    ap.add_argument("--flow", metavar="ID", help="a prototype: the walkthrough to render (default: the first one the variant has)")
+    ap.add_argument("--variant", metavar="ID", help="a prototype: the variant whose walkthrough is rendered (default: the first)")
     ap.add_argument("--from", dest="start", type=float, metavar="S", help="start, in seconds (default 0)")
     ap.add_argument("--to", dest="end", type=float, metavar="S", help="end, in seconds (default: the duration)")
-    ap.add_argument("--aspect", choices=tuple(FRAME), help="a demonstration: the aspect of the frame (default 16:9). A clip carries its own")
+    ap.add_argument("--aspect", choices=tuple(FRAME), help="a demonstration or a prototype: the aspect of the frame (default 16:9; 9:16 for a prototype in a phone frame). A clip carries its own")
     ap.add_argument("--fps", type=int, default=30, help="frames per second, 10 to 60 (default 30)")
     ap.add_argument("--size", type=int, default=1080, help="the short side in pixels, even, 360 to 2160 (default 1080)")
     ap.add_argument("--formats", default="mp4,webm,gif,poster", help="a list among: " + ", ".join(FORMATS))
@@ -113,8 +118,8 @@ def main() -> None:
         stop("--formats is a list among: " + ", ".join(FORMATS))
     if not 10 <= a.fps <= 60 or not 360 <= a.size <= 2160 or a.size % 2:
         stop("--fps is 10 to 60, --size is an even number from 360 to 2160")
-    if a.scenario is not None and not ID.fullmatch(a.scenario):
-        stop("--scenario is the plain id of a scenario")
+    if any(x is not None and not ID.fullmatch(x) for x in (a.scenario, a.flow, a.variant)):
+        stop("--scenario, --flow and --variant are plain ids: letters, digits, dot, hyphen, underscore")
     if "://" in a.page:
         stop("the page is a file on disk, not an address: nothing is fetched")
     page = Path(a.page).expanduser()
@@ -127,14 +132,18 @@ def main() -> None:
         data = json.loads(m.group(1)) if m else None
     except (ValueError, RecursionError):
         data = None
-    if not isinstance(data, dict) or data.get("mode") not in ("clip", "demonstration"):
-        stop("this is not a clip or a demonstration built by build_demo.py: nothing rendered")
-    clip = data["mode"] == "clip"
+    if not isinstance(data, dict) or data.get("mode") not in ("clip", "demonstration", "prototype"):
+        stop("this is not a clip, a demonstration or a prototype built by build_demo.py: nothing rendered")
+    clip, proto = data["mode"] == "clip", data["mode"] == "prototype"
+    if (a.flow or a.variant) and not proto:
+        stop("--flow and --variant choose a walkthrough of a prototype: this page is not one")
+    if a.scenario and proto:
+        stop("a prototype has walkthroughs, not scenarios: choose one with --flow, and its variant with --variant")
     if clip and (a.scenario or (a.aspect and a.aspect != data.get("aspect"))):
         stop("a clip carries its own aspect and has no scenario: build the clip again for another aspect, one per channel")
     if a.register and not clip:
         stop("--register records a clip: a scenario of a demonstration is not a clip of a feature")
-    aspect = data.get("aspect") if clip else (a.aspect or "16:9")
+    aspect = data.get("aspect") if clip else (a.aspect or ("9:16" if proto and data.get("frame") == "phone" else "16:9"))
     if aspect not in FRAME:
         stop("the page names no known aspect")
     base = FRAME[aspect]
@@ -142,7 +151,7 @@ def main() -> None:
     W, H = round(base[0] * dpr), round(base[1] * dpr)
     W, H = W + W % 2, H + H % 2
     before, after = footage(a.before), footage(a.after)
-    name = a.name or (page.stem + (f"-{a.scenario}" if a.scenario else ""))
+    name = a.name or (page.stem + "".join(f"-{x}" for x in (a.scenario, a.variant, a.flow) if x))
     if not NAME.fullmatch(name):
         stop("--name is a plain file name: letters, digits, dot, hyphen, underscore")
     out = fresh(Path(a.out).expanduser(), "the output folder")
@@ -184,7 +193,12 @@ def main() -> None:
             pg.wait_for_function("() => window.productDemo && window.productDemo.ready === true", timeout=15000)
         except BrowserError:
             stop("the page did not answer as a page built by build_demo.py: nothing rendered")
-        if not clip:
+        if proto:                                          # one walkthrough of one variant: the page lays its timeline out, the renderer steps it
+            if not pg.evaluate("([f, v]) => window.productDemo.flow(f, v)", [a.flow, a.variant]):
+                ids, vs = pg.evaluate("() => [Array.from(window.productDemo.flows), Array.from(window.productDemo.variants)]")
+                stop(f"no walkthrough to render for --flow {a.flow} --variant {a.variant}: the page holds the walkthroughs {', '.join(safe(i, 40) for i in ids) or 'none'} "
+                     f"and the variants {', '.join(safe(i, 40) for i in vs) or 'none'}, and a walkthrough declared not applicable on a variant cannot be played there")
+        elif not clip:
             ids = pg.evaluate("() => Array.from(window.productDemo.scenarios)")
             want = a.scenario or (ids[0] if ids else None)
             if want is None or not pg.evaluate("(id) => window.productDemo.scenario(id)", want):

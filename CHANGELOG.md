@@ -2,6 +2,17 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.19.0] - 2026-12 - product-demo: a prototype you can tap, and two ways of building the same thing compared like for like
+
+From a third page the owner had made by hand: two visual directions of one app, each as a live prototype with walkthroughs, framed for the people who decide.
+
+- **A fourth mode, Prototype.** Screens made of blocks or of real frames (exported from the design tool, or screenshots of a build) with tappable regions; state that survives navigation (a value sent is a value gone from the balance); actions from a closed list (go, back, set, add, subtract, toggle, append, toast, sheet, wait, type); values shown through placeholders with a closed list of formats; one comparison to show or hide a block. No expression language and nothing evaluated from text.
+- **Walkthroughs.** A flow plays by itself with captions and can be stopped anywhere, leaving the prototype where it is. The validator runs every flow against the state machine: a flow that taps what is not on screen is refused, with the step named. A flow renders to a clip (`render_clip.py --flow --variant`).
+- **Variants, two to four.** The same flows on each, or a flow declared not applicable with its reason. A compare view plays one flow on two prototypes in step. A facts table per variant (effort, dependency, risk, reversibility, what the user must do and know, built today, where it lives in the repository and in the design tool), each row with its source or the word estimate, plus what the page counts from the flows: user actions, screens, things typed.
+- **The frame of the judgement is required.** What to judge, what not to judge, the decision taken elsewhere that both assume and what changes if it changes. A comparison with no frame is refused; so is a facts table one variant wins on every row.
+- **Around it:** a brief with the product today and the reference it starts from, a trail of what was tried and dropped, the decision asked. Viewer switches: light or dark, captions, reduce motion, reset, expand.
+- **A playbook** in `references/prototype.md` for the common case: an app with its real design, two ways of implementing one technology, material from the repository and the design tool.
+
 ## [v0.18.0] - 2026-12 - product-demo: feature clips rendered to video, real screens, hardware, and the hand-off to marketing
 
 The owner's request: the short product animations posted with an update, really linked to a feature in the pipeline, so that marketing, development and the demo are one chain.

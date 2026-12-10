@@ -1,23 +1,22 @@
 ---
 name: product-demo
 description: >-
-  Builds one self-contained page that shows a product, a system or a device, and renders it to
-  video. Three modes. Demonstration: scenarios played on a simulated stage (map, screen, flow,
-  object) with the decision the product takes and what is built today. Direction: a paged deck for
-  a group that must decide which product to build. Clip: one feature in ten seconds, with cursor
-  and camera, stamped with its real state at the code host, rendered to MP4, GIF and poster.
-  Screens are wireframes, styled with the product's tokens, or real frames from the design tool.
-  Everything simulated says so. Use when the user says: product
-  demo, interactive demo, simulate the product, scenario demo, direction deck, decision deck,
-  feature clip, product animation, animated mockup, launch video, feature demo for marketing,
-  fammi una demo, demo interattiva, deck di decisione, clip di feature, animazione di prodotto,
-  mockup animato, video demo, demo di una funzionalita. Never invents a figure. Never uses em
-  dashes.
+  Builds one self-contained page that shows a product or a device, and renders it to video. Four
+  modes. Demonstration: scenarios on a simulated stage, and what is built today. Direction: a
+  deck to decide which product to build. Clip: one feature in ten seconds, stamped with its real
+  state. Prototype: the product to tap through, alone or as two ways of building it, compared on
+  sourced facts. Wireframes, tokens or real design frames. Everything simulated says so. Use when
+  the user says: product demo, interactive demo, simulate the product, scenario demo, direction
+  deck, decision deck, feature clip, product animation, animated mockup, launch video, interactive
+  prototype, clickable prototype, compare two options, two implementations side by side, fammi
+  una demo, demo interattiva, deck di decisione, clip di feature, animazione di prodotto, mockup
+  animato, video demo, prototipo interattivo, prototipo cliccabile, confronta due opzioni, due
+  implementazioni a confronto. Never invents a figure. Never uses em dashes.
 ---
 
 # product-demo
 
-The **stage on which a product is shown**: in use, as a choice to make, or as one feature in ten seconds. Product, development and marketing meet here: what the product is comes from its owners, what is real from the code host and the design tool, and what leaves is a page to play and a clip to post. It writes a data file, builds the page with `scripts/build_demo.py` and renders video with `scripts/render_clip.py`; the page is never edited by hand.
+The **stage on which a product is shown**: in use, as a choice to make, as one feature in ten seconds, or as something to try. Product, development and marketing meet here: what the product is comes from its owners, what is real from the code host and the design tool, and what leaves is a page to play and a clip to post. It writes a data file, builds the page with `scripts/build_demo.py` and renders video with `scripts/render_clip.py`; the page is never edited by hand.
 
 It **decides nothing about the product**: a gap in substance goes back to the skill that owns it.
 
@@ -36,7 +35,7 @@ Rules that override everything else:
 5. **A clip shows a feature at the state it is in**, read at the code host or the tracker with the date: `planned`, `in build`, `merged`, `released`. Every frame of a feature that is not released is stamped, and the stamp has no switch. A feature not found there is `planned`: the clip is a concept.
 6. **Each rung of fidelity says what it is**: `wireframe`, `styled`, `captured`. A real image carries where it came from; a generated one is tagged a rendering on its face.
 7. **A scenario shows a failure the product handles, and where it stops.** At least one states its limit.
-8. **The comparison keeps the columns where others win.** A competitor is named only with a source and its date. The engine refuses a matrix the product wins or ties everywhere.
+8. **The comparison keeps the columns where others win.** A competitor is named only with a source and its date. The engine refuses a matrix the product wins or ties everywhere, a facts table one variant wins on every row, and a comparison with no stated frame of judgement.
 9. **No customer name, logo or quote** unless the owner confirms it in this run. No real person's data on any screen.
 10. **No figure without its source.** A figure carries `source` and `checked`, or says `estimate` or `simulated`, and is copied from its owner, never recomputed.
 11. **The data file is the source.** A change is made in the JSON, the page is rebuilt whole, and a clip is rendered again from it.
@@ -73,15 +72,16 @@ A scenario is one of the owner's, told in the viewer's words; "where it stops" c
 
 ---
 
-## The three modes
+## The four modes
 
 | Mode | Use when | The viewer leaves | Reference |
 |---|---|---|---|
 | **Demonstration** | someone must **believe** the product does something: an investor, a customer, a partner | able to say what the product did, in which case, and what of it exists today | `references/demonstration.md` |
 | **Direction** | a group must **decide** which product to build: founders, a product team, a board | with one decision taken per chapter, or the name of who must confirm what | `references/direction.md` |
 | **Clip** | one feature must be **seen** in ten seconds, by people who will not read: a post, an update, a sales message | able to say what the feature lets them do, and whether they can have it today | `references/clips.md` |
+| **Prototype** | someone must **try** the product, or a group must choose between ways of building it | having tapped through it, and able to say which way and on which facts | `references/prototype.md` |
 
-When the request does not say, ask one closed question: "At the end, must they believe something, decide something, or see one feature?" More than one means one page per mode. A scenario of a demonstration can also be rendered to video as it is.
+When the request does not say, ask one closed question: "At the end, must they believe something, decide something, see one feature, or try it?" More than one means one page per mode. Which product to build is a direction deck; how to build an agreed one is a prototype with variants. A scenario and a walkthrough can also be rendered to video as they are.
 
 ---
 
@@ -98,6 +98,8 @@ Everything an owner's file answers is read, not asked. The rest is asked in one 
 - **Direction, BLOCKING:** the one question the deck asks; the chapters and the decision each asks; who decides and by when; what happens if nobody decides.
 - **Clip, BLOCKING:** which feature, by its identifier at the code host or the tracker; the job it does, in the user's words; the channels, so the aspects (`16:9`, `1:1`, `4:5`, `9:16`); where real screens may come from (the design tool, a build on a test copy, the owner's files, or none).
 
+- **Prototype, BLOCKING:** who decides, and what; what differs between the ways and what is identical; the two to five walkthroughs that show it; the decision taken elsewhere that every way assumes, its owner and the document holding it; where each way lives in the design tool and the repository, or that nothing exists.
+
 An answer that belongs to an owner is printed as "answered in the run, owner: `<skill>`", so the next run reads it from the owner's file.
 
 ---
@@ -109,6 +111,8 @@ An answer that belongs to an owner is printed as "answered in the run, owner: `<
 **A direction deck.** One question on the cover. Chapters with a letter and a name, each ending in the decision it asks. Objections as they were said, each with its answer and a status. Patterns seen in other products with how many do it, which ones, and the source. Directional figures marked `estimate`. Detail: `references/direction.md`.
 
 **A clip.** One feature, one job, one sentence it must leave. Four beats the engine enforces: an opening frame that sets the context (1.5 s at most), the action (the cursor does the job), the result held for at least 1.5 s, an end card with the product's name, one line naming the feature in the user's words, and the stamp. Six to thirty seconds, ten as a rule. Captions are lower thirds of seven words at most. One aspect per channel. Detail, and what makes a clip dishonest: `references/clips.md`.
+
+**A prototype.** Screens, named variables, and actions from a closed list that run on a tap: the viewer taps through it and it keeps its state. Two to five walkthroughs play it by themselves, and the validator plays each before anything is built. One to four variants carry the same walkthroughs, facts with a source or `estimate` on every row, and what the page counts itself: user actions, screens, things typed. A comparison says what to judge and what not. No expression is evaluated. Detail, and the playbook for two ways of implementing one technology: `references/prototype.md`.
 
 ---
 
@@ -127,7 +131,7 @@ A **physical product** is shown on the `object` stage: parts from a closed list 
 1. **Resolve** the subject, the mode and the audience; ask if ambiguous.
 2. **Readiness**: the owners' files with their dates, `STALE` where one predates the last decision on record. More than two stale inputs: stop and say which. For a clip, read the feature at its source now.
 3. **Intake** for what no file answers.
-4. **Write the data** as `product-demo-<slug>.json` or `product-clip-<feature>-<aspect>.json`, following `references/data-schema.md`; images go in `<data file name>-assets` beside it.
+4. **Write the data** as `product-demo-<slug>.json`, `product-clip-<feature>-<aspect>.json` or `product-proto-<slug>.json`, following `references/data-schema.md`; images go in `<data file name>-assets` beside it.
 5. **Theme** from the product's own design system: variables of the design tool, then measured tokens (`visual-identity`), the brand book (`brand-system`), an existing deck, the engine's default. The owner confirms the mapping once; no brand colour is invented.
 6. **Check and build**:
 
@@ -138,11 +142,12 @@ A **physical product** is shown on the `object` stage: parts from a closed list 
    ```
 
    `--check` lists every problem and writes nothing. A refusal is fixed in the data or with the owner, never by removing the rule.
-7. **Render**, for a clip or for one scenario of a demonstration:
+7. **Render**, for a clip, one scenario of a demonstration, or one walkthrough of one variant of a prototype:
 
    ```
    python3 -B scripts/render_clip.py <page>.html <folder> --register clips.json
    python3 -B scripts/render_clip.py <page>.html <folder> --scenario <id> --from 0 --to 20 --aspect 16:9
+   python3 -B scripts/render_clip.py <page>.html <folder> --flow <id> --variant <id>
    ```
 
    It steps the page frame by frame, network off, and writes an MP4, a WebM, a GIF under a size cap and a poster. It needs a headless browser driver and an encoder: it says what is missing and installs nothing.
@@ -171,7 +176,7 @@ The words of a post, the channel plan and publishing belong to Founder-OS `marke
 ## Output and where it may live
 
 - The data file, its assets folder, the page and the rendered files, beside the subject's other presentation documents. The page is self-contained: no network, no dependency, opens from disk, prints.
-- **Tier** (`standards/safe-operation.md`, R3): a demonstration is confidential by default. **A direction deck is internal by default.** A clip of a released feature is public once the owner says so; a clip of an unreleased one is confidential until the owner clears it, because it discloses the roadmap.
+- **Tier** (`standards/safe-operation.md`, R3): a demonstration is confidential by default. **A direction deck is internal by default, and so is a prototype that compares ways of building.** A clip of a released feature is public once the owner says so; a clip of an unreleased one is confidential until the owner clears it, because it discloses the roadmap.
 - **Publishing, posting or sharing is an outward action.** The skill builds and renders, and stops; the rest needs the owner's go in the session, naming where and for whom, through the skill that owns the channel.
 - The data file holds what the page shows and nothing more: no secret, no customer data, no real person. Presenter notes travel inside the page: they are outward content.
 
@@ -181,19 +186,21 @@ The words of a post, the channel plan and publishing belong to Founder-OS `marke
 
 1. `--check` passes on the data that was built.
 2. **The page is rendered and looked at**: dark and light, desktop width and phone width (390 px), every tab, the built-today state, the print preview.
-3. **Every scenario is played to its end** and scrubbed back once; every page of a deck is opened.
+3. **Every scenario is played to its end** and scrubbed back once; every page of a deck is opened. **A prototype is tapped through by hand** until a value changes and survives a change of screen; every walkthrough is played on every variant, one is stopped and continued by hand, one is played in the compare view.
 4. **Every clip is watched as a file**, and six frames spread over it are looked at: the cursor path makes sense, the camera does not lurch, text is legible at phone size, the stamp is where the state requires it, the result is held.
 5. **A pass by someone who did not write it**, with a sceptical viewer's questions: What of this is real today, and can I tell from the page or the clip alone? Where does it stop? Says who, for each figure and each claim about someone else? Each answer is PASS or FIX; a FIX goes back to the data or the owner.
 6. The self-check is printed with the reply:
 
 ```
 product-demo self-check
-mode: <demonstration | direction | clip> | audience: <...> | stage: <...> | fidelity: <...>
+mode: <demonstration | direction | clip | prototype> | audience: <...> | stage: <...> | fidelity: <...>
 --check: PASS | rendered and viewed: dark, light, 390 px, print
 scenarios played to the end: <n> of <n> (by status: ...) | deck pages opened: <n> of <n>
 built today: <present, from <owner>, <date> | absent: fixed line on the page>
 feature: <id>, <state>, read at <source> on <date> | stamp: <coming soon | concept | none, released in <release>>
 clips rendered: <n> (aspect, seconds, bytes) | frames viewed: <n> | register row: <yes | no> | stale clips reported: <n>
+prototype: variants <n> (status, fidelity) | walkthroughs played: <n> of <n> on each, not applicable <n> | tapped by hand: <yes | no> | judgement frame: <present | one variant>
+counted: <user actions, screens, things typed per walkthrough and variant> | facts: <n> (source <n>, estimate <n>, decided elsewhere <n>)
 sources read, each read-only: <list> | written back to a source: <n> (must be 0)
 assets: <n by kind> | generated media: <n batches, each with the owner's go and its stated cost>
 figures: <n> (source <n>, estimate <n>, simulated <n>) | competitors named: <n>, each with source and date
@@ -225,6 +232,7 @@ followed by the counted lines of `standards/safe-operation.md`, R9.
 - Fidelity declared and true; every image with its kind, source and date; every rendering tagged.
 - The comparison with a column another approach wins; every figure sourced or marked.
 - A direction deck with one question, a decision per chapter, objections with status, patterns with sources.
+- A prototype whose state changes and is kept, every walkthrough played on every variant; a comparison with its frame of judgement, sourced facts, counted figures, and a row where each way loses.
 - Rendered and viewed, every scenario played, every clip watched, the independent pass done, the self-check printed.
 - No em dash, no address, no internal code, no name without consent.
 
@@ -236,6 +244,7 @@ followed by the counted lines of `standards/safe-operation.md`, R9.
 - `references/demonstration.md`: scenarios, the four stages, camera and cursor, tour, notes, "Built today".
 - `references/direction.md`: page kinds, chapters and decisions, objections, patterns.
 - `references/clips.md`: writing a clip, rendering it, what makes it dishonest.
+- `references/prototype.md`: screens, state, actions, walkthroughs; comparing variants honestly; the playbook for two ways of implementing one technology.
 - `references/sources-and-connectors.md`: the design tool, the code host, a running build, the repository.
 - `references/media-generation.md`: hardware in motion, photos and footage, a media generation service.
 - `scripts/build_demo.py`: the engine, standard library only. `scripts/render_clip.py`: the renderer.

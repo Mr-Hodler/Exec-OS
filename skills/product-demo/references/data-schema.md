@@ -2,14 +2,14 @@
 
 Read when writing or checking a data file, an assets folder or the clip register. Every object is read against a closed key list: an unknown key is refused, and nothing is written.
 
-## Keys shared by the three modes
+## Keys shared by the four modes
 
-- `mode`: `demonstration`, `direction` or `clip`.
+- `mode`: `demonstration`, `direction`, `clip` or `prototype`.
 - `product`: `name`, and `line`, one line of positioning.
 - `generated`: the day the data was written, `YYYY-MM-DD`.
 - `audience`: `investor`, `customer`, `partner`, `press`, `internal`.
 - `lang`, optional: language code of the page, `en` by default.
-- `labels`, optional: a fixed word of the page mapped to its translation. The words are `LABEL_KEYS` in the script. **The words that say what is real are not among them**: the six statuses, `estimate` and `simulated`, the line "Everything shown is the target product, simulated.", the stamps "Coming soon" and "Concept", the tag "Rendering" and the feature states are `OWN_WORDS`. The page takes them from its own table for `lang` (`en`, `it`, `de`, `fr`, `es`, `pt`; English for any other), and a `labels` entry for one of them is refused.
+- `labels`, optional: a fixed word of the page mapped to its translation. The words are `LABEL_KEYS` in the script. **The words that say what is real are not among them**: the six statuses, `estimate` and `simulated`, the line "Everything shown is the target product, simulated.", the stamps "Coming soon" and "Concept", the tag "Rendering", the feature states, and "counted from the prototype", "decided elsewhere" and "not applicable" are `OWN_WORDS`. The page takes them from its own table for `lang` (`en`, `it`, `de`, `fr`, `es`, `pt`; English for any other), and a `labels` entry for one of them is refused.
 - `theme`, optional: `mode` (`dark`, `light`, `auto`), `neutral` (`graphite`, `warm`, `ink`), `accent`, `accent_ink`, `surface` (`#rrggbb`: the product's own screen surface), `font`, `display` (headings), `mono`, `radius` (0 to 20), `radii` (a radius per block, 0 to 40: `button`, `card`, `input`, `chip`, `modal`, `toast`), `name`, and `source` with `checked`: where the tokens were read, and when. A font shows only where it is installed on the machine that views or renders.
 
 ## Closed lists
@@ -27,6 +27,7 @@ Read when writing or checking a data file, an assets folder or the clip register
 - **Transition**: `cut`, `fade`, `slide`. **Cursor**: `pointer`, `touch`.
 - **Part shape**: `rect`, `rounded`, `circle`, `line`, `polygon`, `image`. **Part fill**: `body`, `shell`, `dark`, `accent`, `glass`, `metal`, `none`. **Light**: `ok`, `warn`, `stop`, `info`, `off`. **Side** of a callout: `left`, `right`, `top`, `bottom`.
 - **Print** of a demonstration: `current`, `all scenarios`.
+- **Prototype.** Variable type: `number`, `text`, `boolean`, `list`. Placeholder format: `plain`, `integer`, `decimal`, `currency`, `percent`, `date`, `count`. Comparison: `is`, `is not`, `above`, `at least`, `below`, `at most`. Action: `go`, `back`, `set`, `add`, `subtract`, `toggle`, `append`, `toast`, `sheet`, `wait`, `type`. Transition of `go`: `push`, `back`, `modal`, `fade`, `none`. Screen kind: `screen`, `sheet`, `dialog`. Keypad key: `0` to `9`, `.`, `back`, `clear`. Region text: align `left`, `center`, `right`; weight `regular`, `medium`, `bold`. Fact kind: `effort`, `dependency`, `risk`, `reversibility`, `what the user must do`, `what the user must know`, `works offline`, `built today`, `source in the repository`, `source in the design tool`, `other`. Weighs: `for`, `neutral`, `against`. Trail result: `kept`, `dropped`, `learned`. Reference screen role: `today`, `reference`, `target`.
 - **Status**, wherever something is shown that is not yet real, with the house chip for when a deck restates it (`standards/deck-kit.md`):
 
 | Status | Means | Chip in a deck |
@@ -44,14 +45,14 @@ For `engineering-report`: `live` and `built` are done, `in test` partial, the ot
 
 A **figure** is `value`, `text`, and either `source` with `checked` (`YYYY-MM` or `YYYY-MM-DD`) or `basis`. The same pair, or `basis`, may sit on `how`, `why`, a decision's `key`, any page of a deck, and a clip as a whole; `compared`, `built_today` and a `patterns` page require it. A source is words: who published it, its title. Prose holding a percentage, a multiple or an amount is refused when its block has neither; in a clip that covers the captions, the job and the end line.
 
-## Fidelity and assets (demonstration and clip)
+## Fidelity and assets (demonstration, clip, prototype)
 
 `fidelity` says what is on the stage; `wireframe` when absent.
 
 - `styled` needs a `theme` with at least `accent`, and `source` with `checked`.
 - `captured` needs at least one design frame, build screenshot or photo on the stage; and a stage that shows one must say `captured`. A `rendering` may sit at any rung: it proves nothing and is tagged on its face.
 
-`assets` (1 to 12), each: `id`, `file` (one file name, no folder), `kind`, `source` (where it came from, in words), `captured` (`YYYY-MM` or `YYYY-MM-DD`), optional `alt`. An asset declared and never shown is refused.
+`assets` (1 to 12; 1 to 24 in a prototype), each: `id`, `file` (one file name, no folder), `kind`, `source` (where it came from, in words), `captured` (`YYYY-MM` or `YYYY-MM-DD`), optional `alt`. An asset declared and never shown is refused.
 
 The files sit in a folder beside the data file, `<data file name>-assets` unless `--assets` names another. The builder reads each one itself and embeds it as a data URI; the page never loads a file. It refuses: a file that is not a PNG, a JPEG or a WebP **by its own bytes** (an SVG or a page renamed is refused), a file over 1,500 KB or a page over 6,000 KB of images, a side over 8000 px, a file or a folder that is a symbolic link, a file outside the folder.
 
@@ -137,6 +138,32 @@ The last step of a scenario holds a `decision` or an `outcome`. **`stage` in a s
 
 What the engine enforces: the first step at 0 with a caption; the second step 0.3 to 1.5 s in; something done (on a screen a cursor that travels or typed text, on another stage a step that changes it); `end.at` at least 1.5 s after the last motion has ended; the end card for 1.5 to 5 s. The stamp follows `feature.state` and has no key.
 
+## Prototype
+
+Required: `frame` (`phone`, `desktop`, `panel`), `brief`, `flows`, `variants`. Optional: `fidelity`, `assets`, `theme`, `screens`, `state`, `start`, `currency`, `judge`, `trail`, `decision`, `lang`, `labels`. The method is in `references/prototype.md`.
+
+- `screens` (shared, up to 40 with a variant's own): `id`, `blocks`, optional `kind` (`screen` when absent), `enter` (1 to 8 actions the screen runs when it is shown; no `back`).
+- `state` (up to 24): `id`, `type`, `value`. A `number` may carry `min`, `max`, `decimals` (0 to 2: how a keypad shifts its digits). A `text` is 60 characters at most and may be empty. A `list` holds rows of `title`, `sub`, `amount` and its `max` (1 to 24, 12 when absent): beyond it the oldest row falls off.
+- `start`: the first screen (the first of kind `screen` when absent). `currency`: three capital letters, required by the `currency` format.
+- `flows` (1 to 8): `id`, `title`, and `steps` where every variant shares them. A **step** is exactly one of `tap` (a target), `type` (`into` a number or text variable, `text` of 40 characters at most, optional `at`: a target), `wait` (0.2 to 6 s), with an optional `caption` (90 characters, no figure). A **target** is `id` (a block) and at most one of `region` (of an image), `row` (of a list), `item` (of tabs, chips or a modal), `action: true` (of a bar); rows and items count from 0.
+- `variants` (1 to 4): `id`, `name`, `line`, `status`; optional `status_note`, `fidelity`, `theme` (laid over the shared one), `screens` and `state` (replace the shared ones of the same id, or add), `flows` (`id`, `steps`: this variant's own steps), `start`, `not_applicable` (`flow`, `reason`), `facts` (1 to 14).
+- A **fact**: `kind`, `value`; `label` on `other` only; `weighs`; `source` with `checked`, or `basis` `estimate`; optional `ref` (an identifier as text), `note`, `decided_elsewhere` (true: not weighed). The row `built today` carries `state`, from the feature states.
+- `brief`: `headline`, `context` (1 to 3 lines), optional `screens` (up to 3: `role`, `caption`, an `asset` or `blocks`, `frame`, `status`, required on `target`), and a source or a basis for a figure.
+- `judge`: `this`, `not_this`; `assumes` (`decision`, `owner`, `held_in`) and `if_it_changes` (`changes`, `stays`: 1 to 4 lines each) go together.
+- `trail` (up to 12): `date` (`YYYY-MM` or `YYYY-MM-DD`), `tried`, `result`, `why`, `source`.
+- `decision`: `ask`, `of`, `by`, `options` (2 to 4: `label`, `text`), `default`, as on a direction deck.
+
+**A block in a prototype** also takes `when` (any block), `tap` (any block but a list, tabs, chips, a modal, a toast; on a bar it is the back chevron), `action_tap` (a bar's action), `tap` on a row of a list, `from` and `row_tap` (a list showing a list variable), `taps` (tabs, chips, a modal: one list of actions per item, `[]` for none), `bind` (a toggle showing a boolean). **A region** also takes `text`, `align`, `weight`, `size` (20 to 95, percent of its height), `radius` (0 to 50), `tap`, `when`. A block that can be tapped carries an `id`.
+
+**The grammar.** Nothing is evaluated from a string.
+
+- **Placeholder**, in any text of a screen, a toast or an appended row: `{name}` or `{name:format}`. `plain` shows a number or a text; `integer`, `decimal` (two), `currency` (the code, then two decimals) and `percent` a number; `date` a text written `YYYY-MM-DD`; `count` the length of a list. Separators follow `lang`. Any other brace is refused.
+- **Condition** (`when`): `var`, `op`, and `value` (a constant of the variable's type) or `than` (another variable). The ordering operators compare numbers; a list compares by its length.
+- **Action**: `{"do": ...}` with `go` (`to`, `via`), `back`, `set` / `add` / `subtract` (`var`, and `value` or `from`), `toggle` (`var`), `append` (`to`, `row`, `at`: `start` or `end`), `toast` (`text`, `result`), `sheet` (`open`: an id, or `close`: true), `wait` (`seconds`, 0.1 to 5), `type` (`into`, and `key` or `text`). `go` with `via` `back` returns to a screen already passed; `back` goes to the one before, or closes the sheet.
+- **Caps**, held by the validator and again by the page: 8 actions on a tap (waits of 8 s in all); 32 actions run from one tap, the automatic ones included; 40 steps and 400 actions in a walkthrough; 24 rows in a list.
+
+What the engine does before it builds: every variable, screen, sheet and target named exists in each variant; every walkthrough is played on every variant against the state machine; what the screens do by themselves is followed for a cycle. `--check` prints what each walkthrough counts: user actions, screens, things typed.
+
 ## Direction
 
 `topic`, `stamp` (`draft`, `final`), `chapters` (1 to 8: `id` as one capital letter, `name`, `text`, `decision`), `pages` (2 to 60). Every page: `id`, `kind`, `title`; optional `text`, `status`, `source` with `checked`, `basis`; `chapter` on all but the cover. By `kind`:
@@ -155,14 +182,15 @@ A chapter's pages stay together, and each chapter holds a page that puts a choic
 
 ## What the engine refuses
 
-An unknown key; a missing field; an id used twice or not a plain name; a reference or a target that does not resolve; times not ascending; a scenario that ends on nothing; a figure with no source and no basis; a missing status; a text or list over its cap; a value shaped like a secret; an address (a source is words, an identifier is text); an invisible character; a matrix the product wins or ties everywhere; an outside audience with no `built_today`; a label on a word that says what is real; a fidelity that does not match the stage; an asset that is not an image by its bytes, too large, outside its folder or never shown; a released feature with no release; a clip without its four beats; a symlinked input, asset or output.
+An unknown key; a missing field; an id used twice or not a plain name; a reference or a target that does not resolve; times not ascending; a scenario that ends on nothing; a figure with no source and no basis; a missing status; a text or list over its cap; a value shaped like a secret; an address (a source is words, an identifier is text); an invisible character; a matrix the product wins or ties everywhere; an outside audience with no `built_today`; a label on a word that says what is real; a fidelity that does not match the stage; an asset that is not an image by its bytes, too large, outside its folder or never shown; a released feature with no release; a clip without its four beats; a symlinked input, asset or output. In a prototype: an action outside the list or on something that does not exist; a placeholder with an unknown format or variable; a walkthrough that taps what is not on the screen at that step, or what does nothing; a cycle of automatic actions; a list with no bound; a walkthrough missing on one variant and not declared `not_applicable`; two variants or more with no `judge`; a comparison with no `built today` row, or where one variant is never beaten on a weighed row and beats another, unless a row is `decided_elsewhere`; a `status` that contradicts `built today`.
 
 ## The page: keys, address, interface
 
 - **Demonstration**: space plays and pauses; `t` starts the tour; `n` shows the notes; `p` shows the provenance of images. The page writes its own fragment, `#<scenario id>` or `#<scenario id>@<seconds>`, and opening that address shows that scenario at that time. Anything else in the address is ignored.
 - **Clip**: it plays by itself (not where the viewer asked for reduced motion: it then shows its result). Space plays and pauses; `c` shows the controls and the feature's facts; `p` the provenance; the arrows step half a second. The address is not read.
 - **Direction**: the page number is the fragment, as before.
-- `window.productDemo`, fixed and frozen: `ready`, `mode`, `aspect`, `frame`, `scenarios`, `duration`, `poster`, `scenario(id)`, `seek(t)`, `chrome(false)`. `seek` rebuilds the exact frame at a time; `chrome(false)` hides every control and stills every style that moves by itself. It never hides a stamp, a status or a rendering tag. `render_clip.py` uses nothing else.
+- **Prototype**: `h` flashes once what can be tapped; `p` the provenance; Escape leaves the expanded view. The address is not read or written.
+- `window.productDemo`, fixed and frozen: `ready`, `mode`, `aspect`, `frame`, `scenarios`, `duration`, `poster`, `scenario(id)`, `seek(t)`, `chrome(false)`. `seek` rebuilds the exact frame at a time; `chrome(false)` hides every control and stills every style that moves by itself. It never hides a stamp, a status or a rendering tag. A prototype adds `variants`, `flows` and `flow(id, variant)`, which chooses the walkthrough that `duration` and `seek` then speak of. `render_clip.py` uses nothing else.
 
 ## The clip register: `clips.json`
 
@@ -215,4 +243,24 @@ A row is **stale** when `state` or `release` differs from the data file as it st
            {"t": 3.4, "cursor": {"to": {"device": "p", "id": "save"}, "click": true}},
            {"t": 4.6, "caption": "Kept until you come back", "stage": {"patch": [{"device": "p", "id": "ok", "set": {"hidden": false}}]}, "cursor": {"hidden": true}}],
  "end": {"at": 6.5, "line": "Your text is kept when you leave"}, "duration": 8.5}
+```
+
+```json
+{"mode": "prototype", "product": {"name": "Name"}, "generated": "2026-01-15", "audience": "internal", "frame": "phone",
+ "brief": {"headline": "Saving a note: by a button, or by itself", "context": ["The same note, saved in two ways."]},
+ "judge": {"this": "The steps to a saved note.", "not_this": "The look: these are wireframes."},
+ "state": [{"id": "saved", "type": "number", "value": 0, "max": 99}],
+ "screens": [{"id": "done", "blocks": [{"type": "figure", "value": "{saved}", "label": "notes saved"}]}],
+ "flows": [{"id": "save", "title": "Save a note"}],
+ "variants": [
+  {"id": "button", "name": "A button", "line": "The user saves.", "status": "designed",
+   "screens": [{"id": "edit", "blocks": [{"type": "button", "id": "save", "label": "Save", "tap": [{"do": "add", "var": "saved", "value": 1}, {"do": "go", "to": "done"}]}]}],
+   "start": "edit", "flows": [{"id": "save", "steps": [{"tap": {"id": "save"}, "caption": "One tap saves"}]}],
+   "facts": [{"kind": "built today", "value": "Nothing", "state": "planned", "weighs": "neutral", "source": "the code host, nothing found", "checked": "2026-01-14"},
+             {"kind": "what the user must do", "value": "Remember to save", "weighs": "against", "basis": "estimate"}, {"kind": "effort", "value": "A day", "weighs": "for", "basis": "estimate"}]},
+  {"id": "auto", "name": "By itself", "line": "The note is saved when the user leaves.", "status": "designed",
+   "screens": [{"id": "edit", "blocks": [{"type": "bar", "id": "top", "title": "Note", "back": true, "tap": [{"do": "add", "var": "saved", "value": 1}, {"do": "go", "to": "done", "via": "back"}]}]}],
+   "start": "edit", "flows": [{"id": "save", "steps": [{"tap": {"id": "top"}, "caption": "Leaving saves"}]}],
+   "facts": [{"kind": "built today", "value": "Nothing", "state": "planned", "weighs": "neutral", "source": "the code host, nothing found", "checked": "2026-01-14"},
+             {"kind": "what the user must do", "value": "Nothing", "weighs": "for", "basis": "estimate"}, {"kind": "effort", "value": "A week: conflicts between devices", "weighs": "against", "basis": "estimate"}]}]}
 ```

@@ -167,6 +167,7 @@
    "q": "How do I show the product in use, or the choice about it, before or beside the real thing?",
    "reach": [
     "A customer, a partner or an investor has to see the product do something, and it is not ready to be shown live",
+    "Two ways of building the same thing have to be tried side by side by the people who decide, on the real design",
     "Marketing needs a ten-second clip of a new feature for a post, in the right aspect, without waiting for a video team",
     "A team has to decide which product to build, and slides of text do not settle it",
     "You need scenarios a person can play, pause and scrub, not a recorded video",
@@ -201,6 +202,7 @@
    ],
    "gives": [
     "Demonstration: scenarios played on a timeline over a map, an app screen or a service flow, with how it works, why it matters and a comparison",
+    "Prototype: a clickable prototype that keeps state, walkthroughs that play by themselves, two to four variants compared like for like, with facts from the repository and the design tool and the counts of what the user must do",
     "A switch between the target product and what is built today, with a status per scenario",
     "Clip: one feature in six to twenty seconds, rendered to MP4, GIF and poster, stamped with the feature's state, with the facts sheet marketing writes from",
     "Direction: a paged decision deck, one question, chapters that each end in a decision, objections with their answers, wireframes of patterns with sources",

@@ -7,7 +7,7 @@
     python3 -B build_demo.py data.json out.html --assets folder                  # the images it may embed (default: <data name>-assets)
     python3 -B build_demo.py data.json --check --register clips.json             # also say which rendered clips are now stale
 
-Three modes, chosen by the data's `mode`:
+Four modes, chosen by the data's `mode`:
   demonstration  the product in use: scenarios played on a simulated stage (a map of moving things, a device
                  with wireframe screens, or a flow of boxes and links), the decision the product takes, the log,
                  a player with a timeline; then how it works, why it matters, compared; and what is built today.
@@ -17,6 +17,13 @@ Three modes, chosen by the data's `mode`:
   clip           one feature, one job to be done, six to thirty seconds, made to be posted: an opening frame, the
                  action with a cursor and a camera, the result held, an end card. It carries the state of the feature
                  as it was read at the code host, and stamps every frame of a feature that is not released.
+  prototype      the product to try, alone or as one to four ways of building the same thing: a device the viewer
+                 taps, which keeps its state from screen to screen; walkthroughs that play it and can be stopped;
+                 a compare view with two devices on one clock; the facts of each way with their sources, and what
+                 the page itself counted by playing every walkthrough; around it the brief, what to judge and what
+                 not, how we got here, the decision asked. A prototype is a small state machine over a closed
+                 grammar (variables, placeholders with a format, one comparison, eleven actions): no expression is
+                 ever evaluated, and the validator plays every walkthrough before anything is built.
 
 The stage is a map, a screen, a flow or an object (a physical product drawn from a closed list of shapes). A screen
 may be a wireframe, the same wireframe wearing the product's tokens, or a real image: a frame exported from the design
@@ -27,7 +34,8 @@ browser and prints. The data is embedded as JSON and drawn by the script inside 
 ever inserted as markup, no address is built from it (the page writes only its own fragment: a page number, or the
 plain id of a scenario and a time), and nothing is stored in the browser. An image is embedded by this script from
 the bytes of a file it checked, never from a string of the data. The page exposes one small fixed interface,
-`window.productDemo` (ready, duration, seek, chrome), so that scripts/render_clip.py can step it frame by frame. Every key is named in
+`window.productDemo` (ready, duration, seek, chrome; scenario or flow to choose what is stepped), so that
+scripts/render_clip.py can step it frame by frame. Every key is named in
 a closed list here: an unknown key, an id that does not resolve, a figure without its source, a scenario that ends
 without a decision, a comparison the product wins in every column, a value shaped like a secret: all are refused,
 and nothing is written. references/data-schema.md is the schema in prose.
@@ -46,7 +54,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-MODES = ("demonstration", "direction", "clip")
+MODES = ("demonstration", "direction", "clip", "prototype")
 # What is real and what is not, wherever something is shown that a viewer could take for the product itself.
 STATUSES = ("live", "built", "in test", "simulated", "designed", "planned")
 AUDIENCES = ("investor", "customer", "partner", "press", "internal")
@@ -79,6 +87,24 @@ PAGE_KINDS = ("cover", "compare", "objections", "patterns", "options", "screens"
 CHOICE_KINDS = ("compare", "options", "decision", "roadmap")      # the kinds that put a choice in front of the group
 OBJECTION_STATES = ("answered", "open", "moved")
 BLOCK_TONES = ("accent", "dim")
+# A prototype: a small state machine over a closed grammar. Variables of four types, placeholders with one of seven
+# formats, conditions that are one comparison, actions from one list. Nothing in it is an expression.
+VAR_TYPES = ("number", "text", "boolean", "list")
+FORMATS = ("plain", "integer", "decimal", "currency", "percent", "date", "count")
+OPS = ("is", "is not", "above", "at least", "below", "at most")
+GO_VIAS = ("push", "back", "modal", "fade", "none")
+SCREEN_KINDS = ("screen", "sheet", "dialog")
+KEYS = ("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "back", "clear")
+ALIGNS = ("left", "center", "right")
+WEIGHTS = ("regular", "medium", "bold")
+FACT_KINDS = ("effort", "dependency", "risk", "reversibility", "what the user must do", "what the user must know", "works offline", "built today",
+              "source in the repository", "source in the design tool", "other")
+WEIGHS = ("for", "neutral", "against")
+TRAIL_RESULTS = ("kept", "dropped", "learned")
+BRIEF_ROLES = ("today", "reference", "target")
+# The caps a prototype is held to, here and in the page: actions in one tap, actions run from one tap, steps and actions
+# in one walkthrough, rows in a list, characters in a text variable and in what is typed, the size of a number, screens to go back through.
+TAP_ACTIONS, CHAIN_CAP, FLOW_STEPS, FLOW_CAP, LIST_MAX, TEXT_MAX, TYPED_MAX, NUM_MAX, STACK_MAX = 8, 32, 40, 400, 24, 60, 40, 1_000_000_000, 16
 # Wireframe primitives: type -> (required, optional). Every block may also carry id, tone and hidden.
 BLOCKS = {
     "bar": ((), ("title", "back", "action")), "title": ((), ("text", "sub")), "text": ((), ("text", "lines")),
@@ -97,10 +123,14 @@ LABEL_KEYS = (
     "Earns", "Said against", "Answer", "answered", "open", "moved to chapter", "To confirm", "Record", "Evidence", "Decision asked", "Dates from",
     "Tour", "Notes", "Provenance", "Sources of what is shown", "Scenarios and their decisions", "Fidelity", "wireframe", "styled", "captured",
     "design frame", "build screenshot", "photo", "Design tokens", "Feature", "Controls", "read",
+    "Brief", "Compare", "How we got here", "Walkthroughs", "Stop", "Reset", "Expand", "Captions", "Reduce motion", "Hint", "Judge this", "Not this",
+    "Decided by", "Held in", "If it changes", "What changes", "What does not", "Reference", "Target", "Facts", "user actions", "screens", "things typed", "Assumes",
+    "Tried", "kept", "dropped", "learned", "for", "neutral", "against", "Left", "Right", "Try it", *FACT_KINDS[:-1],
 )
 # The words that say what is real. They are the engine's: the page takes them from its own table for the page's `lang`
 # (en, it, de, fr, es, pt), never from `labels`, so that no data file can turn "simulated" or "coming soon" into something softer.
-OWN_WORDS = (*STATUSES, *BASES, "Everything shown is the target product, simulated.", "Coming soon", "Concept", "Rendering", "in build", "merged", "released")
+OWN_WORDS = (*STATUSES, *BASES, "Everything shown is the target product, simulated.", "Coming soon", "Concept", "Rendering", "in build", "merged", "released",
+             "counted from the prototype", "decided elsewhere", "not applicable")
 THEME_KEYS = {"name", "mode", "accent", "accent_ink", "neutral", "font", "mono", "display", "radius", "radii", "surface", "source", "checked"}
 THEME_MODES = ("dark", "light", "auto")
 THEME_NEUTRALS = ("graphite", "warm", "ink")
@@ -160,9 +190,12 @@ class V:
         self.P: list[str] = []
         self.assets: dict | None = None        # id -> asset, where the mode has assets; None where it has none
         self.used: set = set()                 # the assets a block or a part shows
+        self.proto: dict | None = None         # the variant being read, while the screens of a prototype are checked
+        self.once = False                      # a prototype reads its shared screens once per variant: the same problem is said once
+        self.counts: list = []                 # per variant, what each walkthrough counts once played
 
     def err(self, where: str, msg: str) -> None:
-        if len(self.P) < 200:
+        if len(self.P) < 200 and not (self.once and f"{where}: {msg}" in self.P):
             self.P.append(f"{where}: {msg}")
 
     def obj(self, v, where: str, req=(), opt=()) -> bool:
@@ -374,6 +407,9 @@ def check_blocks(blocks, v: V, where: str, known: dict | None = None, nested: bo
 
 def check_block(b: dict, v: V, w: str, nested: bool = False) -> None:
     req, opt = BLOCKS[b["type"]]
+    P = v.proto
+    if P is not None:                                  # a prototype: a condition on any block, what a tap runs, a list or a toggle bound to a variable
+        req, opt = (() if b["type"] == "list" else req), (*opt, "when", *PROTO_KEYS.get(b["type"], ("tap",)), *(("rows",) if b["type"] == "list" else ()))
     v.obj(b, w, ("type", *req), (*opt, "id", "tone", "hidden"))
     v.enum(b, "tone", w, BLOCK_TONES)
     v.flag(b, "hidden", w)
@@ -387,7 +423,7 @@ def check_block(b: dict, v: V, w: str, nested: bool = False) -> None:
         v.num(b, "lines", w, 1, 6, whole=True)
     elif t == "list":
         for r, rw in v.rows(b, "rows", w, 1, 8):
-            if v.obj(r, rw, (), ROW_KEYS):
+            if v.obj(r, rw, (), ROW_KEYS + (("tap",) if P is not None else ())):
                 for k in ("title", "sub", "amount"):
                     v.text(r, k, rw, S)
                 v.flag(r, "avatar", rw)
@@ -421,13 +457,15 @@ def check_block(b: dict, v: V, w: str, nested: bool = False) -> None:
         v.flag(b, "fill", w)
         regs = v.rows(b, "regions", w, 1, 16)
         for r, rw in regs:
-            if v.obj(r, rw, ("id", "x", "y", "w", "h"), ("paper", "ink")):
+            if v.obj(r, rw, ("id", "x", "y", "w", "h"), ("paper", "ink", *(REGION_KEYS if P is not None else ()))):
                 if all([v.num(r, k, rw, 0, 100) for k in ("x", "y", "w", "h")]) and (r["w"] <= 0 or r["h"] <= 0 or r["x"] + r["w"] > 100.001 or r["y"] + r["h"] > 100.001):
                     v.err(rw, "a region lies inside the image, in percent of it: 'w' and 'h' above 0, 'x' + 'w' and 'y' + 'h' at most 100")
                 for k in ("paper", "ink"):
                     if k in r and not (isinstance(r[k], str) and HEX.fullmatch(r[k])):
                         v.err(rw, f"'{k}' is a colour written as #rrggbb: the field and its text, for what is typed over the image")
         v.ids(regs, "region")
+    if P is not None:
+        check_block_proto(b, v, w, P)
 
 
 def check_wire(x, v: V, where: str) -> None:
@@ -466,10 +504,10 @@ def check_diagram(x, v: V, where: str, live: bool) -> tuple[dict, dict]:
 
 # ---------------------------------------------------------------- assets, the object stage, the layer over the stage
 
-def check_assets(d: dict, v: V) -> dict:
+def check_assets(d: dict, v: V, most: int = 12) -> dict:
     """The images a page may show. Each names one file of the assets folder, says what kind of image it is, where it came
     from and when. The file itself is read and checked by read_assets, from its own bytes."""
-    rows = v.rows(d, "assets", "data", 1, 12)
+    rows = v.rows(d, "assets", "data", 1, most)
     for a, w in rows:
         if v.obj(a, w, ("id", "file", "kind", "source", "captured"), ("alt",)):
             if not (isinstance(a.get("file"), str) and ASSET_FILE.fullmatch(a["file"]) and ".." not in a["file"]):
@@ -1238,14 +1276,834 @@ def check_direction(d: dict, v: V) -> None:
         v.err("pages", "the pages of a chapter stay together: a chapter does not resume after another has begun")
 
 
+# ---------------------------------------------------------------- prototype
+
+PLACE = re.compile(r"\{([^{}]*)\}")
+PLACEHOLDER = re.compile(r"([A-Za-z0-9][A-Za-z0-9_.-]{0,39})(?::([A-Za-z ]{1,20}))?")
+TYPED_NUMBER = re.compile(r"\d{1,9}(\.\d{1,2})?")
+FACT_REF = re.compile(r"[A-Za-z0-9#][A-Za-z0-9#_./@: -]{0,59}")      # as REF, and the colon a design tool puts in the identifier of a frame
+ACTIONS = {"go": (("to",), ("via",)), "back": ((), ()), "set": (("var",), ("value", "from")), "add": (("var",), ("value", "from")),
+           "subtract": (("var",), ("value", "from")), "toggle": (("var",), ()), "append": (("to", "row"), ("at",)), "toast": (("text",), ("result",)),
+           "sheet": ((), ("open", "close")), "wait": (("seconds",), ()), "type": (("into",), ("key", "text"))}
+# What a block of a prototype may carry beyond the wireframe keys: a condition on every block, and what a tap on it runs.
+PROTO_KEYS = {"list": ("from", "row_tap"), "tabs": ("taps",), "chips": ("taps",), "modal": ("taps",), "toast": (), "bar": ("tap", "action_tap"), "toggle": ("tap", "bind")}
+REGION_KEYS = ("text", "align", "weight", "size", "radius", "tap", "when")
+
+
+def plain_number(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and abs(x) <= NUM_MAX
+
+
+def check_fill(s, v: V, w: str, P: dict) -> None:
+    """A text of a prototype may show a variable: {name} or {name:format}, the format from a closed list. Nothing else is
+    read between braces, and a brace that is not a placeholder is refused: there is no expression to evaluate."""
+    if not isinstance(s, str) or ("{" not in s and "}" not in s):
+        return
+    rest = PLACE.sub("", s)
+    if "{" in rest or "}" in rest:
+        v.err(w, "a brace that does not close a placeholder: a text shows a variable as {name} or {name:format}, and holds no other brace")
+    for inner in PLACE.findall(s):
+        m = PLACEHOLDER.fullmatch(inner)
+        if not m:
+            v.err(w, f"a placeholder is {{name}} or {{name:format}}: {safe(inner, 40)} is neither")
+            continue
+        name, f = m.group(1), m.group(2) or "plain"
+        var = P["vars"].get(name)
+        if f not in FORMATS:
+            v.err(w, f"the placeholder format '{safe(f, 20)}' is not one of: {', '.join(FORMATS)}")
+        elif var is None:
+            v.err(w, f"the placeholder names no variable of this variant: {safe(name, 40)}")
+        else:
+            t = var.get("type")
+            fits = t in ("number", "text") if f == "plain" else t == "text" if f == "date" else t == "list" if f == "count" else t == "number"
+            if not fits:
+                v.err(w, f"the format '{f}' does not fit the {t} variable '{name}': plain shows a number or a text, date a text written YYYY-MM-DD, count a list, the others a number")
+            elif f == "currency" and not P["currency"]:
+                v.err(w, "the format 'currency' needs the data's 'currency': a code of three capital letters")
+
+
+def check_when(c, v: V, w: str, P: dict) -> None:
+    """One comparison of a variable with a constant or with another variable. A list compares by its length."""
+    if not v.obj(c, w, ("var", "op"), ("value", "than")):
+        return
+    v.enum(c, "op", w, OPS)
+    var = P["vars"].get(c.get("var")) if isinstance(c.get("var"), str) else None
+    if var is None:
+        v.err(w, f"'var': there is no variable called {safe(c.get('var'), 40)}")
+        return
+    if ("value" in c) == ("than" in c):
+        v.err(w, "compares the variable with a constant ('value') or with another variable ('than'): one of the two")
+        return
+    kind = {"number": "number", "list": "number", "text": "text", "boolean": "boolean"}.get(var.get("type"))
+    if "than" in c:
+        other = P["vars"].get(c["than"]) if isinstance(c["than"], str) else None
+        if other is None:
+            v.err(w, f"'than': there is no variable called {safe(c['than'], 40)}")
+        elif {"number": "number", "list": "number", "text": "text", "boolean": "boolean"}.get(other.get("type")) != kind:
+            v.err(w, "the two variables are not of a kind that compares: number with number (a list counts as its length), text with text, boolean with boolean")
+    else:
+        x = c["value"]
+        ok = plain_number(x) if kind == "number" else isinstance(x, bool) if kind == "boolean" else isinstance(x, str) and len(x) <= TEXT_MAX
+        if not ok:
+            v.err(w, f"'value' is a constant of the variable's kind: a {kind}" + (" (a list compares by its length)" if var.get("type") == "list" else ""))
+    if c.get("op") in OPS[2:] and kind != "number":
+        v.err(w, f"'{c['op']}' orders numbers: a text or a boolean is compared with 'is' or 'is not'")
+
+
+def check_actions(x, v: V, w: str, P: dict, auto: bool = False) -> list:
+    """What a tap runs, in order: 1 to 8 actions from the closed list, each read against its own keys. Every variable,
+    screen and sheet it names exists in this variant. Returns the actions that are well formed."""
+    out = []
+    if not isinstance(x, list) or not 1 <= len(x) <= TAP_ACTIONS:
+        v.err(w, f"is a list of 1 to {TAP_ACTIONS} actions, each with 'do' from: {', '.join(ACTIONS)}")
+        return out
+    waited = 0.0
+    for i, a in enumerate(x):
+        aw = f"{w}[{i}]"
+        if not isinstance(a, dict) or not isinstance(a.get("do"), str) or a["do"] not in ACTIONS:
+            v.err(aw, f"'do' is one of: {', '.join(ACTIONS)}")
+            continue
+        k, n = a["do"], len(v.P)
+        req, opt = ACTIONS[k]
+        v.obj(a, aw, ("do", *req), opt)
+        var = P["vars"].get(a.get("var")) if isinstance(a.get("var"), str) else None
+        if "var" in req and var is None:
+            v.err(aw, f"'var': there is no variable called {safe(a.get('var'), 40)}")
+        if k == "go":
+            v.enum(a, "via", aw, GO_VIAS)
+            if not isinstance(a.get("to"), str) or P["kinds"].get(a["to"]) != "screen":
+                v.err(aw, f"'to': there is no screen called {safe(a.get('to'), 40)} in this variant (a sheet or a dialog is opened with 'sheet')")
+        elif k == "back":
+            if auto:
+                v.err(aw, "a screen does not go back by itself: 'back' belongs to a tap")
+        elif k in ("set", "add", "subtract") and var is not None:
+            t = var.get("type")
+            if k != "set" and t != "number":
+                v.err(aw, f"'{k}' changes a number variable: '{a['var']}' is a {t}")
+            if ("value" in a) == ("from" in a):
+                v.err(aw, "takes a constant ('value') or the value of another variable ('from'): one of the two")
+            elif "from" in a:
+                other = P["vars"].get(a["from"]) if isinstance(a["from"], str) else None
+                if other is None or other.get("type") != t:
+                    v.err(aw, f"'from' names a variable of the same type ({t}): {safe(a['from'], 40)} is not one")
+            else:
+                x2 = a["value"]
+                if t == "list":
+                    check_var({"id": "x", "type": "list", "value": x2, **({"max": var["max"]} if "max" in var else {})}, v, aw)
+                elif not (plain_number(x2) if t == "number" else isinstance(x2, bool) if t == "boolean" else isinstance(x2, str) and len(x2) <= TEXT_MAX):
+                    v.err(aw, f"'value' is a constant of the variable's type: a {t}")
+        elif k == "toggle" and var is not None and var.get("type") != "boolean":
+            v.err(aw, f"'toggle' flips a boolean variable: '{a['var']}' is a {var.get('type')}")
+        elif k == "append":
+            lst = P["vars"].get(a.get("to")) if isinstance(a.get("to"), str) else None
+            if lst is None or lst.get("type") != "list":
+                v.err(aw, f"'to': there is no list variable called {safe(a.get('to'), 40)}")
+            v.enum(a, "at", aw, ("start", "end"))
+            if v.obj(a.get("row"), aw + ".row", ("title",), ("sub", "amount")):
+                for f in ("title", "sub", "amount"):
+                    v.text(a["row"], f, aw + ".row", S)
+                    check_fill(a["row"].get(f), v, aw + ".row", P)
+        elif k == "toast":
+            v.text(a, "text", aw, S)
+            v.enum(a, "result", aw, VERDICTS)
+            check_fill(a.get("text"), v, aw, P)
+        elif k == "sheet":
+            if ("open" in a) == ("close" in a):
+                v.err(aw, "opens a sheet or a dialog ('open': its id) or closes the one that is open ('close': true): one of the two")
+            elif "open" in a and (not isinstance(a["open"], str) or P["kinds"].get(a["open"]) not in ("sheet", "dialog")):
+                v.err(aw, f"'open': there is no sheet or dialog called {safe(a['open'], 40)} in this variant (a screen whose 'kind' is sheet or dialog)")
+            elif "close" in a and a["close"] is not True:
+                v.err(aw, "'close' is true")
+        elif k == "wait":
+            if v.num(a, "seconds", aw, .1, 5):
+                waited += a["seconds"]
+        elif k == "type":
+            into = P["vars"].get(a.get("into")) if isinstance(a.get("into"), str) else None
+            if into is None or into.get("type") not in ("number", "text"):
+                v.err(aw, f"'into': there is no number or text variable called {safe(a.get('into'), 40)}")
+            if ("key" in a) == ("text" in a):
+                v.err(aw, f"writes one key of a keypad ('key': {', '.join(KEYS)}) or a text ('text'): one of the two")
+            elif "key" in a and not (isinstance(a["key"], str) and a["key"] in KEYS):
+                v.err(aw, f"'key' is one of: {', '.join(KEYS)}")
+            elif "text" in a and v.text(a, "text", aw, TYPED_MAX) and into is not None and into.get("type") == "number" and not TYPED_NUMBER.fullmatch(a["text"]):
+                v.err(aw, "what is typed into a number variable is a number: digits, and at most two decimals after a point")
+        if len(v.P) == n:
+            out.append(a)
+    if waited > 8:
+        v.err(w, f"the waits of one tap add up to {waited:g} s: at most 8, a loading state is short")
+    return out
+
+
+def check_var(x, v: V, w: str) -> None:
+    """One named variable of the prototype: its type, its first value, and the bounds the page holds it to."""
+    if not isinstance(x, dict) or x.get("type") not in VAR_TYPES:
+        v.err(w, f"'type' is one of: {', '.join(VAR_TYPES)}")
+        return
+    t = x["type"]
+    v.obj(x, w, ("id", "type", "value"), {"number": ("min", "max", "decimals"), "list": ("max",)}.get(t, ()))
+    val = x.get("value")
+    if t == "number":
+        ok = [v.num(x, k, w, -NUM_MAX, NUM_MAX) for k in ("value", "min", "max") if k in x]
+        v.num(x, "decimals", w, 0, 2, whole=True)
+        if all(ok) and "value" in x and not x.get("min", -NUM_MAX) <= x["value"] <= x.get("max", NUM_MAX):
+            v.err(w, "'value' lies between 'min' and 'max'")
+    elif t == "text":
+        if not isinstance(val, str) or len(val) > TEXT_MAX:
+            v.err(w, f"'value' is a text of at most {TEXT_MAX} characters; it may be empty")
+    elif t == "boolean":
+        if not isinstance(val, bool):
+            v.err(w, "'value' is true or false")
+    else:
+        mx = x["max"] if v.num(x, "max", w, 1, LIST_MAX, whole=True) else 12
+        if "max" in x and not isinstance(mx, (int, float)):
+            mx = 12
+        if not isinstance(val, list) or len(val) > mx:
+            v.err(w, f"'value' is a list of at most {int(mx)} rows: a list is held to its 'max' (1 to {LIST_MAX}, 12 when absent) and drops its oldest row beyond it")
+        else:
+            for i, r in enumerate(val):
+                if v.obj(r, f"{w}.value[{i}]", ("title",), ("sub", "amount")):
+                    for f in ("title", "sub", "amount"):
+                        v.text(r, f, f"{w}.value[{i}]", S)
+
+
+def check_ptarget(t, v: V, w: str) -> bool:
+    """What a walkthrough taps: a block by its id, or one part of it (a region of an image, a row of a list, an item of
+    tabs, chips or a dialog, the action of a bar). Rows and items are numbered from 0."""
+    if not v.obj(t, w, ("id",), ("region", "row", "item", "action")):
+        return False
+    ok = isinstance(t.get("id"), str)
+    if sum(k in t for k in ("region", "row", "item", "action")) > 1:
+        v.err(w, "names a block, or one part of it: 'region', 'row', 'item' or 'action', not several")
+        ok = False
+    if "region" in t and not isinstance(t["region"], str):
+        v.err(w, "'region' is the id of a region of the image")
+        ok = False
+    for k in ("row", "item"):
+        if k in t and not v.num(t, k, w, 0, 23, whole=True):
+            ok = False
+    if "action" in t and t["action"] is not True:
+        v.err(w, "'action' is true: the action of a bar")
+        ok = False
+    return ok
+
+
+def check_block_proto(b: dict, v: V, w: str, P: dict) -> None:
+    """A block of a prototype: the variables its texts show, the condition that shows it, what a tap on it runs."""
+    t = b["type"]
+    for k in ("title", "text", "sub", "label", "value", "placeholder", "action"):
+        check_fill(b.get(k), v, w, P)
+    for k in ("items", "actions"):
+        for x in b.get(k) if isinstance(b.get(k), list) else []:
+            check_fill(x, v, w, P)
+    if "when" in b:
+        check_when(b["when"], v, w + ".when", P)
+    can = False
+    for k in ("tap", "action_tap", "row_tap"):
+        if k in b:
+            check_actions(b[k], v, f"{w}.{k}", P)
+            can = True
+    if "action_tap" in b and "action" not in b:
+        v.err(w, "'action_tap' is what the action of the bar runs: give the bar its 'action'")
+    if t == "list":
+        if ("rows" in b) == ("from" in b):
+            v.err(w, "a list shows its own 'rows', or the rows of a list variable ('from'): one of the two")
+        if "from" in b and (not isinstance(b["from"], str) or P["vars"].get(b["from"], {}).get("type") != "list"):
+            v.err(w, f"'from': there is no list variable called {safe(b.get('from'), 40)}")
+        if "row_tap" in b and "from" not in b:
+            v.err(w, "'row_tap' is what a tap on any row of a list variable runs: a list with its own 'rows' gives each row its 'tap'")
+        for i, r in enumerate(b.get("rows") if isinstance(b.get("rows"), list) else []):
+            if isinstance(r, dict):
+                for k in ("title", "sub", "amount"):
+                    check_fill(r.get(k), v, f"{w}.rows[{i}]", P)
+                if "tap" in r:
+                    check_actions(r["tap"], v, f"{w}.rows[{i}].tap", P)
+                    can = True
+    if "taps" in b:
+        n = len(b.get("actions") or []) if t == "modal" else len(b["items"]) if isinstance(b.get("items"), list) else b.get("count") if isinstance(b.get("count"), int) else 0
+        if not isinstance(b["taps"], list) or len(b["taps"]) != n:
+            v.err(w, f"'taps' holds one list of actions per item ({n}), in order; an empty list for an item that does nothing")
+        else:
+            for i, x in enumerate(b["taps"]):
+                if x != []:
+                    check_actions(x, v, f"{w}.taps[{i}]", P)
+                    can = True
+    if "bind" in b and (not isinstance(b["bind"], str) or P["vars"].get(b["bind"], {}).get("type") != "boolean"):
+        v.err(w, f"'bind': there is no boolean variable called {safe(b.get('bind'), 40)}")
+    if t == "image":
+        for i, r in enumerate(b.get("regions") if isinstance(b.get("regions"), list) else []):
+            if not isinstance(r, dict):
+                continue
+            rw = f"{w}.regions[{i}]"
+            if v.text(r, "text", rw, S):
+                check_fill(r["text"], v, rw, P)
+            v.enum(r, "align", rw, ALIGNS)
+            v.enum(r, "weight", rw, WEIGHTS)
+            v.num(r, "size", rw, 20, 95)
+            v.num(r, "radius", rw, 0, 50)
+            if any(k in r for k in ("align", "weight", "size", "radius")) and "text" not in r:
+                v.err(rw, "'align', 'weight', 'size' and 'radius' dress the 'text' drawn on the region: there is none")
+            if "when" in r:
+                check_when(r["when"], v, rw + ".when", P)
+            if "tap" in r:
+                check_actions(r["tap"], v, rw + ".tap", P)
+                can = True
+    if can and "id" not in b:
+        v.err(w, "a block that can be tapped carries an 'id': a walkthrough names what it taps")
+
+
+class Machine:
+    """One variant run the way the page runs it: the same variables, the same actions in the same order, the same caps.
+    It is how a walkthrough is checked: by playing it. Time only orders things here; the page gives it its seconds."""
+
+    def __init__(self, P: dict) -> None:
+        self.P, self.vars = P, {}
+        for i, d in P["vars"].items():
+            self.put(i, d.get("value"))
+        self.screen, self.sheet, self.stack, self.q, self.seq = P["start"], None, [], [], 0
+        self.chain = self.total = 0
+        self.seen, self.fault, self.wrote = [P["start"]], None, None
+
+    def put(self, i: str, x) -> None:
+        d = self.P["vars"][i]
+        t = d.get("type")
+        if t == "number":
+            x = x if plain_number(x) else 0
+            self.vars[i] = min(max(x, d.get("min", -NUM_MAX) if plain_number(d.get("min")) else -NUM_MAX), d.get("max", NUM_MAX) if plain_number(d.get("max")) else NUM_MAX)
+        elif t == "boolean":
+            self.vars[i] = x is True
+        elif t == "text":
+            self.vars[i] = x[:TEXT_MAX] if isinstance(x, str) else ""
+        else:
+            self.vars[i] = [r for r in x if isinstance(r, dict)][: self.cap(d)] if isinstance(x, list) else []
+
+    @staticmethod
+    def cap(d: dict) -> int:
+        m = d.get("max")
+        return int(min(max(m, 1), LIST_MAX)) if plain_number(m) else 12
+
+    def value(self, i: str):
+        x = self.vars.get(i)
+        return len(x) if isinstance(x, list) else x
+
+    def truth(self, c) -> bool:
+        if not isinstance(c, dict) or c.get("var") not in self.vars or c.get("op") not in OPS:
+            return True
+        a = self.value(c["var"])
+        if isinstance(c.get("than"), str):
+            if c["than"] not in self.vars:
+                return True
+            b = self.value(c["than"])
+        else:
+            b = c.get("value")
+        op = c["op"]
+        same = type(a) is type(b) or (plain_number(a) and plain_number(b))
+        if op == "is":
+            return same and a == b
+        if op == "is not":
+            return not (same and a == b)
+        if not (plain_number(a) and plain_number(b)):
+            return False
+        return a > b if op == "above" else a >= b if op == "at least" else a < b if op == "below" else a <= b
+
+    def find(self, q):
+        """What a tap on this target runs on the screen as it stands: (True, actions) when the thing is there, (False, None) when it is not."""
+        s = self.P["screens"].get(self.sheet or self.screen)
+        if not isinstance(s, dict) or not isinstance(q, dict) or not isinstance(q.get("id"), str):
+            return False, None
+        hit = []
+
+        def seek(blocks, depth):
+            for x in blocks if isinstance(blocks, list) else []:
+                if not isinstance(x, dict) or x.get("hidden") is True or not self.truth(x.get("when")):
+                    continue
+                if x.get("id") == q["id"] and not hit:
+                    hit.append(x)
+                if x.get("type") == "card" and not depth:
+                    seek(x.get("blocks"), 1)
+        seek(s.get("blocks"), 0)
+        if not hit:
+            return False, None
+        b = hit[0]
+        t = b.get("type")
+        if "region" in q:
+            for r in b.get("regions") if t == "image" and isinstance(b.get("regions"), list) else []:
+                if isinstance(r, dict) and r.get("id") == q["region"] and self.truth(r.get("when")):
+                    return True, r.get("tap")
+            return False, None
+        if "row" in q:
+            if t != "list" or not plain_number(q["row"]):
+                return False, None
+            if isinstance(b.get("from"), str):
+                return (True, b.get("row_tap")) if 0 <= q["row"] < min(len(self.vars.get(b["from"]) or []), 8) else (False, None)
+            rows = b.get("rows") if isinstance(b.get("rows"), list) else []
+            return (True, rows[int(q["row"])].get("tap")) if 0 <= q["row"] < len(rows) and isinstance(rows[int(q["row"])], dict) else (False, None)
+        if "item" in q:
+            if t not in ("tabs", "chips", "modal") or not plain_number(q["item"]):
+                return False, None
+            n = len(b.get("actions") or []) if t == "modal" else len(b["items"]) if isinstance(b.get("items"), list) else b.get("count", 0)
+            taps = b.get("taps") if isinstance(b.get("taps"), list) else []
+            return (True, taps[int(q["item"])] if q["item"] < len(taps) else None) if 0 <= q["item"] < n else (False, None)
+        if q.get("action") is True:
+            return (True, b.get("action_tap")) if t == "bar" and isinstance(b.get("action"), str) else (False, None)
+        return True, b.get("tap")
+
+    def schedule(self, actions, t: float, auto: bool = False) -> None:
+        for a in actions if isinstance(actions, list) else []:
+            if not isinstance(a, dict):
+                continue
+            if a.get("do") == "wait":
+                t += a["seconds"] if plain_number(a.get("seconds")) else .5
+                continue
+            self.q.append((t, self.seq, a, auto))
+            self.seq += 1
+
+    def fill(self, s) -> str:
+        return PLACE.sub(lambda m: str(self.vars.get(m.group(1).split(":")[0], "")), s) if isinstance(s, str) else ""
+
+    def show(self, i: str) -> None:
+        self.screen, self.sheet = i, None
+        if i not in self.seen:
+            self.seen.append(i)
+
+    def run(self, a: dict, t: float, auto: bool) -> None:
+        k, scr = a.get("do"), self.P["screens"]
+        var = a.get("var") if isinstance(a.get("var"), str) and a.get("var") in self.vars else None
+        if k == "go":
+            to = a.get("to")
+            if self.P["kinds"].get(to) != "screen":
+                return
+            if to == self.screen:
+                self.sheet = None
+                return
+            if a.get("via") == "back":
+                at = [i for i, x in enumerate(self.stack) if x == to]
+                self.stack = self.stack[: at[-1]] if at else []
+            elif not auto:
+                self.stack = (self.stack + [self.screen])[-STACK_MAX:]
+            self.show(to)
+            self.schedule(scr[to].get("enter"), t, True)
+        elif k == "back":
+            if self.sheet:
+                self.sheet = None
+            elif self.stack:
+                self.show(self.stack.pop())
+            else:
+                self.fault = "a 'back' ran with no screen to go back to"
+        elif k == "set" and var:
+            self.put(var, self.vars.get(a["from"]) if isinstance(a.get("from"), str) else a.get("value"))
+        elif k in ("add", "subtract") and var and plain_number(self.vars[var]):
+            x = self.vars.get(a["from"]) if isinstance(a.get("from"), str) else a.get("value")
+            self.put(var, self.vars[var] + (1 if k == "add" else -1) * (x if plain_number(x) else 0))
+        elif k == "toggle" and var:
+            self.vars[var] = self.vars[var] is not True
+        elif k == "append" and isinstance(a.get("to"), str) and isinstance(self.vars.get(a["to"]), list) and isinstance(a.get("row"), dict):
+            row, lst, n = {f: self.fill(x) for f, x in a["row"].items()}, self.vars[a["to"]], self.cap(self.P["vars"][a["to"]])
+            self.vars[a["to"]] = (lst + [row])[-n:] if a.get("at") == "end" else ([row] + lst)[:n]
+        elif k == "sheet":
+            if isinstance(a.get("open"), str) and self.P["kinds"].get(a["open"]) in ("sheet", "dialog") and self.sheet != a["open"]:
+                self.sheet = a["open"]
+                if a["open"] not in self.seen:
+                    self.seen.append(a["open"])
+                self.schedule(scr[a["open"]].get("enter"), t, True)
+            elif a.get("close") is True:
+                self.sheet = None
+        elif k == "type" and isinstance(a.get("into"), str) and a["into"] in self.vars:
+            i, d = a["into"], self.P["vars"][a["into"]]
+            self.wrote, cur = i, self.vars[i]
+            if d.get("type") == "text":
+                key, txt = a.get("key"), a.get("text")
+                self.put(i, cur + txt[:TYPED_MAX] if isinstance(txt, str) else "" if key == "clear" else cur[:-1] if key == "back" else cur + key if isinstance(key, str) and key in KEYS else cur)
+            elif d.get("type") == "number":
+                if isinstance(a.get("text"), str):
+                    self.put(i, float(a["text"]) if TYPED_NUMBER.fullmatch(a["text"]) else 0)
+                else:
+                    p = 10 ** int(d["decimals"]) if plain_number(d.get("decimals")) else 1
+                    u, key = round(cur * p), a.get("key")
+                    u = 0 if key == "clear" else u // 10 if key == "back" else u * 10 + int(key) if isinstance(key, str) and key.isdigit() and len(key) == 1 else u
+                    if u / p <= (d["max"] if plain_number(d.get("max")) else NUM_MAX):
+                        self.put(i, u / p)
+
+    def drain(self) -> None:
+        """Everything a tap set going, to its end: the remaining actions first, then what a screen does by itself."""
+        guard = 0
+        while self.q and guard < 4000:
+            guard += 1
+            self.q.sort(key=lambda o: (o[0], o[1]))
+            t, _, a, auto = self.q.pop(0)
+            if self.chain >= CHAIN_CAP or self.total >= FLOW_CAP:
+                self.q, self.fault = [], f"more than {CHAIN_CAP} actions ran from one tap, or {FLOW_CAP} in the walkthrough: the page stops there"
+                return
+            self.chain += 1
+            self.total += 1
+            self.run(a, t, auto)
+
+
+def run_flow(P: dict, steps: list, v: V, w: str) -> dict | None:
+    """Play a walkthrough against the machine. A step that taps something not on the screen at that moment, or something
+    that does nothing, is refused with its number. Returns what the page will count: user actions, screens, things typed."""
+    m, taps, typed, last = Machine(P), 0, 0, None
+    for i, (st, sw) in enumerate(steps):
+        if not isinstance(st, dict):
+            return None
+        where, var = m.sheet or m.screen, None
+        if "wait" in st:
+            continue
+        if "tap" in st:
+            there, acts = m.find(st["tap"])
+            if not there:
+                v.err(sw, f"taps '{safe(st['tap'].get('id'), 40)}'" + "".join(f", {k} {safe(st['tap'][k], 40)}" for k in ("region", "row", "item", "action") if k in st["tap"])
+                      + f", which is not on the screen at that step ({where}): it is not defined there, or its condition hides it")
+                return None
+            if not isinstance(acts, list) or not acts:
+                v.err(sw, f"taps '{safe(st['tap'].get('id'), 40)}' on {where}, and a tap there runs nothing: a walkthrough taps what answers")
+                return None
+            var = next((a.get("into") for a in acts if isinstance(a, dict) and a.get("do") == "type"), None)
+        else:
+            y = st["type"]
+            if "at" in y and not m.find(y["at"])[0]:
+                v.err(sw, f"types at '{safe(y['at'].get('id'), 40)}', which is not on the screen at that step ({where})")
+                return None
+            acts, var = [{"do": "type", "into": y["into"], "text": y["text"]}], y["into"]
+        taps += 1
+        if var is not None and var != last:
+            typed += 1
+        last = var
+        m.chain = 0
+        m.schedule(acts, 0.0)
+        m.drain()
+        if m.fault:
+            v.err(sw, m.fault)
+            return None
+    return {"actions": taps, "screens": len(m.seen), "typed": typed, "ends": m.sheet or m.screen}
+
+
+def check_flow_steps(f: dict, v: V, w: str, P: dict) -> list:
+    """The steps of a walkthrough, read for their form. Each is one user action: a tap, something typed, or a wait."""
+    steps, out = v.rows(f, "steps", w, 1, FLOW_STEPS), []
+    for st, sw in steps:
+        if not v.obj(st, sw, (), ("tap", "type", "wait", "caption")):
+            return []
+        if sum(k in st for k in ("tap", "type", "wait")) != 1:
+            v.err(sw, "a step is one user action: 'tap' (a block or a part of it), 'type' (a text into a variable) or 'wait' (seconds)")
+            return []
+        v.text(st, "caption", sw, 90)
+        ok = True
+        if "tap" in st:
+            ok = check_ptarget(st["tap"], v, sw + ".tap")
+        elif "wait" in st:
+            ok = v.num(st, "wait", sw, .2, 6)
+        elif v.obj(st["type"], sw + ".type", ("into", "text"), ("at",)):
+            y = st["type"]
+            into = P["vars"].get(y.get("into")) if isinstance(y.get("into"), str) else None
+            if into is None or into.get("type") not in ("number", "text"):
+                v.err(sw + ".type", f"'into': there is no number or text variable called {safe(y.get('into'), 40)}")
+                ok = False
+            if not v.text(y, "text", sw + ".type", TYPED_MAX):
+                ok = False
+            elif into is not None and into.get("type") == "number" and not TYPED_NUMBER.fullmatch(y["text"]):
+                v.err(sw + ".type", "what is typed into a number variable is a number: digits, and at most two decimals after a point")
+                ok = False
+            if "at" in y and not check_ptarget(y["at"], v, sw + ".type.at"):
+                ok = False
+        else:
+            ok = False
+        if not ok:
+            return []
+        out.append((st, sw))
+    if out and not any("tap" in st or "type" in st for st, _ in out):
+        v.err(w, "a walkthrough does something: at least one step taps or types")
+        return []
+    return out
+
+
+def check_variant(d: dict, var: dict, w: str, v: V, flow_ids: dict, multi: bool) -> dict | None:
+    """One way of building the thing: what it is made of (its own screens, variables and walkthroughs where it differs,
+    the shared ones where it does not), checked as one prototype, and each of its walkthroughs played to its end."""
+    for k, n in (("name", 40), ("line", 140), ("status_note", M)):
+        v.text(var, k, w, n)
+    v.enum(var, "status", w, STATUSES)
+    v.enum(var, "fidelity", w, FIDELITIES)
+    v.figures({k: var.get(k) for k in ("name", "line", "status_note")}, w, False)
+    if "theme" in var:
+        check_theme(var["theme"], v, w + ".theme")
+    own_scr, own_state, own_flows = v.rows(var, "screens", w, 1, 40), v.rows(var, "state", w, 1, 24), v.rows(var, "flows", w, 1, 8)
+    v.ids(own_scr, "screen")
+    v.ids(own_state, "variable")
+    mine = v.ids(own_flows, "flow")
+    for f, fw in own_flows:
+        if v.obj(f, fw, ("id", "steps")) and isinstance(f.get("id"), str) and f["id"] not in flow_ids:
+            v.err(fw, f"there is no walkthrough called {safe(f['id'], 40)} in the data's 'flows': the same walkthroughs exist in every variant, so each is named there")
+    never = {}
+    for x, xw in v.rows(var, "not_applicable", w, 1, 8):
+        if v.obj(x, xw, ("flow", "reason")):
+            v.text(x, "reason", xw, 200)
+            if v.ref(x, "flow", xw, flow_ids, "walkthrough"):
+                if x["flow"] in mine:
+                    v.err(xw, f"'{x['flow']}' is declared not applicable and given steps: one of the two")
+                never[x["flow"]] = x
+    if not multi and never:
+        v.err(w, "'not_applicable' says a walkthrough of the comparison does not exist on this side: with one variant there is nothing to compare, leave the walkthrough out")
+    # what this variant is made of
+    def merged(shared, own, base):
+        out = {}
+        for rows, pre in ((shared, f"data.{base}"), (own, f"{w}.{base}")):
+            for i, x in enumerate(rows if isinstance(rows, list) else []):
+                if isinstance(x, dict) and isinstance(x.get("id"), str) and ID.fullmatch(x["id"]) and x["id"] not in RESERVED:
+                    out[x["id"]] = (x, f"{pre}[{i}]")
+        return out
+    state, screens = merged(d.get("state"), var.get("state"), "state"), merged(d.get("screens"), var.get("screens"), "screens")
+    for x, xw in state.values():
+        check_var(x, v, xw)
+    if not screens:
+        v.err(w, "the variant has no screen: give 'screens' to the data, to the variant, or to both")
+        return None
+    if len(screens) > 40 or len(state) > 24:
+        v.err(w, "a variant is made of at most 40 screens and 24 variables, its own and the shared ones together")
+    kinds = {i: (s.get("kind", "screen") if s.get("kind", "screen") in SCREEN_KINDS else "screen") for i, (s, _) in screens.items()}
+    P = {"vars": {i: x for i, (x, _) in state.items() if x.get("type") in VAR_TYPES}, "screens": {i: s for i, (s, _) in screens.items()}, "kinds": kinds,
+         "currency": isinstance(d.get("currency"), str), "start": None}
+    v.proto, v.used, auto = P, set(), {}
+    for i, (s, sw) in screens.items():
+        if not v.obj(s, sw, ("id", "blocks"), ("kind", "enter")):
+            continue
+        v.enum(s, "kind", sw, SCREEN_KINDS)
+        check_blocks(s.get("blocks"), v, sw)
+        blocks = [b for b in s["blocks"] if isinstance(b, dict)] if isinstance(s.get("blocks"), list) else []
+        types = [b.get("type") for b in blocks]
+        if any(b.get("type") == "image" and b.get("fill") is True for b in blocks):
+            if types.count("image") > 1 or any(k not in ("image", "toast", "modal") for k in types):
+                v.err(sw, "a screen filled by an image holds that image alone, with a toast or a modal over it at most")
+            if kinds[i] != "screen":
+                v.err(sw, "a sheet or a dialog is not filled by an image: show the image as a block, without 'fill'")
+        if "enter" in s:
+            auto[i] = check_actions(s["enter"], v, sw + ".enter", P, auto=True)
+    v.proto = None
+    used = v.used
+    start = var.get("start", d.get("start"))
+    first = next((i for i in screens if kinds[i] == "screen"), None)
+    if start is None:
+        start = first
+    if not isinstance(start, str) or kinds.get(start) != "screen":
+        v.err(w, f"'start' names the screen the prototype opens on (not a sheet or a dialog): {safe(start, 40)} is not one of this variant's screens")
+        return None
+    P["start"] = start
+    # nothing a screen does by itself may come back to itself: every 'go' and every sheet it opens unasked is followed
+    edges = {i: [a.get("to") if a.get("do") == "go" else a.get("open") for a in acts if a.get("do") in ("go", "sheet") and isinstance(a.get("to", a.get("open")), str)] for i, acts in auto.items()}
+    done: set = set()
+
+    def follow(i, path):
+        if i in path:
+            v.err(screens[path[0]][1] + ".enter", f"what the screens do by themselves comes back to where it began ({' > '.join(path[path.index(i):] + [i])}): it would run forever")
+            return True
+        if i in done:
+            return False
+        if any(follow(n, path + [i]) for n in edges.get(i, [])):
+            return True
+        done.add(i)
+        return False
+    for i in edges:
+        if follow(i, []):
+            break
+    # the walkthroughs: the shared steps, or this variant's own; each one played
+    counts, own = {}, {f["id"]: (f, fw) for f, fw in own_flows if isinstance(f, dict) and isinstance(f.get("id"), str)}
+    for i, (f, fw) in flow_ids.items():
+        if i in never:
+            continue
+        src, sw = own.get(i, (f, fw))
+        if not isinstance(src, dict) or "steps" not in src:
+            v.err(w, f"the walkthrough '{i}' has no steps on this side: give it steps (in the data's 'flows' or in the variant's), or declare it in 'not_applicable' with the reason" if multi
+                  else f"the walkthrough '{i}' has no steps")
+            continue
+        n = len(v.P)
+        steps = check_flow_steps(src, v, sw, P)
+        v.figures([st.get("caption") for st, _ in steps], sw, False)
+        if steps and len(v.P) == n:
+            try:
+                got = run_flow(P, steps, v, sw)
+            except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+                got = None
+                v.err(sw, "could not be played: the screens it crosses are not well formed (see the other problems)")
+            if got is not None:
+                counts[i] = got
+    return {"id": var.get("id"), "used": used, "counts": counts, "theme": {**(d["theme"] if isinstance(d.get("theme"), dict) else {}), **(var["theme"] if isinstance(var.get("theme"), dict) else {})},
+            "fidelity": var.get("fidelity", d.get("fidelity", "wireframe")), "never": never}
+
+
+def check_facts(var: dict, w: str, v: V) -> dict:
+    """What the people who decide need to know about one way, row by row, each with where it was read or the word estimate."""
+    table = {}
+    for r, rw in v.rows(var, "facts", w, 1, 14):
+        if not v.obj(r, rw, ("kind", "value"), ("label", "weighs", "source", "checked", "basis", "ref", "note", "state", "decided_elsewhere")):
+            continue
+        v.enum(r, "kind", rw, FACT_KINDS)
+        for k, n in (("label", 60), ("value", 200), ("note", 200)):
+            v.text(r, k, rw, n)
+        v.flag(r, "decided_elsewhere", rw)
+        v.enum(r, "weighs", rw, WEIGHS)
+        v.enum(r, "state", rw, FEATURE_STATES)
+        if "ref" in r and not (isinstance(r["ref"], str) and FACT_REF.fullmatch(r["ref"])):
+            v.err(rw, "'ref' is an identifier kept as text (a branch, a change, a folder, a frame): letters, digits, # _ . / @ : - and spaces, at most 60")
+        if (r.get("kind") == "other") != ("label" in r):
+            v.err(rw, "a row of kind 'other' carries its 'label'; the other kinds are named by the page")
+        if r.get("basis") == "simulated":
+            v.err(rw, "a fact is read at a source or is an estimate: 'basis' is estimate")
+        v.sourced(r, rw)
+        if not ("source" in r or "basis" in r):
+            v.err(rw, "a fact says where it was read ('source' and 'checked') or that it is an estimate ('basis': estimate)")
+        if "weighs" not in r and r.get("decided_elsewhere") is not True:
+            v.err(rw, f"'weighs' says how the row counts for this variant ({', '.join(WEIGHS)}); a row marked 'decided_elsewhere' is not weighed")
+        if (r.get("kind") == "built today") != ("state" in r):
+            v.err(rw, f"the row 'built today' carries the 'state' of this way as it was read ({', '.join(FEATURE_STATES)}), and no other row does")
+        key = (r.get("kind"), r.get("label"))
+        if isinstance(r.get("kind"), str) and key in table:
+            v.err(rw, "the same fact is stated twice for this variant")
+        elif isinstance(r.get("kind"), str):
+            table[key] = r
+    return table
+
+
+def check_prototype(d: dict, v: V) -> None:
+    """A product the viewer tries, alone or as one to four ways of building the same thing compared like for like."""
+    v.obj(d, "data", ("mode", "product", "generated", "audience", "frame", "brief", "variants", "flows"),
+          ("lang", "labels", "theme", "fidelity", "assets", "screens", "state", "start", "currency", "judge", "trail", "decision"))
+    v.once = True
+    v.enum(d, "frame", "data", FRAMES)
+    v.enum(d, "fidelity", "data", FIDELITIES)
+    if "currency" in d and not (isinstance(d["currency"], str) and re.fullmatch(r"[A-Z]{3}", d["currency"])):
+        v.err("data", "'currency' is a currency code of three capital letters")
+    v.assets = check_assets(d, v, 24)
+    v.ids(v.rows(d, "screens", "data", 1, 40), "screen")
+    v.ids(v.rows(d, "state", "data", 1, 24), "variable")
+    flows = v.rows(d, "flows", "data", 1, 8)
+    for f, fw in flows:
+        if v.obj(f, fw, ("id", "title"), ("steps",)):
+            v.text(f, "title", fw, 40)
+    flow_ids = {i: (f, fw) for f, fw in flows if isinstance(f, dict) and isinstance(f.get("id"), str) for i in [f["id"]]}
+    v.ids(flows, "walkthrough")
+    variants = v.rows(d, "variants", "data", 1, 4)
+    v.ids(variants, "variant")
+    multi, shown, tables, outs = len(variants) > 1, set(), [], []
+    for var, w in variants:
+        if not v.obj(var, w, ("id", "name", "line", "status"), ("status_note", "theme", "fidelity", "screens", "state", "flows", "start", "not_applicable", "facts")):
+            continue
+        got = check_variant(d, var, w, v, flow_ids, multi)
+        table = check_facts(var, w, v)
+        built = table.get(("built today", None))
+        if built is None and (multi or d.get("audience") in OUTSIDE):
+            v.err(w, "the facts hold no row 'built today': what exists of this way today is never left out " + ("of a comparison" if multi else f"in front of {d.get('audience')}"))
+        elif built is not None and built.get("state") == "planned" and var.get("status") in ("live", "built", "in test"):
+            v.err(w, f"'status' is {var['status']} and the row 'built today' says planned (nothing exists): one of the two is wrong")
+        if "facts" in var:
+            tables.append((var.get("id"), table))
+        if got is None:
+            continue
+        outs.append(got)
+        shown |= got["used"]
+        real = sorted(i for i in got["used"] if isinstance(v.assets.get(i), dict) and v.assets[i].get("kind") in REAL_KINDS)
+        fid = got["fidelity"]
+        if fid == "captured" and not real:
+            v.err(w, "'fidelity' is captured and no design frame, build screenshot or photo is on this variant's screens: say wireframe or styled, on the variant if it differs from the others")
+        if fid in ("wireframe", "styled") and real:
+            v.err(w, f"this variant's screens show a real image ({', '.join(real)}): its 'fidelity' is captured")
+        if fid == "styled" and not ("accent" in got["theme"] and "source" in got["theme"]):
+            v.err(w, "'fidelity' is styled: the 'theme' (the data's, with the variant's own over it) carries the product's tokens, at least 'accent', with 'source' and 'checked'")
+    # the frame around it
+    b = d.get("brief")
+    v.used = set()
+    if v.obj(b, "brief", ("headline", "context"), ("screens", "source", "checked", "basis")):
+        v.text(b, "headline", "brief", 120)
+        v.texts(b, "context", "brief", 1, 3, 300)
+        roles = []
+        for s, sw in v.rows(b, "screens", "brief", 1, 3):
+            if v.obj(s, sw, ("role", "caption"), ("asset", "blocks", "status", "frame")):
+                v.enum(s, "role", sw, BRIEF_ROLES)
+                v.enum(s, "status", sw, STATUSES)
+                v.enum(s, "frame", sw, FRAMES)
+                v.text(s, "caption", sw, 120)
+                roles.append(s.get("role"))
+                if ("asset" in s) == ("blocks" in s):
+                    v.err(sw, "a reference screen is an image ('asset') or a wireframe ('blocks'): one of the two")
+                elif "asset" in s:
+                    if v.ref(s, "asset", sw, v.assets, "asset"):
+                        v.used.add(s["asset"])
+                else:
+                    check_blocks(s["blocks"], v, sw)
+                if s.get("role") == "target" and "status" not in s:
+                    v.err(sw, "a 'target' screen is not the product yet: it carries its 'status'")
+        if len(set(roles)) != len(roles):
+            v.err("brief", f"each reference screen has its own role ({', '.join(BRIEF_ROLES)}): one is used twice")
+        v.figures({k: x for k, x in b.items() if k != "screens"}, "brief", v.sourced(b, "brief"))
+    shown |= v.used
+    for i in sorted(set(v.assets) - shown):
+        v.err("assets", f"asset '{i}' is declared and never shown: a page lists the sources of what it shows, and nothing else")
+    j = d.get("judge")
+    if "judge" in d and v.obj(j, "judge", ("this", "not_this"), ("assumes", "if_it_changes")):
+        v.text(j, "this", "judge", 200)
+        v.text(j, "not_this", "judge", 200)
+        if "assumes" in j and v.obj(j["assumes"], "judge.assumes", ("decision", "owner", "held_in")):
+            for k in ("decision", "owner", "held_in"):
+                v.text(j["assumes"], k, "judge.assumes", 140)
+        if "if_it_changes" in j and v.obj(j["if_it_changes"], "judge.if_it_changes", ("changes", "stays")):
+            v.texts(j["if_it_changes"], "changes", "judge.if_it_changes", 1, 4, 200)
+            v.texts(j["if_it_changes"], "stays", "judge.if_it_changes", 1, 4, 200)
+        if ("assumes" in j) != ("if_it_changes" in j):
+            v.err("judge", "'assumes' (the decision taken elsewhere: its name, its owner, the document that holds it) and 'if_it_changes' (what changes, what stays) go together")
+        v.figures(j, "judge", False)
+    elif multi and "judge" not in d:
+        v.err("data", "two or more variants are compared and 'judge' is missing: a comparison says what to judge and what not to judge, or it is refused")
+    for e, ew in v.rows(d, "trail", "data", 1, 12):
+        if v.obj(e, ew, ("date", "tried", "result", "why", "source")):
+            if not (isinstance(e.get("date"), str) and MONTH.fullmatch(e["date"])):
+                v.err(ew, "'date' is when it was tried: YYYY-MM or YYYY-MM-DD")
+            v.text(e, "tried", ew, 200)
+            v.text(e, "why", ew, 300)
+            v.text(e, "source", ew, M)
+            v.enum(e, "result", ew, TRAIL_RESULTS)
+    if "decision" in d and v.obj(d["decision"], "decision", ("ask", "of", "by", "options", "default"), ("source", "checked", "basis")):
+        q = d["decision"]
+        for k, n in (("ask", 300), ("of", 90), ("by", 90), ("default", 300)):
+            v.text(q, k, "decision", n)
+        for o, ow in v.rows(q, "options", "decision", 2, 4):
+            if v.obj(o, ow, ("label", "text")):
+                v.text(o, "label", ow, 60)
+                v.text(o, "text", ow, 300)
+        v.figures(q, "decision", v.sourced(q, "decision"))
+    # like for like: every walkthrough on every side or declared absent (checked above), and a facts table nobody wins outright
+    if multi:
+        if len(tables) != len(variants):
+            v.err("variants", "every variant of a comparison carries its 'facts'")
+        marked = [r for _, t in tables for r in t.values() if r.get("decided_elsewhere") is True]
+        if marked and not (isinstance(j, dict) and "assumes" in j):
+            v.err("judge", "a fact is marked 'decided_elsewhere': 'judge.assumes' names that decision, its owner and the document that holds it")
+        rank = {"for": 3, "neutral": 2, "against": 1}
+        keys = [k for k in {k for _, t in tables for k in t} if sum(k in t for _, t in tables) >= 2
+                and all(t[k].get("weighs") in rank and t[k].get("decided_elsewhere") is not True for _, t in tables if k in t)]
+        if len(tables) >= 2 and not marked:
+            if not keys:
+                v.err("variants", "no fact is stated and weighed on two sides: a comparison holds at least one row that two variants share")
+            for i, t in tables:
+                beaten = any(rank[o[k]["weighs"]] > rank[t[k]["weighs"]] for k in keys if k in t for oi, o in tables if oi != i and k in o)
+                beats = any(rank[o[k]["weighs"]] < rank[t[k]["weighs"]] for k in keys if k in t for oi, o in tables if oi != i and k in o)
+                if beats and not beaten:
+                    v.err("variants", f"the variant '{safe(i, 40)}' is better or equal on every row of the facts: keep the rows where another way is stronger, or mark the row that was "
+                                      "'decided_elsewhere'. A table with no weakness is not believed")
+    v.counts = [(o["id"], o["counts"], o["never"]) for o in outs]
+
+
 def validate(d) -> list[str]:
+    return read(d).P
+
+
+def read(d) -> V:
+    """Validate a data file. Returns the reader: its problems, and for a prototype what each walkthrough counts."""
     v = V()
     if not isinstance(d, dict):
-        return ["data: must be an object"]
+        v.err("data", "must be an object")
+        return v
     scan(d, v)
     if d.get("mode") not in MODES:
-        v.err("data", "'mode' is demonstration, direction or clip")
-        return v.P
+        v.err("data", "'mode' is demonstration, direction, clip or prototype")
+        return v
     if v.obj(d.get("product"), "product", ("name",), ("line",)):
         v.text(d["product"], "name", "product", 60)
         v.text(d["product"], "line", "product", 140)
@@ -1265,8 +2123,8 @@ def validate(d) -> list[str]:
             v.err("labels", "maps a fixed word of the page to its translation, at most 90 characters; the fixed words are listed in references/data-schema.md")
     if "theme" in d:
         check_theme(d["theme"], v)
-    {"demonstration": check_demo, "direction": check_direction, "clip": check_clip}[d["mode"]](d, v)
-    return v.P
+    {"demonstration": check_demo, "direction": check_direction, "clip": check_clip, "prototype": check_prototype}[d["mode"]](d, v)
+    return v
 
 
 def image_size(b: bytes):
@@ -1971,6 +2829,171 @@ body.cl{overflow:hidden}
 .cc .track .head{box-shadow:0 0 0 3px var(--sb)}
 .ci{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:6px;font:400 12px/16px var(--mono);color:var(--tx3);overflow-wrap:anywhere}
 
+/* prototype: a product to try. A numbered bar of sections; in each variant's section a device the viewer taps, the
+   walkthroughs that play it and the viewer's switches; a compare view with two devices on one clock and the facts
+   as a table. What moves on a device is set from the machine's time: no rule here moves anything by itself */
+.tab .tn{margin-right:8px;font:400 11px/16px var(--mono);color:var(--tx3)}
+.tab[aria-selected="true"] .tn{color:var(--accent-ink)}
+.pvw{max-width:1280px;margin:0 auto;padding:32px 32px 64px}
+.pvw h1{font-size:30px;line-height:38px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.pbr{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:32px 56px;align-items:start}
+.pbr h1{max-width:17ch;font-size:44px;line-height:50px;letter-spacing:-.02em}
+.pbr.one{grid-template-columns:minmax(0,1fr)}
+.pbr.one h1{max-width:24ch}
+.pbr.one .pvs{max-width:720px}
+.pbr .lead{font-size:17px;line-height:26px}
+.pbr .lead + .lead{margin-top:10px}
+.pvs{display:grid;gap:8px;margin-top:28px}
+.pvc{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);box-shadow:var(--sh);text-align:left;transition:border-color 140ms var(--ease)}
+.pvc:hover{border-color:var(--line2)}
+.pvc .no,.pvh .no{font:500 13px/20px var(--mono);color:var(--accent-ink)}
+.pvc b{font-size:15px;line-height:20px;font-weight:500}
+.pvc .pvm{display:flex;align-items:center;gap:10px}
+.pvc p{grid-column:2 / -1;font-size:13px;line-height:20px;color:var(--tx2)}
+.refs{display:flex;justify-content:center;align-items:flex-start;gap:24px;padding:24px 16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--canvas)}
+.ref{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+.ref .rk{display:flex;align-items:center;gap:10px;min-height:20px;font-size:12px;line-height:16px}
+.ref .rk b{font-weight:500}
+.ref p{max-width:24ch;font-size:12px;line-height:16px;color:var(--tx2);text-align:center}
+.ref .wfh{--wfs:7.6px}
+.ref .wfh.f-desktop{--wfs:5.2px}
+.ref .wf{box-shadow:0 8px 28px rgba(0,0,0,.2)}
+.jg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:32px;border:1px solid var(--line2);border-radius:var(--r-card);background:var(--card);box-shadow:var(--sh);overflow:hidden}
+.jg > div{padding:20px 24px;border-top:1px solid var(--line)}
+.jg > div:nth-child(-n+2){border-top:0}
+.jg > div:nth-child(even){border-left:1px solid var(--line)}
+.jg .k{display:block;margin-bottom:6px;font-size:12px;line-height:16px;color:var(--tx3)}
+.jg .yes{box-shadow:inset 0 2px 0 var(--accent-ink)}
+.jg .q{font-size:18px;line-height:26px;font-weight:500}
+.jg .not .q{font-weight:400;color:var(--tx2)}
+.jg .q2{margin-bottom:10px;font-size:15px;line-height:22px;font-weight:500}
+.jg dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:13px;line-height:20px;color:var(--tx2)}
+.jg dt{color:var(--tx3)}
+.jg .bl{margin:0;gap:4px}
+.jg .bl li{font-size:13px}
+.pvh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.pvh h1,.pvh h2{flex:0 1 auto;min-width:0}
+.pvh h2{font-size:16px;line-height:24px;font-weight:500}
+.pvh .lead{flex:0 0 100%;max-width:none;margin-top:2px;font-size:15px;line-height:22px}
+.pvg{display:grid;grid-template-columns:minmax(0,1fr) 348px;grid-template-rows:auto minmax(0,1fr);gap:20px 24px;margin-top:20px;align-items:start}
+.pvg > .pi{grid-column:1;grid-row:1 / span 2}
+.pvg > .ctl{grid-column:2;grid-row:1}
+.pvg > .inf{grid-column:2;grid-row:2}
+.pi{display:flex;flex-direction:column;min-width:0}
+.pi-stage{position:relative;display:flex;align-items:center;justify-content:center;height:calc(100vh - 236px);min-height:300px;max-height:900px;padding-top:28px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--canvas);overflow:hidden}
+.pi-dev{position:relative;flex:none;display:flex}
+.pi-hold{display:flex}
+.pi-dev .wf{box-shadow:0 12px 40px rgba(0,0,0,.24);font-family:var(--pfont,var(--font));-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.pi-mk{position:absolute;left:12px;top:10px;z-index:7;display:flex;align-items:center;gap:6px;max-width:calc(100% - 130px);overflow:hidden;pointer-events:none}
+.pi-mk > *{height:22px;padding:0 8px;border:1px solid var(--line2);border-radius:var(--r-tag);background:var(--canvas)}
+.pi .stp{right:12px;top:10px;height:22px}
+.stp.in{position:static;height:20px;font-size:10px}
+.pi-cap{display:flex;align-items:baseline;gap:12px;min-height:48px;padding:10px 2px 0;font-size:14px;line-height:20px}
+.pi-cap .m{flex:none}
+.pi-cap.idle{color:var(--tx3);font-size:13px}
+.pp{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;min-width:0;align-content:start}
+.fbs{display:grid;gap:6px}
+.fb{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);text-align:left;font-size:13px;line-height:20px;transition:background-color 140ms var(--ease),border-color 140ms var(--ease)}
+.fb:hover{border-color:var(--line2)}
+.fb .i{color:var(--tx3)}
+.fb > span{flex:1;min-width:0}
+.fb small{display:block;font-size:12px;line-height:16px;color:var(--tx3)}
+.fb[aria-pressed="true"]{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
+.fb[aria-pressed="true"] .i{color:var(--accent-ink)}
+.fb:disabled{cursor:default;color:var(--tx3);background:none}
+.fb:disabled:hover{border-color:var(--line)}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.prow .pk{display:flex;align-items:center;gap:8px;margin-right:12px}
+.prow.pks{margin-top:14px}
+.pb2{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:none;color:var(--tx2);font-size:13px;line-height:16px;white-space:nowrap;transition:background-color 140ms var(--ease),color 140ms var(--ease),border-color 140ms var(--ease)}
+.pb2:hover{background:var(--hover);color:var(--tx);border-color:var(--line2)}
+.pb2:disabled{opacity:.4;cursor:default}
+.pb2[aria-pressed="true"]{background:var(--raised);color:var(--tx);border-color:var(--line2)}
+.ctl.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:16px}
+.ctl.row > *{min-width:0;max-width:100%}
+.ctl.row .hd{display:none}
+.ctl.row .fbs{display:flex;flex-wrap:wrap}
+.ctl.row .fb{width:auto;min-height:32px;padding:4px 12px}
+.ft{font-size:13px;line-height:20px}
+.ft th,.ft td{padding:10px 14px}
+.ft td:first-child{width:28%;min-width:104px;color:var(--tx2)}
+.ft .fv{display:grid;grid-template-columns:10px minmax(0,1fr);gap:0 8px;align-items:start}
+.ft .fv > i{margin-top:7px}
+.ft .fv > i.wg:not(.w-for):not(.w-against){margin-top:9px}
+.ft .fv b{margin-right:8px;font-weight:500}
+.ft .fn,.ft .fs{padding-left:18px}
+.ft .fn{margin-top:2px;font-size:12px;line-height:16px;color:var(--tx2)}
+.ft .fs{margin-top:2px;font:400 11px/16px var(--mono);color:var(--tx3);overflow-wrap:anywhere}
+.ft tr.gh td{padding:8px 14px;background:var(--raised);font-size:12px;line-height:16px;color:var(--tx2)}
+.ft .fn.nb{padding-left:0}
+.ft .cn{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--tx2)}
+.ft .cn b{font:500 13px/20px var(--mono);color:var(--tx)}
+.inf .tw,.cmpf .tw{margin-top:0}
+.cmpf{margin-top:32px}
+.wg{flex:none;display:inline-block;width:8px;height:2px;border-radius:1px;background:var(--tx3)}
+.wg.w-for{width:0;height:0;border-radius:0;background:none;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--pos)}
+.wg.w-against{width:0;height:0;border-radius:0;background:none;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--neg)}
+.srcs.in{padding:0;border:0;flex-direction:column;gap:2px}
+.jl{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:10px;max-width:none;font-size:14px;line-height:20px;color:var(--tx2)}
+.jl b{font-weight:500;color:var(--tx)}
+.cmpg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.cmpc{min-width:0}
+.cmpc .pvh{min-height:28px;margin-bottom:10px}
+.cmpg .pi-stage{height:calc(100vh - 322px)}
+.rm.trl li{grid-template-columns:96px minmax(0,1.5fr) minmax(0,1fr)}
+.rm.trl b{font-size:17px;line-height:24px}
+.rm.trl .er{font-size:13px;line-height:20px;color:var(--tx2)}
+/* the device: what answers a tap, a sheet over the screen, a toast, the two screens of a transition */
+.hot{cursor:pointer}
+.wb.hot:active,.wrow.hot:active,.wb .hot:active{opacity:.72}
+.wrg.hot:active{background:rgba(127,127,127,.24)}
+.wrg.on.hot:active{opacity:.8}
+.wg-back.hot{position:relative}
+.wg-back.hot::after{content:"";position:absolute;inset:-1.1em;transform:rotate(-45deg)}
+html[data-hint] .hot{outline:2px solid var(--accent-ink);outline-offset:-2px;animation:hint 1200ms var(--ease) 1 both}
+@keyframes hint{0%{outline-color:transparent}25%{outline-color:var(--accent-ink)}70%{outline-color:var(--accent-ink)}100%{outline-color:transparent}}
+.wrg.al{justify-content:flex-start}.wrg.ac{justify-content:center}.wrg.ar{justify-content:flex-end}
+.wrg.pr{background:none}
+.wrg.pr::before{content:"";position:absolute;inset:0;background:var(--paper,#ffffff);border-radius:calc(var(--rr,0) * 1cqh)}
+.wrg.pr.np::before{display:none}
+.wrg.pr span{position:relative;font-family:var(--display)}
+.wf-in.pin{position:relative;z-index:2;background:var(--card)}
+.wf-in.leave{z-index:1}
+.psh{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end}
+.psh.dlg{justify-content:center;padding:1.4em}
+.psh-s{position:absolute;inset:0;background:var(--scrim)}
+.psh-p{position:relative;display:flex;flex-direction:column;gap:.95em;max-height:88%;padding:.7em 1.2em 1.4em;border-radius:1.5em 1.5em 0 0;background:var(--card);box-shadow:0 -.4em 2em rgba(0,0,0,.2);overflow:hidden}
+.psh-p::before{content:"";flex:none;align-self:center;width:3em;height:.34em;border-radius:1em;background:var(--line2)}
+.psh.dlg .psh-p{padding:1.3em;border-radius:var(--rb-modal,1.1em);box-shadow:0 .6em 2.4em rgba(0,0,0,.3)}
+.psh.dlg .psh-p::before,.psh-p.img::before{display:none}
+.psh .psh-p.img,.psh.dlg .psh-p.img{padding:0;gap:0;background:none;box-shadow:none;filter:drop-shadow(0 .2em 1.2em rgba(0,0,0,.28))}
+.psh.dlg .psh-p.one{padding:0;background:none;box-shadow:none;overflow:visible}
+.psh-p.one .wb-modal{box-shadow:0 .6em 2.4em rgba(0,0,0,.3)}
+.pstyled .wb-modal .wma span:last-child{background:var(--accent);border-color:transparent;color:var(--accent-on)}
+.psh-p.img .wim{border-radius:0;background:none}
+.pto{position:absolute;left:1.1em;right:1.1em;top:1em;z-index:6;pointer-events:none}
+.wf-fill .pto{top:.8em;left:.8em;right:.8em}
+.pto .wb-toast{box-shadow:0 .5em 1.6em rgba(0,0,0,.22)}
+.wf-desktop .pto{left:auto;top:auto;right:1.4em;bottom:1.4em;max-width:26em}
+.pskin .wf{--card:var(--wf-card);--bg:var(--wf-card);--raised:var(--wf-raised);--tx:var(--wf-tx);--tx2:var(--wf-tx2);--tx3:var(--wf-tx3);--txc:var(--wf-txc);--accent-ink:var(--wf-ink);
+--line:rgba(var(--txc),.08);--line2:rgba(var(--txc),.16);--hover:rgba(var(--txc),.05);--wk:rgba(var(--txc),.16);--scrim:rgba(0,0,0,.4);color:var(--tx2)}
+.pstyled .wb-button:not(.ghost){background:var(--accent);color:var(--accent-on)}
+.pstyled .wb-title b,.pstyled .wb-bar b{font-family:var(--display)}
+/* the pair of grids that fill the window, and the device alone for the renderer */
+.pvg.px{position:fixed;inset:0;z-index:50;margin:0;padding:16px;background:var(--bg);overflow:auto}
+.pvg.px .pi{height:100%}
+.pvg.px .pi-stage{flex:1;height:auto;max-height:none}
+.pvg.px .inf{display:none}
+html[data-px] body{overflow:hidden}
+html[data-pbare] .top,html[data-pbare] .pvh,html[data-pbare] .pp,html[data-pbare] .pi-cap .m{display:none!important}
+html[data-pbare] body{overflow:hidden}
+html[data-pbare] .pi-stage{position:fixed;inset:0;z-index:40;height:auto!important;min-height:0;max-height:none;padding:0 0 112px;border:0;border-radius:0}
+html[data-pbare] .pi-stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:130px;z-index:3;background:linear-gradient(to bottom,transparent,var(--canvas) 70%);pointer-events:none}
+html[data-pbare] .pi-cap{position:fixed;left:28px;right:28px;bottom:26px;z-index:42;min-height:0;padding:0 0 0 14px;border-left:3px solid var(--accent);font:600 22px/28px var(--display);color:var(--tx)}
+html[data-pbare] .pi-cap.idle,html[data-pbare] .pi-cap:empty{display:none}
+html[data-pbare] .pi-mk{left:18px;top:16px}
+html[data-pbare] .pi .stp{right:18px;top:16px;height:24px}
+
 @media screen and (max-width:1100px){
  .demo{grid-template-columns:260px minmax(0,1fr) 300px}
  .brand span{display:none}
@@ -2023,6 +3046,36 @@ body.cl{overflow:hidden}
  .dots{display:none}
  .ix{padding:16px}
  .scr{flex-basis:150px}
+ .pvw{padding:20px 16px 48px}
+ .pvw h1{font-size:24px;line-height:30px}
+ .pbr{grid-template-columns:minmax(0,1fr)}
+ .pbr h1{font-size:32px;line-height:38px}
+ .pbr .lead{font-size:16px;line-height:24px}
+ .refs{gap:12px;padding:16px 8px}
+ .ref .wfh{--wfs:6.2px}
+ .ref .wfh.f-desktop{--wfs:3.1px}
+ .jg{grid-template-columns:minmax(0,1fr)}
+ .jg > div:nth-child(even){border-left:0}
+ .jg > div:nth-child(2){border-top:1px solid var(--line)}
+ .pvg{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:14px}
+ .pvg > .pi,.pvg > .ctl,.pvg > .inf{grid-column:1;grid-row:auto}
+ .pvg > .ctl .fbs,.ctl.row .fbs{display:flex;flex-wrap:nowrap;gap:6px;margin:0 -16px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+ .pvg > .ctl .fb,.ctl.row .fb{flex:none;width:auto;white-space:nowrap}
+ .pvg > .ctl .hd{display:none}
+ .pp{gap:12px}
+ .pi-stage,.cmpg .pi-stage{height:auto;min-height:0}
+ .pi-cap{min-height:40px}
+ .cmpg{gap:8px}
+ .cmpg.f-desktop,.cmpg.f-panel{grid-template-columns:minmax(0,1fr)}
+ .cmpc .pvh h2{font-size:13px;line-height:20px}
+ .cmpg .pi-mk{display:none}
+ .cmpg .pi .stp{right:auto;left:8px;height:20px;padding:0 6px;font-size:10px}
+ .pi-mk > *{height:20px;padding:0 6px;font-size:11px}
+ .ft td:first-child{width:auto;min-width:88px}
+ .ft th,.ft td{padding:8px 10px}
+ .rm.trl li{grid-template-columns:minmax(0,1fr)}
+ .rm.trl .er{grid-column:1}
+ .pvg.px{padding:8px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @page{size:A4 landscape;margin:12mm}
@@ -2050,6 +3103,13 @@ body.cl{overflow:hidden}
  .pg:last-child{break-after:auto;page-break-after:auto}
  .pgh{display:flex!important;margin-bottom:28px}
  .card,.ob,.rm li,tr,.scr,.dc{break-inside:avoid}
+ /* a prototype on paper: every section, each device as it stands, the facts and the counts; no control */
+ .pp.ctl,.pi-cap,.cur,.rip{display:none!important}
+ .pvw{max-width:none;padding:0}
+ .pi-stage{height:600px!important;max-height:none;background:none}
+ .pvg{grid-template-columns:minmax(0,1fr) 420px}
+ .pvg > .inf{grid-row:1 / span 2}
+ .jg,.ref,.pi,.ft tr{break-inside:avoid}
  h1,h2,h3{break-after:avoid}
 }
 </style>
@@ -2100,19 +3160,24 @@ function T(s){ return own(LBL, s) && typeof LBL[s] === "string" ? LBL[s] : s; }
 var OWN = {
   it: {"live": "in uso", "built": "costruito", "in test": "in test", "simulated": "simulato", "designed": "progettato", "planned": "pianificato", "estimate": "stima",
        "Everything shown is the target product, simulated.": "Tutto ciò che è mostrato è il prodotto obiettivo, simulato.", "Coming soon": "In arrivo", "Concept": "Concept", "Rendering": "Rendering",
-       "in build": "in sviluppo", "merged": "integrato", "released": "rilasciato"},
+       "in build": "in sviluppo", "merged": "integrato", "released": "rilasciato",
+       "counted from the prototype": "contato dal prototipo", "decided elsewhere": "deciso altrove", "not applicable": "non applicabile"},
   de: {"live": "im Einsatz", "built": "gebaut", "in test": "im Test", "simulated": "simuliert", "designed": "entworfen", "planned": "geplant", "estimate": "Schätzung",
        "Everything shown is the target product, simulated.": "Alles Gezeigte ist das Zielprodukt, simuliert.", "Coming soon": "Demnächst", "Concept": "Konzept", "Rendering": "Rendering",
-       "in build": "in Arbeit", "merged": "integriert", "released": "veröffentlicht"},
+       "in build": "in Arbeit", "merged": "integriert", "released": "veröffentlicht",
+       "counted from the prototype": "am Prototyp gezählt", "decided elsewhere": "anderswo entschieden", "not applicable": "nicht anwendbar"},
   fr: {"live": "en service", "built": "construit", "in test": "en test", "simulated": "simulé", "designed": "conçu", "planned": "prévu", "estimate": "estimation",
        "Everything shown is the target product, simulated.": "Tout ce qui est montré est le produit cible, simulé.", "Coming soon": "Bientôt", "Concept": "Concept", "Rendering": "Rendu",
-       "in build": "en développement", "merged": "intégré", "released": "publié"},
+       "in build": "en développement", "merged": "intégré", "released": "publié",
+       "counted from the prototype": "compté sur le prototype", "decided elsewhere": "décidé ailleurs", "not applicable": "sans objet"},
   es: {"live": "en uso", "built": "construido", "in test": "en pruebas", "simulated": "simulado", "designed": "diseñado", "planned": "planificado", "estimate": "estimación",
        "Everything shown is the target product, simulated.": "Todo lo mostrado es el producto objetivo, simulado.", "Coming soon": "Próximamente", "Concept": "Concepto", "Rendering": "Render",
-       "in build": "en desarrollo", "merged": "integrado", "released": "publicado"},
+       "in build": "en desarrollo", "merged": "integrado", "released": "publicado",
+       "counted from the prototype": "contado en el prototipo", "decided elsewhere": "decidido en otro lugar", "not applicable": "no aplicable"},
   pt: {"live": "em uso", "built": "construído", "in test": "em teste", "simulated": "simulado", "designed": "desenhado", "planned": "planeado", "estimate": "estimativa",
        "Everything shown is the target product, simulated.": "Tudo o que é mostrado é o produto alvo, simulado.", "Coming soon": "Em breve", "Concept": "Conceito", "Rendering": "Render",
-       "in build": "em desenvolvimento", "merged": "integrado", "released": "publicado"}
+       "in build": "em desenvolvimento", "merged": "integrado", "released": "publicado",
+       "counted from the prototype": "contado no protótipo", "decided elsewhere": "decidido noutro lugar", "not applicable": "não aplicável"}
 };
 var LANG = pick(["it","de","fr","es","pt"], S(D.lang).slice(0, 2), "en");
 function W(s){ var t = own(OWN, LANG) ? OWN[LANG] : null; return t && own(t, s) ? t[s] : s; }
@@ -2141,7 +3206,14 @@ var PENDING = 0, KEPT = [];
 function provText(a){ var k = pick(AKINDS, a.kind, "photo"); return (k === "rendering" ? W("Rendering") : T(k)) + " · " + S(a.source) + " · " + S(a.captured); }
 function picture(b, reg){                              /* an image block: the image, its regions, where it came from */
   var m = assetOf(b.asset), box = el("div", "wim"), a = m ? m.a : O(), img;
-  if (m && m.uri){ img = el("img"); img.setAttribute("alt", S(a.alt)); img.setAttribute("draggable", "false"); img.setAttribute("decoding", "sync"); img.setAttribute("src", m.uri); box.appendChild(img); }
+  if (m && m.uri){
+    img = IMGPOOL ? IMGPOOL(b.asset, null) : null;                     /* a prototype redraws its screen often: it keeps its image elements and moves them */
+    if (!img){
+      img = el("img"); img.setAttribute("alt", S(a.alt)); img.setAttribute("draggable", "false"); img.setAttribute("decoding", "sync"); img.setAttribute("src", m.uri);
+      if (IMGPOOL) IMGPOOL(b.asset, img);
+    }
+    box.appendChild(img);
+  }
   else box.appendChild(el("div", "wim0", S(a.alt)));
   if (!m) return box;
   box.style.aspectRatio = m.w + " / " + m.h;
@@ -2164,7 +3236,8 @@ var ICONS = {play:"M5 3.5v9l7.5-4.5z", pause:"M5.5 3.5v9M10.5 3.5v9", restart:"M
   yes:"M3.5 8.5l3 3 6-7", no:"M4 4l8 8M12 4l-8 8", warn:"M8 3.5v5.5M8 12v.4", dot:"M8 7.6v.8", list:"M3 4.5h10M3 8h10M3 11.5h10",
   sun:"M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1",
   moon:"M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z", tour:"M2.5 4v8l5-4zM8.5 4v8l5-4z", note:"M4 2.8h8v10.4H4zM6.2 6h3.6M6.2 8.2h3.6M6.2 10.4h2",
-  info:"M8 2.8a5.2 5.2 0 1 0 0 10.4A5.2 5.2 0 0 0 8 2.8zM8 7.4v3.4M8 5.2v.4"};
+  info:"M8 2.8a5.2 5.2 0 1 0 0 10.4A5.2 5.2 0 0 0 8 2.8zM8 7.4v3.4M8 5.2v.4",
+  stop:"M4.5 4.5h7v7h-7z", expand:"M3 6.2V3h3.2M13 6.2V3H9.8M3 9.8V13h3.2M13 9.8V13H9.8", tap:"M8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM8 2.4a5.6 5.6 0 1 0 0 11.2A5.6 5.6 0 0 0 8 2.4z"};
 function icon(name){ var s = sv("svg", "i", {viewBox:"0 0 16 16", "aria-hidden":"true"}); s.appendChild(sv("path", null, {d: ICONS[name]})); return s; }
 function status(s){
   s = pick(STATUSES, s, null);
@@ -2209,7 +3282,7 @@ function applyTheme(){
     st.setProperty("--accent-on", on || (contrast(rgb(accent), [20, 20, 21]) >= contrast(rgb(accent), [255, 255, 255]) ? "#141415" : "#ffffff"));
   }
   var sf = hexOf(THEME.surface), c, dk;
-  if (sf){                                            /* a screen wears the product's own surface, whatever the page around it does */
+  if (sf && D.mode !== "prototype"){                  /* a screen wears the product's own surface, whatever the page around it does; a prototype dresses each variant in its own box */
     c = rgb(sf); dk = lum(c) < .4;
     st.setProperty("--wf-card", sf); st.setProperty("--wf-raised", toHex(c.map(function(v){ return v + ((dk ? 255 : 0) - v) * .07; })));
     st.setProperty("--wf-tx", dk ? "#f2f2f2" : "#171717"); st.setProperty("--wf-tx2", dk ? "#b4b4b8" : "#525252"); st.setProperty("--wf-tx3", dk ? "#8e8e94" : "#737373");
@@ -2217,6 +3290,7 @@ function applyTheme(){
     root.setAttribute("data-skin", "1");
   }
   if (themeBtn){ clear(themeBtn); themeBtn.appendChild(icon(t === "dark" ? "sun" : "moon")); themeBtn.setAttribute("aria-label", T(t === "dark" ? "Light" : "Dark")); }
+  SKINS.forEach(function(f){ f(); });
 }
 function themeButton(){
   themeBtn = btn("ib");
@@ -2236,7 +3310,7 @@ function themeButton(){
   ["button", "card", "input", "chip", "modal", "toast"].forEach(function(k){
     if (own(rr, k) && typeof rr[k] === "number" && isFinite(rr[k]) && rr[k] >= 0 && rr[k] <= 40) st.setProperty("--rb-" + k, (rr[k] / 14).toFixed(3) + "em");
   });
-  root.setAttribute("data-fid", pick(["wireframe","styled","captured"], D.fidelity, "wireframe"));
+  root.setAttribute("data-fid", D.mode === "prototype" ? "wireframe" : pick(["wireframe","styled","captured"], D.fidelity, "wireframe"));
   if (darkQ && typeof darkQ.addEventListener === "function") darkQ.addEventListener("change", applyTheme);
   window.addEventListener("beforeprint", function(){ printing = true; applyTheme(); });
   window.addEventListener("afterprint", function(){ printing = false; applyTheme(); });
@@ -2268,14 +3342,17 @@ function block(b, reg, nested){
   if (!t || b.hidden === true || (t === "image" && nested)) return null;
   e = el("div", "wb wb-" + t + tone(b));
   if (t === "bar"){
-    add(e, b.back === true ? el("i", "wg-back") : null, typeof b.title === "string" ? el("b", null, b.title) : el("i", "wbar"), typeof b.action === "string" ? el("span", "wact", b.action) : null);
+    m = b.back === true ? el("i", "wg-back") : null; h = typeof b.action === "string" ? el("span", "wact", b.action) : null;
+    add(e, m, typeof b.title === "string" ? el("b", null, b.title) : el("i", "wbar"), h);
+    if (typeof b.id === "string" && reg){ if (m) reg[b.id + "\u0001b"] = m; if (h) reg[b.id + "\u0001a"] = h; }
   } else if (t === "title"){
     add(e, typeof b.text === "string" ? el("b", null, b.text) : el("i", "wbar w60"), typeof b.sub === "string" ? el("span", null, b.sub) : null);
   } else if (t === "text"){
     e.appendChild(typeof b.text === "string" ? el("p", null, b.text) : lines(clamp(Math.round(N(b.lines, 2)), 1, 6)));
   } else if (t === "list"){
-    recs(b.rows).slice(0, 8).forEach(function(r){
+    recs(b.rows).slice(0, 8).forEach(function(r, i){
       var row = el("div", "wrow" + tone(r)), mid = el("div", "wrm");
+      if (typeof b.id === "string" && reg) reg[b.id + "\u0001r" + i] = row;
       add(mid, typeof r.title === "string" ? el("b", null, r.title) : el("i", "wbar w60"), typeof r.sub === "string" ? el("span", null, r.sub) : typeof r.title === "string" ? null : el("i", "wbar"));
       add(e, add(row, r.avatar === true ? el("i", "wav") : null, mid, typeof r.amount === "string" ? el("span", "wamt", r.amount) : null));
     });
@@ -2288,6 +3365,7 @@ function block(b, reg, nested){
     if (b.kind === "ghost") e.classList.add("ghost");
   } else if (t === "chips" || t === "tabs"){
     items(e, b);
+    if (typeof b.id === "string" && reg) for (h = 0; h < e.children.length; h++) reg[b.id + "\u0001i" + h] = e.children[h];
   } else if (t === "input"){
     m = typeof b.value === "string"; h = el("div", m ? null : "ph", m ? b.value : S(b.placeholder));
     add(e, typeof b.label === "string" ? el("span", null, b.label) : null, h);
@@ -2304,7 +3382,7 @@ function block(b, reg, nested){
   } else if (t === "modal"){
     add(e, el("b", null, b.title), typeof b.text === "string" ? el("p", null, b.text) : null);
     m = el("div", "wma");
-    arr(b.actions).slice(0, 2).forEach(function(x){ if (typeof x === "string") m.appendChild(el("span", null, x)); });
+    arr(b.actions).slice(0, 2).forEach(function(x, i){ if (typeof x !== "string") return; m.appendChild(el("span", null, x)); if (typeof b.id === "string" && reg) reg[b.id + "\u0001i" + i] = m.lastChild; });
     if (m.firstChild) e.appendChild(m);
   } else if (t === "image"){
     if (b.fill === true) e.classList.add("full");
@@ -3607,7 +4685,767 @@ function deck(){
           scenario: function(){ return false; }, seek: function(){ return 0; }, chrome: function(){ return true; }});
 }
 
-if (D.mode === "direction") deck(); else if (D.mode === "clip") clip(); else demo();
+/* ---- prototype: a product the viewer tries, alone or as one to four ways of building the same thing. Each variant
+   is a small state machine over a closed grammar: named variables of four types, screens made of the same blocks as
+   everywhere else, and actions from one list that run when something is tapped. Nothing here evaluates a string: a
+   placeholder is a variable and one of seven formats, a condition is one comparison, an action is one of eleven
+   verbs. Time is a number the machine is advanced to, so a walkthrough is a timeline, and the frame at a time can be
+   rebuilt exactly. Every run is held to caps: actions from one tap, actions in one walkthrough, rows in a list ---- */
+var P_TYPES = ["number","text","boolean","list"], P_FORMATS = ["plain","integer","decimal","currency","percent","date","count"], P_OPS = ["is","is not","above","at least","below","at most"];
+var P_VIAS = ["push","back","modal","fade","none"], P_KINDS = ["screen","sheet","dialog"], P_STATES = ["planned","in build","merged","released"], FIDS = ["wireframe","styled","captured"];
+var P_FACTS = ["effort","dependency","risk","reversibility","what the user must do","what the user must know","works offline","built today","source in the repository","source in the design tool","other"];
+var CUR = typeof D.currency === "string" && /^[A-Z]{3}$/.test(D.currency) ? D.currency : "", IMGPOOL = null, SKINS = [], PS = {captions: true, reduce: false};
+function pGroup(n, dec){                               /* a number with its separators, in the manner of the page's language */
+  var s = Math.abs(n).toFixed(dec), i = s.indexOf("."), a = i < 0 ? s : s.slice(0, i), b = i < 0 ? "" : s.slice(i + 1), sep = LANG === "en" ? "," : LANG === "fr" ? " " : ".", out = "";
+  while (a.length > 3){ out = sep + a.slice(-3) + out; a = a.slice(0, -3); }
+  return (n < 0 && Number(s) !== 0 ? "-" : "") + a + out + (b ? (LANG === "en" ? "." : ",") + b : "");
+}
+function pDate(v){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return v;
+  try { return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(root.lang || "en", {day: "numeric", month: "short", timeZone: "UTC"}); } catch (e) { return v; }
+}
+function pText(def, v, f){                             /* a variable as text, in one of the seven formats */
+  if (def.type === "list") return f === "count" ? String(arr(v).length) : "";
+  if (def.type === "text") return f === "date" ? pDate(S(v)) : S(v);
+  if (def.type !== "number") return "";
+  v = N(v, 0);
+  return f === "integer" ? pGroup(Math.round(v), 0) : f === "decimal" ? pGroup(v, 2) : f === "currency" ? (CUR ? CUR + " " : "") + pGroup(v, 2)
+    : f === "percent" ? pGroup(v, Math.round(v) === v ? 0 : 1) + "%" : Math.round(v) === v ? String(v) : String(Math.round(v * 100) / 100);
+}
+function pFill(s, M){                                  /* {name} and {name:format}, and nothing else between braces */
+  if (typeof s !== "string" || s.indexOf("{") < 0) return s;
+  return s.replace(/\{([A-Za-z0-9][A-Za-z0-9_.-]{0,39})(?::([A-Za-z ]{1,20}))?\}/g, function(all, name, f){
+    var def = M.defs[name];
+    return def ? pText(def, M.vars[name], pick(P_FORMATS, f, "plain")) : "";
+  });
+}
+function pVal(def, v){ return def.type === "list" ? arr(v).length : def.type === "number" ? N(v, 0) : def.type === "boolean" ? v === true : S(v); }
+function pTruth(c, M){                                 /* one comparison of a variable with a constant or with another variable */
+  var def, other, op, a, b;
+  if (!isRec(c)) return true;
+  def = typeof c["var"] === "string" ? M.defs[c["var"]] : null; op = pick(P_OPS, c.op, null);
+  if (!def || !op) return true;
+  a = pVal(def, M.vars[def.id]);
+  if (typeof c.than === "string"){ other = M.defs[c.than]; if (!other) return true; b = pVal(other, M.vars[other.id]); } else b = c.value;
+  if (op === "is") return a === b;
+  if (op === "is not") return a !== b;
+  if (typeof a !== "number" || typeof b !== "number" || !isFinite(b)) return false;
+  return op === "above" ? a > b : op === "at least" ? a >= b : op === "below" ? a < b : a <= b;
+}
+function pKind(s){ return pick(P_KINDS, rec(s).kind, "screen"); }
+function pMax(def){ return clamp(Math.round(N(def.max, 12)), 1, 24); }
+function pLo(def){ return clamp(N(def.min, -1e9), -1e9, 1e9); }
+function pHi(def){ return clamp(N(def.max, 1e9), -1e9, 1e9); }
+function pRow(r){ var o = O(); ["title","sub","amount"].forEach(function(k){ if (typeof r[k] === "string") o[k] = r[k].slice(0, 80); }); return o; }
+function pSet(m, def, v){                              /* a value enters a variable through its type and its bounds, whatever sent it */
+  m.vars[def.id] = def.type === "number" ? clamp(N(v, 0), pLo(def), pHi(def)) : def.type === "boolean" ? v === true : def.type === "text" ? chars(S(v)).slice(0, 60).join("") : recs(v).slice(0, pMax(def)).map(pRow);
+}
+function pCopy(vars){ var o = O(), k; for (k in vars) o[k] = vars[k]; return o; }
+function pVariant(v, n){                               /* what one variant is made of: its own screens, variables, walkthroughs and tokens where it differs, the shared ones where it does not */
+  var scr = O(), order = [], defs = O(), names = [], mine = byId(v.flows), never = O(), th = O(), flows = [], start = null, k;
+  recs(D.screens).slice(0, 40).concat(recs(v.screens).slice(0, 40)).forEach(function(s){ if (typeof s.id !== "string") return; if (!scr[s.id]) order.push(s.id); scr[s.id] = s; });
+  recs(D.state).slice(0, 24).concat(recs(v.state).slice(0, 24)).forEach(function(x){ if (typeof x.id !== "string" || P_TYPES.indexOf(x.type) < 0) return; if (!defs[x.id]) names.push(x.id); defs[x.id] = x; });
+  recs(v.not_applicable).slice(0, 8).forEach(function(x){ if (typeof x.flow === "string") never[x.flow] = S(x.reason); });
+  recs(D.flows).slice(0, 8).forEach(function(f){
+    var own2 = typeof f.id === "string" ? mine[f.id] : null, na = typeof f.id === "string" && typeof never[f.id] === "string";
+    if (typeof f.id === "string") flows.push({id: f.id, title: S(f.title), steps: na ? null : recs(own2 && Array.isArray(own2.steps) ? own2.steps : f.steps).slice(0, 40), reason: na ? never[f.id] : null});
+  });
+  for (k in THEME) if (own(THEME, k)) th[k] = THEME[k];
+  for (k in rec(v.theme)) if (own(v.theme, k)) th[k] = v.theme[k];
+  [v.start, D.start].concat(order).forEach(function(id){ if (start === null && typeof id === "string" && scr[id] && pKind(scr[id]) === "screen") start = id; });
+  return {v: v, n: n, id: S(v.id), scr: scr, defs: defs, names: names, flows: flows, theme: th, start: start, frame: pick(FRAMES, D.frame, "phone"), fid: pick(FIDS, v.fidelity, pick(FIDS, D.fidelity, "wireframe"))};
+}
+function pFresh(V){                                    /* the machine as the viewer first finds it: the first screen, the initial values */
+  var m = {V: V, defs: V.defs, vars: O(), screen: V.start, sheet: null, sheetAt: 0, sheetOut: null, stack: [], toast: null, trans: null, q: [], seq: 0, T: 0, n: 0, chain: 0, total: 0, settle: 0, seen: [V.start], fault: false};
+  V.names.forEach(function(id){ pSet(m, V.defs[id], V.defs[id].value); });
+  return m;
+}
+function pSched(m, actions, t, auto){                  /* the actions of one tap, in order; a wait delays the ones after it */
+  recs(actions).slice(0, 8).forEach(function(a){
+    if (a["do"] === "wait"){ t += clamp(N(a.seconds, .5), .1, 5); return; }
+    m.q.push({t: t, s: m.seq++, a: a, auto: auto === true, put: null});
+  });
+}
+function pShut(m, t){ m.sheetOut = {id: m.sheet, vars: pCopy(m.vars), t0: t}; m.sheet = null; m.settle = Math.max(m.settle, t + .24); }
+function pTurn(m, id, via, t){                         /* another screen: the one left is kept as it was for the length of the transition */
+  var over = via === "none" ? 0 : via === "fade" ? .24 : via === "modal" || via === "down" ? .36 : .32;
+  if (m.sheet) pShut(m, t);
+  m.trans = over ? {screen: m.screen, vars: pCopy(m.vars), via: via, t0: t, over: over} : null;
+  m.screen = id; m.settle = Math.max(m.settle, t + over);
+  if (m.seen.indexOf(id) < 0) m.seen.push(id);
+}
+function pExec(m, a, t, auto){                         /* one action of the closed list. Anything else, and anything that names what does not exist, does nothing */
+  var k = a["do"], def = typeof a["var"] === "string" ? m.defs[a["var"]] : null, s, o, i, row, list, key, p, u, cur2, txt, over, other;
+  m.settle = Math.max(m.settle, t);
+  if (k === "go"){
+    s = typeof a.to === "string" ? m.V.scr[a.to] : null;
+    if (!s || pKind(s) !== "screen") return;
+    if (a.to === m.screen){ if (m.sheet) pShut(m, t); return; }
+    o = pick(P_VIAS, a.via, "push");
+    if (o === "back"){ i = -1; m.stack.forEach(function(x, j){ if (x.screen === a.to) i = j; }); m.stack = i >= 0 ? m.stack.slice(0, i) : []; }
+    else if (!auto){ m.stack.push({screen: m.screen, via: o}); if (m.stack.length > 16) m.stack.shift(); }
+    pTurn(m, a.to, o, t); pSched(m, s.enter, t, true);
+  } else if (k === "back"){
+    if (m.sheet){ pShut(m, t); return; }
+    o = m.stack.pop();
+    if (!o || !m.V.scr[o.screen]){ m.fault = true; return; }
+    pTurn(m, o.screen, o.via === "modal" ? "down" : o.via === "fade" || o.via === "none" ? o.via : "back", t);
+  } else if ((k === "set" || k === "add" || k === "subtract") && def){
+    other = typeof a.from === "string" ? m.defs[a.from] : null; u = other && other.type === def.type ? m.vars[other.id] : a.value;
+    if (k === "set") pSet(m, def, u); else if (def.type === "number") pSet(m, def, N(m.vars[def.id], 0) + (k === "add" ? 1 : -1) * N(u, 0));
+  } else if (k === "toggle" && def && def.type === "boolean") m.vars[def.id] = m.vars[def.id] !== true;
+  else if (k === "append"){
+    def = typeof a.to === "string" ? m.defs[a.to] : null;
+    if (!def || def.type !== "list" || !isRec(a.row)) return;
+    row = O(); ["title","sub","amount"].forEach(function(f){ if (typeof a.row[f] === "string") row[f] = pFill(a.row[f], m).slice(0, 80); });
+    list = arr(m.vars[def.id]);                         /* a list is held to its cap: beyond it the oldest row falls off */
+    m.vars[def.id] = a.at === "end" ? list.concat([row]).slice(-pMax(def)) : [row].concat(list).slice(0, pMax(def));
+  } else if (k === "toast" && typeof a.text === "string") m.toast = {text: pFill(a.text, m), result: pick(VERD, a.result, "info"), t0: t, until: t + 2.2};
+  else if (k === "sheet"){
+    s = typeof a.open === "string" ? m.V.scr[a.open] : null;
+    if (s && pKind(s) !== "screen" && m.sheet !== a.open){
+      m.sheet = a.open; m.sheetAt = t; m.sheetOut = null; m.settle = Math.max(m.settle, t + .28);
+      if (m.seen.indexOf(a.open) < 0) m.seen.push(a.open);
+      pSched(m, s.enter, t, true);
+    } else if (a.close === true && m.sheet) pShut(m, t);
+  } else if (k === "type"){
+    def = typeof a.into === "string" ? m.defs[a.into] : null;
+    if (!def || (def.type !== "number" && def.type !== "text")) return;
+    cur2 = m.vars[def.id]; key = a.key;
+    if (typeof a.text === "string"){                   /* typed at reading speed: one character at a time, each at its own moment of the timeline */
+      txt = chars(a.text).slice(0, 40); over = clamp(txt.length * .07, .3, 3);
+      txt.forEach(function(ch, j){
+        var pre = txt.slice(0, j + 1).join("");
+        m.q.push({t: t + over * (j + 1) / txt.length, s: m.seq++, a: null, auto: false, put: [def.id, def.type === "text" ? S(cur2) + pre : /^\d{1,9}(\.\d{0,2})?$/.test(pre) ? Number(pre) : 0]});
+      });
+      m.settle = Math.max(m.settle, t + over);
+    } else if (typeof key === "string" && def.type === "text") pSet(m, def, key === "clear" ? "" : key === "back" ? chars(S(cur2)).slice(0, -1).join("") : /^[0-9.]$/.test(key) ? S(cur2) + key : cur2);
+    else if (typeof key === "string"){                 /* a keypad on a number: the digits shift in from the right, as on a payment terminal */
+      p = Math.pow(10, clamp(Math.round(N(def.decimals, 0)), 0, 2)); u = Math.round(N(cur2, 0) * p);
+      u = key === "clear" ? 0 : key === "back" ? Math.floor(u / 10) : /^[0-9]$/.test(key) ? u * 10 + (key.charCodeAt(0) - 48) : u;
+      if (u / p <= pHi(def)) pSet(m, def, u / p);
+    }
+  }
+}
+function pAdvance(m, T){                               /* everything due by T, in the order it was set going. Returns true when something ran */
+  var did = false, i, j, o;
+  for (;;){
+    i = -1;
+    for (j = 0; j < m.q.length; j++) if (i < 0 || m.q[j].t < m.q[i].t - 1e-9 || (Math.abs(m.q[j].t - m.q[i].t) <= 1e-9 && m.q[j].s < m.q[i].s)) i = j;
+    if (i < 0 || m.q[i].t > T + 1e-9) break;
+    o = m.q.splice(i, 1)[0]; did = true;
+    if (o.put){ if (m.defs[o.put[0]]) pSet(m, m.defs[o.put[0]], o.put[1]); m.settle = Math.max(m.settle, o.t); continue; }
+    if (m.chain >= 32 || m.total >= 400){ m.q = []; m.fault = true; break; }      /* the cap on what one tap, and one walkthrough, may run */
+    m.chain++; m.total++;
+    pExec(m, o.a, o.t, o.auto);
+  }
+  m.T = T;
+  if (did) m.n++;
+  return did;
+}
+function pDrain(m){                                    /* to the end of what a tap set going; returns when the last of it has stopped moving */
+  var guard = 0, t;
+  while (m.q.length && guard++ < 4000){ t = Infinity; m.q.forEach(function(o){ t = Math.min(t, o.t); }); pAdvance(m, t); }
+  return m.settle;
+}
+function pFind(m, q){                                  /* what a tap on this target runs, on the screen as it stands; null when the thing is not there */
+  var s = m.V.scr[m.sheet || m.screen], b = null, r = null, n, taps;
+  q = rec(q);
+  if (!s || typeof q.id !== "string") return null;
+  (function seek(blocks, depth){
+    recs(blocks).slice(0, 16).forEach(function(x){
+      if (x.hidden === true || !pTruth(x.when, m)) return;
+      if (x.id === q.id && !b) b = x;
+      if (x.type === "card" && !depth) seek(x.blocks, 1);
+    });
+  })(s.blocks, 0);
+  if (!b) return null;
+  if (own(q, "region")){
+    if (b.type === "image") recs(b.regions).slice(0, 16).forEach(function(x){ if (!r && x.id === q.region && pTruth(x.when, m)) r = x; });
+    return r ? {tap: r.tap} : null;
+  }
+  if (own(q, "row")){
+    if (b.type !== "list" || typeof q.row !== "number") return null;
+    if (typeof b.from === "string") return q.row >= 0 && q.row < Math.min(arr(m.vars[b.from]).length, 8) ? {tap: b.row_tap} : null;
+    r = recs(b.rows)[q.row];
+    return r ? {tap: r.tap} : null;
+  }
+  if (own(q, "item")){
+    if (["tabs","chips","modal"].indexOf(b.type) < 0 || typeof q.item !== "number") return null;
+    n = b.type === "modal" ? arr(b.actions).length : Array.isArray(b.items) ? b.items.length : N(b.count, 0); taps = arr(b.taps);
+    return q.item >= 0 && q.item < n ? {tap: taps[q.item]} : null;
+  }
+  if (q.action === true) return b.type === "bar" && typeof b.action === "string" ? {tap: b.action_tap} : null;
+  return {tap: b.tap};
+}
+function pShown(blocks, M, depth){                     /* the blocks of a screen as they stand: the hidden ones gone, every placeholder filled, a list or a toggle showing its variable */
+  var out = [];
+  recs(blocks).slice(0, 16).forEach(function(b){
+    var o = O(), k, def;
+    if (!pTruth(b.when, M)) return;
+    for (k in b) if (own(b, k)) o[k] = typeof b[k] === "string" && k !== "type" && k !== "id" && k !== "asset" && k !== "from" && k !== "bind" ? pFill(b[k], M) : b[k];
+    if (b.type === "list"){
+      def = typeof b.from === "string" ? M.defs[b.from] : null;
+      o.rows = def && def.type === "list" ? arr(M.vars[def.id]).slice(0, 8) : recs(b.rows).slice(0, 8).map(function(r){ var x = O(), j; for (j in r) if (own(r, j)) x[j] = typeof r[j] === "string" ? pFill(r[j], M) : r[j]; return x; });
+    }
+    if (Array.isArray(b.items)) o.items = b.items.map(function(x){ return pFill(x, M); });
+    if (b.type === "modal" && Array.isArray(b.actions)) o.actions = b.actions.map(function(x){ return pFill(x, M); });
+    if (b.type === "toggle" && typeof b.bind === "string" && M.defs[b.bind]) o.on = M.vars[b.bind] === true;
+    if (b.type === "input" && o.value === "") delete o.value;
+    if (b.type === "card" && !depth) o.blocks = pShown(b.blocks, M, 1);
+    if (b.type === "image") o.regions = recs(b.regions).slice(0, 16).filter(function(r){ return pTruth(r.when, M); });
+    out.push(o);
+  });
+  return out;
+}
+function pCompile(V, f, probe){                        /* a walkthrough as a timeline, made by running it: when the cursor leaves, when it presses, what the press runs, when all of it has settled */
+  var m = pFresh(V), t = .5, steps = [], bad = -1, acts = 0, typed = 0, last = null, at = false;
+  recs(f.steps).slice(0, 40).forEach(function(s, i){
+    var st = {i: i, t0: t, tp: t, cap: typeof s.caption === "string" ? s.caption : null, pos: null, acts: null, kind: "wait"}, y = isRec(s.type) ? s.type : null, q = isRec(s.tap) ? s.tap : y && isRec(y.at) ? y.at : null;
+    var hit = null, name = null, was, j;
+    if (bad >= 0) return;
+    if (typeof s.wait === "number" && isFinite(s.wait)){ t += clamp(s.wait, .2, 6); steps.push(st); return; }
+    pAdvance(m, t);
+    if (q){
+      hit = pFind(m, q);
+      if (!hit){ bad = i; return; }
+      if (probe) st.pos = probe(m, q);
+    }
+    st.tp = t + (q ? (at ? .5 : .35) : .15);            /* the cursor takes the same time whatever the distance: two variants playing the same steps stay in step */
+    if (q) at = true;
+    if (y){
+      if (typeof y.into !== "string" || !m.defs[y.into] || typeof y.text !== "string"){ bad = i; return; }
+      st.kind = "type"; st.acts = [{"do": "type", into: y.into, text: y.text}]; name = y.into;
+    } else if (hit && Array.isArray(hit.tap) && hit.tap.length){
+      st.kind = "tap"; st.acts = hit.tap;
+      for (j = 0; j < hit.tap.length && name === null; j++) if (isRec(hit.tap[j]) && hit.tap[j]["do"] === "type" && typeof hit.tap[j].into === "string") name = hit.tap[j].into;
+    } else { bad = i; return; }
+    acts++;
+    if (name !== null && name !== last) typed++;
+    last = name; was = m.screen + "\u0000" + S(m.sheet);
+    pAdvance(m, st.tp); m.chain = 0; pSched(m, st.acts, st.tp + .14, false);
+    t = Math.max(st.tp + .4, pDrain(m)) + (was === m.screen + "\u0000" + S(m.sheet) ? .3 : .65);
+    steps.push(st);
+  });
+  return {id: S(f.id), steps: steps, dur: t + 1, bad: bad, actions: acts, screens: m.seen.length, typed: typed, ends: m.sheet || m.screen};
+}
+function pStamp(V){                                    /* a way of which nothing exists yet is stamped the way an unreleased feature is; the row 'built today' decides */
+  var st = null, on = pick(STATUSES, V.v.status, "planned");
+  recs(V.v.facts).forEach(function(r){ if (r.kind === "built today" && st === null) st = pick(P_STATES, r.state, "planned"); });
+  if (st === null) st = on === "planned" || on === "designed" ? "planned" : "released";
+  return st === "planned" ? "Concept" : st === "released" ? null : "Coming soon";
+}
+function pSkin(e, V){                                  /* a variant wears its own tokens, inside its own box; a wireframe variant wears none, whatever the page around it does */
+  var th = V.theme, st = e.style, t = resolved(), wire2 = V.fid === "wireframe", accent = wire2 ? null : hexOf(th.accent), on = hexOf(th.accent_ink), sf = wire2 ? null : hexOf(th.surface), rr = rec(th.radii), c, dk;
+  if (wire2 && hexOf(THEME.accent)){ st.setProperty("--accent", "#c6f24e"); st.setProperty("--accent-on", "#141415"); st.setProperty("--accent-ink", t === "light" ? "#4d7c0f" : "#c6f24e"); }
+  if (accent){
+    st.setProperty("--accent", accent); st.setProperty("--accent-ink", legible(accent, SURFACE[ramp][t], 4.5));
+    st.setProperty("--accent-on", on || (contrast(rgb(accent), [20, 20, 21]) >= contrast(rgb(accent), [255, 255, 255]) ? "#141415" : "#ffffff"));
+  }
+  if (sf){
+    c = rgb(sf); dk = lum(c) < .4;
+    st.setProperty("--wf-card", sf); st.setProperty("--wf-raised", toHex(c.map(function(x){ return x + ((dk ? 255 : 0) - x) * .07; })));
+    st.setProperty("--wf-tx", dk ? "#f2f2f2" : "#171717"); st.setProperty("--wf-tx2", dk ? "#b4b4b8" : "#525252"); st.setProperty("--wf-tx3", dk ? "#8e8e94" : "#737373");
+    st.setProperty("--wf-txc", dk ? "242,242,242" : "23,23,23"); st.setProperty("--wf-ink", legible(accent || (dk ? "#c6f24e" : "#4d7c0f"), sf, 3.2));
+  }
+  e.classList.toggle("pskin", !!sf); e.classList.toggle("pstyled", !!accent && typeof th.source === "string");
+  ["button", "card", "input", "chip", "modal", "toast"].forEach(function(k){
+    if (!wire2 && own(rr, k) && typeof rr[k] === "number" && isFinite(rr[k]) && rr[k] >= 0 && rr[k] <= 40) st.setProperty("--rb-" + k, (rr[k] / 14).toFixed(3) + "em"); else st.setProperty("--rb-" + k, "initial");
+  });
+  c = !wire2 && typeof th.font === "string" && FONTS.test(th.font) ? th.font + ", ui-sans-serif, system-ui, sans-serif" : null;      /* its own faces inside its own device, and nowhere else */
+  if (c) st.setProperty("--pfont", c); else st.removeProperty("--pfont");
+  dk = !wire2 && typeof th.display === "string" && FONTS.test(th.display) ? th.display + ", ui-sans-serif, system-ui, sans-serif" : c;
+  if (dk) st.setProperty("--display", dk); else st.removeProperty("--display");
+}
+
+/* ---- one prototype on the page: a device, the machine behind it, and the cursor of a walkthrough. The screen is
+   rebuilt whenever the machine changed, with the blocks and the device frames of every other mode; what moves (a
+   screen sliding in, a sheet rising, a toast, the cursor) is set from the machine's own time at every frame ---- */
+function pInst(V, ui){
+  var box = el("div", "pi"), stage = el("div", "pi-stage"), dev = el("div", "pi-dev"), hold = el("div", "pi-hold"), cur = el("div", "cur"), rip = el("div", "rip"), capEl = el("div", "pi-cap"), mk = el("div", "pi-mk");
+  var m = pFresh(V), w = null, L = null, built = -1, F = null, fi = 0, live = false, seenOv = O(), pool = O(), cnt = O(), capKey = null, note = "", bare = false, lastEm = -1, word = pStamp(V), self = null;
+  var EM = {phone: [23, 45], desktop: [50, 33], panel: [28, 33]};
+  (function(){ var a = sv("svg", null, {viewBox: "0 0 22 22", "aria-hidden": "true"}); a.appendChild(sv("path", null, {d: "M3 2v15.2l4.1-3.6 2.9 6.2 2.4-1.1-2.9-6.1H15z"})); add(cur, a, el("i")); })();
+  cur.hidden = true; rip.hidden = true;
+  add(mk, status(V.v.status), el("span", "tag q", T(V.fid)));
+  add(stage, mk, word ? el("span", "stp" + (word === "Concept" ? " concept" : ""), W(word)) : null, add(dev, hold, rip, cur));
+  add(box, stage, capEl);
+  function skin(){ pSkin(box, V); }
+  skin(); SKINS.push(skin);
+  function take(id, made){                             /* an image element is made once and moved into each new drawing of the screen: it is not decoded again */
+    var list = pool[id] || (pool[id] = []), n = cnt[id] || 0;
+    if (made){ list.push(made); return made; }
+    if (list[n]) cnt[id] = n + 1; else cnt[id] = list.length + 1;
+    return list[n] || null;
+  }
+  function view(vars){ return {defs: V.defs, vars: vars}; }
+  function over(){ return V.frame === "desktop" || w.el.classList.contains("wf-fill") ? w.scr : w.el; }      /* where a sheet and a toast sit: over the screen, not over the bezel or the window bar */
+  function hot(e, q){                                  /* something that answers a tap: a listener, and the look of a thing that can be pressed */
+    if (!e) return;
+    e.classList.add("hot"); e.setAttribute("role", "button"); e.setAttribute("tabindex", "0");
+    e.addEventListener("click", function(ev){ ev.stopPropagation(); tap(q); });
+    e.addEventListener("keydown", function(ev){ if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); ev.stopPropagation(); tap(q); } });
+  }
+  function can(x){ return Array.isArray(x) && x.length > 0; }
+  function bind(list, reg, M, on){                     /* the text a region shows over its image, and every thing on this layer that a tap runs */
+    list.forEach(function(b){
+      var id = b.id;
+      if (b.type === "card") bind(arr(b.blocks), reg, M, on);
+      if (typeof id !== "string") return;
+      if (b.type === "image") recs(b.regions).forEach(function(r){
+        var e = typeof r.id === "string" ? reg[id + "\u0000" + r.id] : null, sp;
+        if (!e) return;
+        if (typeof r.text === "string"){
+          sp = el("span", null, pFill(r.text, M)); sp.style.fontSize = clamp(N(r.size, 46), 20, 95) + "cqh"; sp.style.fontWeight = r.weight === "bold" ? "700" : r.weight === "medium" ? "500" : "400";
+          clear(e); e.appendChild(sp); e.classList.add("on"); e.classList.add("pr"); e.classList.add(r.align === "center" ? "ac" : r.align === "right" ? "ar" : "al");
+          if (!hexOf(r.paper)) e.classList.add("np");
+          e.style.setProperty("--rr", String(clamp(N(r.radius, 0), 0, 50)));
+        }
+        if (on && can(r.tap)) hot(e, {id: id, region: r.id});
+      });
+      if (!on) return;
+      if (can(b.tap)) hot(reg[id + "\u0001b"] || reg[id], {id: id});
+      if (b.type === "bar" && can(b.action_tap)) hot(reg[id + "\u0001a"], {id: id, action: true});
+      if (b.type === "list") arr(b.rows).slice(0, 8).forEach(function(r, i){ if (can(typeof b.from === "string" ? b.row_tap : rec(r).tap)) hot(reg[id + "\u0001r" + i], {id: id, row: i}); });
+      if (b.type === "tabs" || b.type === "chips" || b.type === "modal") arr(b.taps).slice(0, 6).forEach(function(x, i){ if (can(x)) hot(reg[id + "\u0001i" + i], {id: id, item: i}); });
+    });
+  }
+  function sheet(id, M, on){                           /* a sheet rises from the bottom, a dialog sits in the middle; the screen under it does not answer */
+    var s = V.scr[id], dlg = pKind(s) === "dialog", e = el("div", "psh" + (dlg ? " dlg" : "")), scrim = el("div", "psh-s"), panel = el("div", "psh-p"), reg = O(), list = pShown(s.blocks, M, 0);
+    list.forEach(function(b){ add(panel, block(b, reg, false)); });
+    if (list.length && list[0].type === "image") panel.classList.add("img");
+    if (list.length === 1 && list[0].type === "modal") panel.classList.add("one");      /* a dialog that is one modal block: the block is the dialog */
+    bind(list, reg, M, on);
+    if (on) scrim.addEventListener("click", function(){ if (!F && !busy()) run([{"do": "sheet", close: true}]); });
+    add(e, scrim, panel); over().appendChild(e);
+    return {box: e, scrim: scrim, panel: panel, dlg: dlg, reg: reg};
+  }
+  function paint(){
+    var scr = V.scr[m.screen], M = view(m.vars), tr = m.trans, list = scr ? pShown(scr.blocks, M, 0) : [], old, e;
+    cnt = O(); IMGPOOL = take;
+    w = wire(V.frame, list, seenOv); seenOv = w.over;
+    L = {inn: w.inner, out: null, sheet: null, gone: null, toast: null};
+    bind(list, w.reg, M, !m.sheet);
+    if (tr && !PS.reduce && V.scr[tr.screen] && m.T < tr.t0 + tr.over){
+      e = pShown(V.scr[tr.screen].blocks, view(tr.vars), 0); old = wire(V.frame, e, null);
+      bind(e, old.reg, view(tr.vars), false);
+      old.inner.classList.add("leave"); w.scr.appendChild(old.inner); L.out = old.inner;
+      if (tr.via === "push" || tr.via === "modal") w.inner.classList.add("pin");
+    }
+    if (m.sheetOut && !PS.reduce && V.scr[m.sheetOut.id] && m.T < m.sheetOut.t0 + .24) L.gone = sheet(m.sheetOut.id, view(m.sheetOut.vars), false);
+    if (m.sheet && V.scr[m.sheet]) L.sheet = sheet(m.sheet, M, true);
+    if (m.toast && m.T < m.toast.until){ e = el("div", "wb wb-toast r-" + m.toast.result, m.toast.text); L.toast = add(el("div", "pto"), e); over().appendChild(L.toast); }
+    IMGPOOL = null;
+    clear(hold); hold.appendChild(w.el); built = m.n;
+    if ((w.em ? w.em[1] : 0) !== lastEm) layout();
+  }
+  function rise(s, q){
+    s.scrim.style.opacity = q.toFixed(3);
+    if (s.dlg){ s.panel.style.opacity = q.toFixed(3); s.panel.style.transform = "scale(" + (.94 + .06 * q).toFixed(4) + ")"; }
+    else s.panel.style.transform = q < 1 ? "translateY(" + ((1 - q) * 100).toFixed(2) + "%)" : "none";
+  }
+  function frame(){
+    var T = m.T, tr = m.trans, p, q, o, g, a = null, b = null, i, st, pos, op, rp = -1, r, Wd, Hd;
+    if (!L) return;
+    if (L.out){                                        /* the screen left and the screen shown, each where the time puts it */
+      p = clamp((T - tr.t0) / tr.over, 0, 1); q = 1 - Math.pow(1 - p, 3); o = L.out.style; g = L.inn.style;
+      L.out.hidden = p >= 1;
+      if (tr.via === "push"){ o.transform = "translateX(" + (-q * 26).toFixed(2) + "%)"; o.opacity = (1 - q * .3).toFixed(3); g.transform = p < 1 ? "translateX(" + ((1 - q) * 100).toFixed(2) + "%)" : "none"; }
+      else if (tr.via === "back"){ o.transform = "translateX(" + (q * 100).toFixed(2) + "%)"; g.transform = p < 1 ? "translateX(" + (-(1 - q) * 26).toFixed(2) + "%)" : "none"; }
+      else if (tr.via === "modal") g.transform = p < 1 ? "translateY(" + ((1 - q) * 100).toFixed(2) + "%)" : "none";
+      else if (tr.via === "down") o.transform = "translateY(" + (q * 100).toFixed(2) + "%)";
+      else o.opacity = (1 - q).toFixed(3);
+    }
+    if (L.sheet){ p = PS.reduce ? 1 : clamp((T - m.sheetAt) / .28, 0, 1); rise(L.sheet, 1 - Math.pow(1 - p, 3)); }
+    if (L.gone){ p = clamp((T - m.sheetOut.t0) / .24, 0, 1); L.gone.box.hidden = p >= 1; rise(L.gone, 1 - p * p); }
+    if (L.toast){ L.toast.hidden = T >= m.toast.until; L.toast.style.opacity = Math.min(PS.reduce ? 1 : clamp((T - m.toast.t0) / .18, 0, 1), PS.reduce ? 1 : clamp((m.toast.until - T) / .25, 0, 1)).toFixed(3); }
+    if (F) for (i = 0; i < F.steps.length; i++){ st = F.steps[i]; if (st.pos && st.t0 <= T + 1e-9){ a = b; b = st; } }
+    if (!b){ cur.hidden = true; rip.hidden = true; cur.className = "cur"; cur.removeAttribute("style"); rip.removeAttribute("style"); }      /* nothing is left behind by a time that was shown before */
+    else {                                             /* the cursor of a walkthrough: it leaves when its step begins and presses when it arrives */
+      Wd = dev.offsetWidth; Hd = dev.offsetHeight;
+      p = PS.reduce ? 1 : ease((T - b.t0) / Math.max(b.tp - b.t0, .01));
+      pos = a ? [a.pos[0] + (b.pos[0] - a.pos[0]) * p, a.pos[1] + (b.pos[1] - a.pos[1]) * p] : b.pos;
+      op = (a || PS.reduce ? 1 : clamp((T - b.t0) / .2, 0, 1)) * clamp((F.dur - T) / .3, 0, 1);
+      if (T >= b.tp && b.kind !== "wait") rp = (T - b.tp) / .45;
+      q = rp >= 0 && rp < 1 ? rp : -1;
+      cur.hidden = op <= 0; cur.className = "cur k-" + (V.frame === "phone" ? "touch" : "pointer"); cur.style.opacity = op.toFixed(3);
+      cur.style.transform = "translate(" + (pos[0] * Wd).toFixed(2) + "px," + (pos[1] * Hd).toFixed(2) + "px) scale(" + (q >= 0 ? 1 - .14 * Math.sin(Math.PI * Math.min(1, q * 2.2)) : 1).toFixed(3) + ")";
+      rip.hidden = q < 0 || PS.reduce; rip.removeAttribute("style");
+      if (!rip.hidden){
+        r = 7 + 19 * (1 - Math.pow(1 - q, 3)); rip.style.opacity = (1 - q).toFixed(3);
+        rip.style.left = (pos[0] * Wd - r).toFixed(2) + "px"; rip.style.top = (pos[1] * Hd - r).toFixed(2) + "px"; rip.style.width = (2 * r).toFixed(2) + "px"; rip.style.height = (2 * r).toFixed(2) + "px";
+      }
+    }
+    caption();
+  }
+  function caption(){                                  /* under the device: the step of the walkthrough and its caption, or why there is none to play */
+    var text = null, n = 0, total = 0, i, st, key;
+    if (F) for (i = 0; i < F.steps.length; i++){ st = F.steps[i]; if (st.kind !== "wait") total++; if (st.t0 <= m.T + 1e-9){ if (st.kind !== "wait") n++; if (st.cap) text = st.cap; } }
+    key = F ? F.id + "\u0000" + n + "\u0000" + (PS.captions || bare ? S(text) : "") : "\u0000" + note;
+    if (key === capKey) return;
+    capKey = key; clear(capEl); capEl.className = "pi-cap" + (F ? "" : " idle");
+    if (F) add(capEl, el("span", "m", n + " / " + total), (PS.captions || bare) && text ? el("span", "ct", text) : null);
+    else capEl.appendChild(el("span", null, note || T("Try it")));
+  }
+  function elOf(q){
+    var reg = L && L.sheet ? L.sheet.reg : w ? w.reg : null, id = S(q.id);
+    if (!reg) return null;
+    return own(q, "region") ? reg[id + "\u0000" + S(q.region)] : own(q, "row") ? reg[id + "\u0001r" + q.row] : own(q, "item") ? reg[id + "\u0001i" + q.item] : q.action === true ? reg[id + "\u0001a"] : reg[id + "\u0001b"] || reg[id + "\u0000"] || reg[id];
+  }
+  function probe(mm, q){                               /* where a target sits on the device, as a fraction of it: measured on the screen as the walkthrough finds it */
+    var keep = m, e, a, b;
+    m = mm; paint(); frame(); e = elOf(rec(q)); m = keep;
+    if (!e || !w) return null;
+    a = w.el.getBoundingClientRect(); b = e.getBoundingClientRect();
+    return a.width && a.height && (b.width || b.height) ? [(b.left + b.width / 2 - a.left) / a.width, (b.top + b.height / 2 - a.top) / a.height] : null;
+  }
+  function busy(){ return m.q.length > 0 || (!PS.reduce && !!m.trans && m.T < m.trans.t0 + m.trans.over); }
+  function idle(){
+    var T = m.T, still = PS.reduce;
+    return !(F && live) && !m.q.length && !(m.toast && T < m.toast.until) && (still || (!(m.trans && T < m.trans.t0 + m.trans.over) && !(m.sheet && T < m.sheetAt + .28) && !(m.sheetOut && T < m.sheetOut.t0 + .24)));
+  }
+  function run(actions){                               /* a tap by hand: its actions start now, and the clock runs until all of it has settled */
+    m.chain = 0; m.total = 0; pSched(m, actions, m.T, false); pAdvance(m, m.T); paint(); frame();
+    if (!idle()) ui.wake(self);
+  }
+  function tap(q){
+    var hit;
+    if (F || bare || busy()) return;                   /* a walkthrough is playing, or the last tap has not settled: a tap is not queued behind it */
+    hit = pFind(m, q);
+    if (hit && can(hit.tap)) run(hit.tap);
+  }
+  function feed(T){                                    /* the steps of the walkthrough whose moment has come */
+    var st;
+    while (F && fi < F.steps.length && F.steps[fi].tp <= T + 1e-9){
+      st = F.steps[fi++]; pAdvance(m, st.tp);
+      if (st.acts){ m.chain = 0; pSched(m, st.acts, st.tp + .14, false); }
+    }
+  }
+  function step(dt){                                   /* the clock moved: returns false when nothing here is left to move */
+    var T = m.T + dt, end = false;
+    if (F && live){ feed(T); end = T >= F.dur; }
+    pAdvance(m, T);
+    if (end){ F = null; live = false; capKey = null; ui.changed(); }
+    if (m.n !== built || end) paint();
+    frame();
+    return !idle();
+  }
+  function nextIn(){                                   /* where motion is reduced the clock goes from one event to the next */
+    var T = m.T, n = Infinity;
+    function c(x){ if (x > T + 1e-6) n = Math.min(n, x); }
+    m.q.forEach(function(o){ c(o.t); });
+    if (F && live){ F.steps.forEach(function(s){ c(s.t0); c(s.tp); }); c(F.dur); }
+    if (m.toast) c(m.toast.until);
+    return n === Infinity ? .05 : n - T;
+  }
+  function flowOf(id){ var f = null; V.flows.forEach(function(x){ if (x.id === id) f = x; }); return f; }
+  function load(id){                                   /* a walkthrough always starts from the first screen and the initial values: that is what makes two variants comparable */
+    var f = flowOf(id);
+    F = null; live = false; fi = 0; capKey = null; seenOv = O(); note = "";
+    m = pFresh(V);
+    if (!f || !f.steps){ note = f && f.reason !== null ? W("not applicable") + ": " + f.reason : ""; paint(); frame(); return false; }
+    F = pCompile(V, f, probe);
+    m = pFresh(V); paint();
+    if (!F.steps.length){ F = null; frame(); return false; }
+    frame();
+    return true;
+  }
+  function stop(){ if (!F) return; F = null; live = false; capKey = null; frame(); }
+  function seek(t){                                    /* the frame at a time, rebuilt from the first step: the same whether the walkthrough played up to it or was asked for it */
+    if (!F) return 0;
+    live = false; m = pFresh(V); fi = 0; feed(t); pAdvance(m, t); paint(); frame();
+    return t;
+  }
+  function layout(){
+    var e = (w && w.em) || EM[V.frame], cw = stage.clientWidth - 32, ch;
+    if (cw <= 0) return;
+    lastEm = w && w.em ? w.em[1] : 0;
+    var top = bare ? 0 : 40, big = bare ? 30 : ui.big(box) ? 24 : 16;      /* the status and the stamp sit above the device, never on it */
+    if (!bare && !ui.big(box) && (ui.auto(box) || V.frame !== "phone")){      /* a narrow page, or a frame wider than tall: the stage takes the height of the device, not of the window */
+      ch = clamp(Math.min(cw / e[0], (window.innerHeight - 150) / e[1]), 2.5, big);
+      stage.style.height = Math.round(ch * e[1] + top + 24 + (V.frame === "phone" ? 0 : 32)) + "px";
+    } else stage.style.removeProperty("height");
+    ch = stage.clientHeight - (bare ? 150 : top + 20);
+    if (ch > 0) dev.style.setProperty("--wfs", clamp(Math.min(cw / e[0], ch / e[1]), 2.5, big).toFixed(2) + "px");
+  }
+  paint(); frame();
+  self = {el: box, V: V, step: step, nextIn: nextIn, layout: layout, stop: stop, seek: seek,
+    play: function(id){ if (!load(id)) return false; live = true; ui.wake(self); return true; },
+    select: function(id){ return load(id); },
+    reset: function(){ F = null; live = false; capKey = null; note = ""; seenOv = O(); m = pFresh(V); paint(); frame(); },
+    redraw: function(){ capKey = null; paint(); frame(); },
+    flow: function(){ return F && live ? F.id : null; }, has: function(id){ var f = flowOf(id); return !!f && !!f.steps; }, why: function(id){ var f = flowOf(id); return f ? f.reason : null; },
+    duration: function(){ return F ? F.dur : 0; }, time: function(){ return m.T; }, bare: function(on){ bare = on; capKey = null; },
+    state: function(){ return {screen: m.screen, sheet: m.sheet, step: fi, time: m.T}; }};
+  return self;
+}
+
+function prototype(){
+  var VARS = recs(D.variants).slice(0, 4).map(pVariant), PROD = rec(D.product), BR = rec(D.brief), JG = isRec(D.judge) ? D.judge : null, TRL = recs(D.trail).slice(0, 12), DEC = isRec(D.decision) ? D.decision : null;
+  var FLOWS = recs(D.flows).slice(0, 8).filter(function(f){ return typeof f.id === "string"; }), multi = VARS.length > 1, FRAME = pick(FRAMES, D.frame, "phone");
+  var narrowQ = typeof window.matchMedia === "function" ? window.matchMedia("screen and (max-width:860px)") : null, insts = [], panels = [], sections = O(), tabBtns = O(), order = [], bare = false, sel = null, px = null;
+  var CL = {list: [], raf: 0, timer: 0, last: 0}, top = el("header", "top"), tabsEl = el("nav", "tabs"), tools = el("div", "tools"), mainEl = el("main"), provB = recs(D.assets).length ? btn("ib", T("Provenance")) : null, hintB = btn("ib", T("Hint"));
+  var COUNTS = VARS.map(function(V){ var o = O(); V.flows.forEach(function(f){ o[f.id] = f.steps ? pCompile(V, f, null) : null; }); return o; });
+  var UI = {wake: wake, changed: refresh, auto: function(e){ return !!narrowQ && narrowQ.matches; }, big: function(e){ return !!px && px.contains(e); }};
+  PS.reduce = REDUCED;
+
+  /* The clock: one for the page. It runs while something moves (a screen sliding, a sheet, a toast, a wait, a
+     walkthrough) and stops by itself when nothing does. One animation frame at a time, or one timeout per event
+     where motion is reduced; cancelled when the tab is hidden. It is the only timer of the page. */
+  function wake(inst){ if (CL.list.indexOf(inst) < 0) CL.list.push(inst); run(); }
+  function run(){
+    if (CL.raf || CL.timer || bare || document.hidden || !CL.list.length) return;
+    if (PS.reduce) hop(); else { CL.last = window.performance.now(); CL.raf = window.requestAnimationFrame(tick); }
+  }
+  function tick(now){
+    var dt = clamp((now - CL.last) / 1000, 0, .1);
+    CL.raf = 0; CL.last = now;
+    CL.list = CL.list.filter(function(i){ return i.step(dt); });
+    if (CL.list.length) CL.raf = window.requestAnimationFrame(tick);
+  }
+  function hop(){
+    var n = Infinity;
+    CL.list.forEach(function(i){ n = Math.min(n, i.nextIn()); });
+    CL.timer = window.setTimeout(function(){
+      CL.timer = 0;
+      CL.list = CL.list.filter(function(i){ return i.step(n); });
+      if (CL.list.length) hop();
+    }, clamp(n * 1000, 40, 6000));
+  }
+  function still(){ if (CL.raf) window.cancelAnimationFrame(CL.raf); if (CL.timer) window.clearTimeout(CL.timer); CL.raf = 0; CL.timer = 0; }
+  function stopAll(){ insts.forEach(function(i){ i.stop(); }); refresh(); }
+  function refresh(){ panels.forEach(function(f){ f(); }); }
+  function layout(){ insts.forEach(function(i){ i.layout(); }); }
+  function show(v){
+    var id;
+    if (!sections[v]) return;
+    stopAll(); leave();
+    for (id in sections){ sections[id].classList.toggle("on", id === v); tabBtns[id].setAttribute("aria-selected", id === v ? "true" : "false"); }
+    window.scrollTo(0, 0); layout();
+  }
+  function leave(){ if (!px) return; px.classList.remove("px"); px = null; root.removeAttribute("data-px"); layout(); refresh(); }
+  function section(id, name){
+    var b = btn("tab"), s = el("section");
+    add(b, el("span", "tn", String(order.length + 1)), el("span", null, name)); b.setAttribute("role", "tab"); b.addEventListener("click", function(){ show(id); });
+    s.setAttribute("data-v", id); sections[id] = s; tabBtns[id] = b; order.push(id); tabsEl.appendChild(b); mainEl.appendChild(s);
+    return s;
+  }
+  function num(id){ return two(order.indexOf(id) + 1); }
+  function pbtn(label, ic){ var b = btn("pb2"); if (ic) b.appendChild(icon(ic)); b.appendChild(el("span", null, label)); return b; }
+  function mark(V){ var word = pStamp(V); return word ? el("span", "stp in" + (word === "Concept" ? " concept" : ""), W(word)) : null; }
+
+  /* the walkthroughs and the viewer's switches, for one device or for two played on the same clock */
+  function controls(list, grid, row){
+    var boxEl = el("div", "pp ctl" + (row ? " row" : "")), fbs = el("div", "fbs"), sw = el("div", "prow"), btns = [];
+    var stopB = pbtn(T("Stop"), "stop"), resetB = pbtn(T("Reset"), "restart"), capB = pbtn(T("Captions")), redB = pbtn(T("Reduce motion")), expB = grid ? pbtn(T("Expand"), "expand") : null;
+    FLOWS.forEach(function(f){
+      var b = btn("fb"), why = el("small");
+      add(b, icon("play"), add(el("span"), el("span", null, f.title), why));
+      b.addEventListener("click", function(){ stopAll(); list().forEach(function(i){ i.play(f.id); }); refresh(); });
+      fbs.appendChild(b); btns.push({b: b, id: f.id, why: why});
+    });
+    stopB.addEventListener("click", function(){ list().forEach(function(i){ i.stop(); }); refresh(); });
+    resetB.addEventListener("click", function(){ list().forEach(function(i){ i.reset(); }); refresh(); });
+    capB.addEventListener("click", function(){ PS.captions = !PS.captions; insts.forEach(function(i){ i.redraw(); }); refresh(); });
+    redB.addEventListener("click", function(){ PS.reduce = !PS.reduce; still(); insts.forEach(function(i){ i.redraw(); }); run(); refresh(); });
+    if (expB) expB.addEventListener("click", function(){
+      if (px === grid){ leave(); return; }
+      leave(); px = grid; grid.classList.add("px"); root.setAttribute("data-px", "1"); layout(); refresh();
+    });
+    panels.push(function(){
+      var id = null;
+      list().forEach(function(i){ if (i.flow()) id = i.flow(); });
+      btns.forEach(function(o){                        /* a walkthrough that exists on no device shown here cannot be played, and says why */
+        var has = list().some(function(i){ return i.has(o.id); }), r = !has && list()[0] ? list()[0].why(o.id) : null;
+        o.b.setAttribute("aria-pressed", o.id === id ? "true" : "false"); o.b.disabled = !has; o.why.hidden = has;
+        o.why.textContent = has ? "" : W("not applicable") + (r ? ": " + r : "");
+      });
+      stopB.disabled = !id; capB.setAttribute("aria-pressed", PS.captions ? "true" : "false"); redB.setAttribute("aria-pressed", PS.reduce ? "true" : "false");
+      if (expB){ expB.setAttribute("aria-pressed", px === grid ? "true" : "false"); clear(expB); add(expB, icon(px === grid ? "no" : "expand"), el("span", null, T(px === grid ? "Close" : "Expand"))); }
+    });
+    add(boxEl, add(el("div"), el("div", "hd", T("Walkthroughs")), fbs), add(sw, stopB, resetB, capB, redB, expB));
+    return boxEl;
+  }
+  /* what the people who decide read: the facts of each variant with where each was read, and what the page itself
+     counted by playing every walkthrough. The counted figures say that they are counted */
+  function facts(list){
+    var keys = [], seen = O(), t = el("table", "ft"), body = el("tbody"), tr, any = false;
+    list.forEach(function(V){ recs(V.v.facts).slice(0, 14).forEach(function(r){
+      var kind = pick(P_FACTS, r.kind, "other"), k = kind + "\u0000" + (kind === "other" ? S(r.label) : "");
+      if (!seen[k]){ seen[k] = 1; keys.push({k: k, kind: kind, label: kind === "other" ? S(r.label) : T(kind)}); }
+    }); });
+    if (list.length > 1){ tr = el("tr"); tr.appendChild(el("th")); list.forEach(function(V){ tr.appendChild(el("th", null, S(V.v.name))); }); t.appendChild(add(el("thead"), tr)); }
+    keys.forEach(function(key){
+      var row = el("tr"); row.appendChild(el("td", null, key.label));
+      list.forEach(function(V){
+        var r = null, td = el("td"), wg, line;
+        recs(V.v.facts).forEach(function(x){ var kind = pick(P_FACTS, x.kind, "other"); if (!r && kind + "\u0000" + (kind === "other" ? S(x.label) : "") === key.k) r = x; });
+        if (!r){ td.appendChild(el("span", "m", "-")); row.appendChild(td); return; }
+        wg = pick(["for","neutral","against"], r.weighs, null);
+        line = typeof r.source === "string" ? r.source + (typeof r.checked === "string" ? " · " + r.checked : "") : r.basis === "estimate" ? W("estimate") : "";
+        if (wg){ wg = el("i", "wg w-" + wg); wg.setAttribute("title", T(r.weighs)); }
+        add(td, add(el("div", "fv"), wg || el("i"), add(el("div"), el("b", null, r.value), key.kind === "built today" ? el("span", "tag q", W(pick(P_STATES, r.state, "planned"))) : null, r.decided_elsewhere === true ? el("span", "tag q", W("decided elsewhere")) : null)),
+            typeof r.note === "string" ? el("div", "fn", r.note) : null, line || typeof r.ref === "string" ? el("div", "fs", [line, S(r.ref)].filter(Boolean).join(" · ")) : null);
+        row.appendChild(td); any = true;
+      });
+      body.appendChild(row);
+    });
+    tr = el("tr", "gh"); tr.appendChild(add(el("td"), el("span", null, T("Walkthroughs") + " · " + W("counted from the prototype")))); tr.firstChild.setAttribute("colspan", String(list.length + 1)); body.appendChild(tr);
+    FLOWS.forEach(function(f){
+      var row = el("tr"); row.appendChild(el("td", null, f.title));
+      list.forEach(function(V){
+        var c = COUNTS[V.n][f.id], td = el("td"), why = null;
+        V.flows.forEach(function(x){ if (x.id === f.id) why = x.reason; });
+        if (!c) add(td, el("div", "na", W("not applicable")), why ? el("div", "fn nb", why) : null);
+        else td.appendChild(add(el("div", "cn"), add(el("span"), el("span", null, T("user actions") + " "), el("b", null, String(c.actions))), add(el("span"), el("span", null, T("screens") + " "), el("b", null, String(c.screens))),
+                                add(el("span"), el("span", null, T("things typed") + " "), el("b", null, String(c.typed)))));
+        row.appendChild(td);
+      });
+      body.appendChild(row);
+    });
+    return add(el("div", "tw"), add(t, body));
+  }
+  function sourcesOf(V){
+    var out = [], seen = O(), id, box2;
+    if (V.fid !== "wireframe" && typeof V.theme.source === "string") out.push(T("Design tokens") + ": " + V.theme.source + (typeof V.theme.checked === "string" ? " · " + V.theme.checked : ""));
+    for (id in V.scr) recs(V.scr[id].blocks).forEach(function(b){ var a = b.type === "image" && typeof b.asset === "string" ? ASSETS[b.asset] : null; if (a && !seen[b.asset]){ seen[b.asset] = 1; out.push(provText(a)); } });
+    box2 = add(el("div", "srcs in"), el("b", null, T("Sources of what is shown")), el("span", null, T("Fidelity") + ": " + T(V.fid)));
+    out.slice(0, 26).forEach(function(x){ box2.appendChild(el("span", null, x)); });
+    return box2;
+  }
+  function judge(){
+    var b = el("div", "jg"), a = rec(JG.assumes), c = rec(JG.if_it_changes);
+    add(b, add(el("div", "yes"), el("span", "k", T("Judge this")), el("p", "q", JG["this"])), add(el("div", "not"), el("span", "k", T("Not this")), el("p", "q", JG.not_this)));
+    if (isRec(JG.assumes)) add(b, add(el("div"), el("span", "k", T("Assumes")), el("p", "q2", a.decision), add(el("dl"), el("dt", null, T("Decided by")), el("dd", null, a.owner), el("dt", null, T("Held in")), el("dd", null, a.held_in))),
+        add(el("div"), el("span", "k", T("If it changes")), add(el("dl"), el("dt", null, T("What changes")), add(el("dd"), bullets(arr(c.changes).slice(0, 4))), el("dt", null, T("What does not")), add(el("dd"), bullets(arr(c.stays).slice(0, 4))))));
+    return b;
+  }
+
+  add(top, add(el("div", "brand"), el("b", null, PROD.name), typeof PROD.line === "string" ? el("span", null, PROD.line) : null), tabsEl, tools);
+  tabsEl.setAttribute("role", "tablist");
+  hintB.appendChild(icon("tap")); hintB.classList.add("xb"); hintB.addEventListener("click", hint); tools.appendChild(hintB);
+  if (provB){ provB.appendChild(icon("info")); provB.classList.add("xb"); provB.setAttribute("aria-pressed", "false"); provB.addEventListener("click", prov); tools.appendChild(provB); }
+  tools.appendChild(themeButton());
+  add(app, top, mainEl);
+  function prov(){ if (root.hasAttribute("data-prov")) root.removeAttribute("data-prov"); else root.setAttribute("data-prov", "1"); if (provB) provB.setAttribute("aria-pressed", root.hasAttribute("data-prov") ? "true" : "false"); }
+  function hint(){ if (root.hasAttribute("data-hint")) root.removeAttribute("data-hint"); else root.setAttribute("data-hint", "1"); }
+  document.addEventListener("animationend", function(ev){ if (ev.animationName === "hint") root.removeAttribute("data-hint"); });
+
+  /* 1. the brief: what this is about, the ways compared, the screens it starts from, and what to judge */
+  (function(){
+    var s = section("brief", T("Brief")), v = el("div", "pvw"), g = el("div", "pbr"), left = el("div"), refs = el("div", "refs"), cards = el("div", "pvs");
+    left.appendChild(el("h1", null, BR.headline));
+    arr(BR.context).slice(0, 3).forEach(function(x){ if (typeof x === "string") left.appendChild(el("p", "lead", x)); });
+    VARS.forEach(function(V, i){
+      var b = btn("pvc");
+      add(b, el("span", "no", two(i + 2)), el("b", null, V.v.name), add(el("span", "pvm"), status(V.v.status), mark(V)), el("p", null, V.v.line));
+      b.addEventListener("click", function(){ show("v" + i); });
+      cards.appendChild(b);
+    });
+    add(left, cards, srcLine(BR));
+    recs(BR.screens).slice(0, 3).forEach(function(x){
+      var role = pick(["today","reference","target"], x.role, "reference"), fr = pick(FRAMES, x.frame, FRAME), h = el("div", "wfh f-" + fr);
+      var f = wire(fr, typeof x.asset === "string" ? [{type: "image", asset: x.asset, fill: true}] : x.blocks, null);
+      pSkin(h, {theme: THEME, fid: pick(FIDS, D.fidelity, "wireframe")});
+      refs.appendChild(add(el("div", "ref"), add(el("div", "rk"), el("b", null, T(role === "today" ? "Today" : role === "target" ? "Target" : "Reference")), status(x.status)), add(h, f.el), el("p", null, x.caption)));
+    });
+    add(g, left, refs.firstChild ? refs : null); v.appendChild(g);
+    if (!refs.firstChild) g.classList.add("one");
+    if (JG) v.appendChild(judge());
+    s.appendChild(v);
+  })();
+  /* one section per variant: its name, the line that says what carries it, the device to try, its walkthroughs */
+  VARS.forEach(function(V, i){
+    var s = section("v" + i, S(V.v.name)), v = el("div", "pvw"), head = el("div", "pvh"), grid = el("div", "pvg"), inst = pInst(V, UI), inf = el("div", "pp inf");
+    add(head, el("span", "no", num("v" + i)), el("h1", null, V.v.name), status(V.v.status), typeof V.v.status_note === "string" ? el("span", "m", V.v.status_note) : null, el("p", "lead", V.v.line));
+    add(inf, add(el("div"), el("div", "hd", T("Facts")), facts([V])), sourcesOf(V));
+    add(grid, controls(function(){ return [inst]; }, grid, false), inst.el, inf);
+    add(v, head, grid); s.appendChild(v);
+    insts.push(inst); V.inst = inst;
+  });
+  /* the compare view: two devices on one clock, one set of walkthroughs, the facts and the counts with the variants as columns */
+  if (multi) (function(){
+    var s = section("compare", T("Compare")), v = el("div", "pvw"), grid = el("div", "cmpg f-" + FRAME), at = [0, 1], cols = [el("div", "cmpc"), el("div", "cmpc")], pair = [null, null], picks = el("div", "prow pks");
+    function put(k){
+      var V = VARS[at[k]], old = pair[k], inst = pInst(V, UI), j = old ? insts.indexOf(old) : -1;
+      if (old) old.stop();
+      if (j >= 0) insts[j] = inst; else insts.push(inst);
+      pair[k] = inst; clear(cols[k]);
+      add(cols[k], add(el("div", "pvh"), el("span", "no", num("v" + at[k])), el("h2", null, V.v.name), status(V.v.status)), inst.el);
+    }
+    put(0); put(1);
+    if (VARS.length > 2) [0, 1].forEach(function(k){
+      var seg = el("div", "seg");
+      VARS.forEach(function(V, i){
+        var b = btn(null); b.textContent = S(V.v.name); b.setAttribute("aria-pressed", at[k] === i ? "true" : "false");
+        b.addEventListener("click", function(){ var c; stopAll(); at[k] = i; put(k); for (c = 0; c < seg.children.length; c++) seg.children[c].setAttribute("aria-pressed", c === i ? "true" : "false"); layout(); refresh(); });
+        seg.appendChild(b);
+      });
+      picks.appendChild(add(el("div", "pk"), el("span", "m", T(k ? "Right" : "Left")), seg));
+    });
+    add(grid, cols[0], cols[1]);
+    add(v, add(el("div", "pvh"), el("span", "no", num("compare")), el("h1", null, T("Compare"))),
+        JG ? add(el("p", "jl"), add(el("span"), el("b", null, T("Judge this") + ": "), el("span", null, JG["this"])), add(el("span"), el("b", null, T("Not this") + ": "), el("span", null, JG.not_this))) : null,
+        picks.firstChild ? picks : null, controls(function(){ return pair; }, null, true), grid, add(el("div", "cmpf"), el("div", "hd", T("Facts")), facts(VARS)));
+    s.appendChild(v);
+  })();
+  if (TRL.length) (function(){
+    var s = section("trail", T("How we got here")), v = el("div", "pvw"), list = el("ol", "rm trl");
+    TRL.forEach(function(e){
+      var r = pick(["kept","dropped","learned"], e.result, "learned");
+      list.appendChild(add(el("li"), el("span", "no", S(e.date)), add(el("div"), add(el("div", "hd2"), el("b", null, e.tried), chip(T(r), r === "kept" ? "ok" : r === "dropped" ? "stop" : "info")), el("p", null, e.why)),
+          add(el("div", "er"), el("span", "k", T("Source")), el("div", null, e.source))));
+    });
+    add(v, add(el("div", "pvh"), el("span", "no", num("trail")), el("h1", null, T("How we got here"))), list); s.appendChild(v);
+  })();
+  if (DEC) (function(){
+    var s = section("decision", T("Decision")), v = el("div", "pvw"), opts = el("div", "cards col");
+    recs(DEC.options).slice(0, 4).forEach(function(x, j){ opts.appendChild(add(el("div", "card"), el("span", "no", String.fromCharCode(97 + j)), el("h3", null, x.label), el("p", null, x.text))); });
+    add(v, add(el("div", "pvh"), el("span", "no", num("decision")), el("h1", null, T("Decision"))),
+        add(el("div", "ask"), add(el("div", "card key"), el("span", "no", T("What is asked")), el("p", "q", DEC.ask),
+            add(el("dl", "kv"), el("dt", null, T("Asked of")), el("dd", null, DEC.of), el("dt", null, T("By when")), el("dd", null, DEC.by), el("dt", null, T("If nobody decides")), el("dd", null, DEC["default"]))), opts), srcLine(DEC));
+    s.appendChild(v);
+  })();
+
+  document.addEventListener("keydown", function(ev){
+    var k = ev.key;
+    if (bare || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (k === "Escape") leave();
+    else if (k === "p" || k === "P") prov();
+    else if (k === "h" || k === "H") hint();
+  });
+  document.addEventListener("visibilitychange", function(){ if (document.hidden){ still(); stopAll(); } else run(); });
+  window.addEventListener("resize", layout);
+  window.addEventListener("beforeprint", layout);
+  if (typeof window.matchMedia === "function" && typeof window.matchMedia("print").addEventListener === "function") window.matchMedia("print").addEventListener("change", layout);
+  show("brief"); refresh();
+  expose({get ready(){ return PENDING === 0; }, mode: "prototype", aspect: null, frame: null, scenarios: Object.freeze([]),
+          variants: Object.freeze(VARS.map(function(V){ return V.id; })), flows: Object.freeze(FLOWS.map(function(f){ return f.id; })),
+          get duration(){ return sel ? sel.duration() : 0; }, get poster(){ return sel ? Math.max(0, sel.duration() - .6) : 0; },
+          scenario: function(){ return false; },
+          flow: function(id, variant){                 /* choose the walkthrough the renderer will step: one flow of one variant, from its first screen */
+            var V = null, f = null;
+            VARS.forEach(function(x, i){ if (!V && (typeof variant === "string" ? x.id === variant : i === 0)) V = x; });
+            if (!V) return false;
+            V.flows.forEach(function(x){ if (!f && x.steps && (typeof id === "string" ? x.id === id : true)) f = x; });
+            if (!f) return false;
+            still(); show("v" + V.n);
+            if (!V.inst.select(f.id)) return false;
+            sel = V.inst; sel.seek(0); return true;
+          },
+          seek: function(t){ return sel ? sel.seek(clamp(N(t, 0), 0, sel.duration())) : 0; },
+          chrome: function(on){                        /* false: the device alone, the caption as a lower third, the status and the stamp in their corners */
+            var t = sel ? sel.time() : 0;
+            bare = on === false; still(); leave();
+            if (bare){ root.setAttribute("data-pbare", "1"); root.setAttribute("data-still", "1"); } else { root.removeAttribute("data-pbare"); root.removeAttribute("data-still"); }
+            insts.forEach(function(i){ i.bare(bare); }); layout();
+            if (sel) sel.seek(t);
+            return !bare;
+          }});
+}
+
+if (D.mode === "direction") deck(); else if (D.mode === "clip") clip(); else if (D.mode === "prototype") prototype(); else demo();
 applyTheme();
 })();
 </script>
@@ -3652,7 +5490,8 @@ def main() -> None:
         t = load(theme, "theme file")
         if isinstance(d, dict):
             d = dict(d, theme=t.get("theme", t) if isinstance(t, dict) else t)
-    problems = validate(d)
+    seen = read(d)
+    problems = seen.P
     assets, more = read_assets(d, folder) if isinstance(d, dict) else ({}, [])
     problems += more
     if problems:
@@ -3670,10 +5509,18 @@ def main() -> None:
         f = d["feature"]
         line = (f"clip {d['aspect']}, {d['stage']['kind']} stage, {len(d['steps'])} steps, {d['duration']:g} s, feature {f['id']} ({f['state']}"
                 f"{', ' + f['release'] if 'release' in f else ''}), fidelity {d.get('fidelity', 'wireframe')}" + (f", {len(assets)} image(s)" if assets else ""))
+    elif d["mode"] == "prototype":
+        line = (f"prototype, {d['frame']} frame, {len(d['variants'])} variant(s), {len(d['flows'])} walkthrough(s), fidelity "
+                f"{', '.join(sorted({x.get('fidelity', d.get('fidelity', 'wireframe')) for x in d['variants']}))}" + (f", {len(assets)} image(s)" if assets else ""))
     else:
         line = f"direction, {len(d['pages'])} pages in {len(d['chapters'])} chapter(s), stamp {d['stamp']}"
     if a.check:
         print(f"ok   {safe(src)}: {line}")
+        for vid, counts, never in seen.counts:             # what the page will show as counted from the prototype, said here too
+            for fid, c in counts.items():
+                print(f"counted  {safe(vid, 40)} / {safe(fid, 40)}: user actions {c['actions']}, screens {c['screens']}, things typed {c['typed']}, ends on {safe(c['ends'], 40)}")
+            for fid in never:
+                print(f"counted  {safe(vid, 40)} / {safe(fid, 40)}: not applicable")
         if reg is not None:
             if d["mode"] != "clip":
                 sys.exit("--register compares a clip with the register of rendered clips: this data file is not a clip")

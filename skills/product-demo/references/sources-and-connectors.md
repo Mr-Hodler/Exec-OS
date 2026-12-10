@@ -1,6 +1,6 @@
 # Sources and connectors: where real material comes from
 
-Read before a demonstration or a clip is meant to look like the product, or to say where a feature stands: before reading the design tool, the code host, the tracker, a running build or the repository.
+Read before a demonstration, a clip or a prototype is meant to look like the product, or to say where a feature or a way of building stands: before reading the design tool, the code host, the tracker, a running build or the repository.
 
 ## The rule
 
@@ -28,7 +28,7 @@ How to work it:
 1. Ask the owner which file and which page hold the flow. Never browse a workspace.
 2. Read the variables first. Map them once to the theme and show the mapping to the owner: a colour is taken as it is, never adjusted to taste. Variables alone give the `styled` rung, with no image at all.
 3. Export only the frames the steps need, as PNG at the size the frame was designed for, each under the size cap of the engine. Save them in the assets folder under a plain name.
-4. Measure the regions on the frame itself: the position and size of the element, divided by those of the frame. A region the cursor clicks is the element, not the area around it.
+4. Measure the regions on the frame itself: the position and size of the element, divided by those of the frame. A region the cursor clicks is the element, not the area around it. Where the tool returns the bounds of layers, compute instead of measuring: with the frame's bounds and a layer's, in the same units, `x = (layer.x - frame.x) / frame.width * 100`, `y = (layer.y - frame.y) / frame.height * 100`, `w = layer.width / frame.width * 100`, `h = layer.height / frame.height * 100`, rounded to two decimals. Take absolute bounds for a nested layer and the visible box of a clipped one; the export scale does not matter.
 5. A frame holding a real person's name, photo, message or amount is not exported: ask the owner for the version with invented content, or redraw that screen as a wireframe.
 6. A design frame is a design, not the product: where the build differs, the clip of a `released` feature is made from the build.
 
@@ -48,6 +48,8 @@ A clip is about one feature. Its `feature` object is filled from what is read, n
 - Where `engineering-report` has a dossier of the subject, its state table and its date are read first, and the code host confirms the one feature. Where Founder-OS `product-manager` holds the product state, a difference between the two is printed in the reply, and the code host's version goes on the clip.
 - A deploy behind a flag, to some users only, is `merged`, not `released`, unless the owner states that the audience of the clip has it.
 - The issue's own description is a pointer to the job to be done. The job is written in the user's words and confirmed by the owner of the product, not copied from a ticket.
+
+**A prototype that compares ways of building** reads the same table once per variant, and the answer goes into that variant's `built today` row with its `state`, its `source` and the date. One branch or one change per variant, named in `ref`; a way spread over several is named by its folder. What the branch needs and what it would take become `dependency` and `effort` rows, each with its source or the word `estimate`. A variant for which nothing is found is `planned`, and the row says where it was looked for (`references/prototype.md`).
 
 ## A running build: screens captured by real navigation
 
@@ -72,4 +74,4 @@ Where no design tool is connected, the repository often holds the same facts: a 
 
 ## What the engine checks, and what it cannot
 
-The engine checks the form: an asset is a PNG, a JPEG or a WebP by its own bytes, inside the assets folder, under the size caps, not a link; every asset shown has a kind, a source and a date; a `released` feature names its release; the fidelity declared matches what is on the stage. It cannot check that a source is true. That is the independent pass: the reader opens the source named and confirms the state, the frame and the date.
+The engine checks the form: a region lies inside its image; an asset is a PNG, a JPEG or a WebP by its own bytes, inside the assets folder, under the size caps, not a link; every asset shown has a kind, a source and a date; a `released` feature names its release; the fidelity declared matches what is on the stage. It cannot check that a source is true. That is the independent pass: the reader opens the source named and confirms the state, the frame and the date.

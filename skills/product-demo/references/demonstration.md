@@ -30,6 +30,7 @@ The fidelity of the page is declared and true (`fidelity`): `wireframe` blocks; 
 - Move through a flow with `show` and a transition: `slide` for going deeper, `fade` for a result arriving, `cut` for the rest.
 - The viewer turns on the provenance of each image with `p`. A rendering carries its tag always.
 - Do not mix rungs to flatter: a real first screen followed by an invented result is a wireframe scenario, and says so on the invented screen.
+- A scenario is watched. When the viewer must tap through the product themselves, or choose between two ways of building it, it is a prototype (`references/prototype.md`): the same blocks and the same images, with state and actions.
 
 ## Camera, cursor, typing, rings
 
