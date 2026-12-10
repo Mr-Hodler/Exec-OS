@@ -2,6 +2,21 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.18.0] - 2026-12 - product-demo: feature clips rendered to video, real screens, hardware, and the hand-off to marketing
+
+The owner's request: the short product animations posted with an update, really linked to a feature in the pipeline, so that marketing, development and the demo are one chain.
+
+- **A third mode, Clip.** One feature, one job to be done, six to twenty seconds: an opening frame, the action done by a cursor, the result held, an end card. Camera, cursor, typing, highlight and a caption of seven words at most, on any stage. Four aspects (16:9, 1:1, 4:5, 9:16). The validator enforces the structure and the timings.
+- **Linked to the feature, and honest about it.** A clip carries its feature: id, state (`planned`, `in build`, `merged`, `released`), release, references, where and when the state was read. The stamp follows the state ("Concept", "Coming soon", none) and no key switches it off.
+- **Rendered.** New `scripts/render_clip.py`: frame by frame from the built page with the network off, to MP4, WebM, GIF and a poster; the same clip rendered twice gives identical frames. Any scenario of a demonstration can be rendered the same way. It is the only script that needs a headless browser and an encoder, and it installs nothing.
+- **Real screens.** Fidelity is a ladder that says what it is: wireframe, styled (the product's tokens on the blocks), captured (a frame from the design tool or a screenshot of a build, embedded from an assets folder with its source and date). Images are checked by content, never by name; a rendering is always tagged on its face.
+- **A stage for hardware:** parts from a closed list of shapes, exploded view, rotation, indicators, callouts, dimension lines.
+- **Sources and connectors** (`references/sources-and-connectors.md`): the design tool, the code host and tracker, a build on a test copy, the repository; read-only, detected, never assumed; never production, never a screen with a real person's data.
+- **Generated media** (`references/media-generation.md`): code first, the owner's own photos second, a generation service third and only on the owner's yes to each batch with its cost; no real person, no third party's mark, every output tagged as a rendering.
+- **The feature kit and the clip register.** For marketing: the clips, the poster, five lines of facts. `clips.json` records what each clip was rendered from; a clip whose feature or source changed since is reported stale. Founder-OS `marketing-ops` writes and publishes; `product-manager` proposes a clip per release highlight.
+- **Demonstrations gain** a link to a scenario and a time, a tour through the scenarios, presenter notes, and a print with every scenario.
+- **Fixed:** status words could be renamed through `labels`; they are now the engine's.
+
 ## [v0.17.0] - 2026-12 - product-demo: the product shown in use, or as a choice to make; the security findings on the CSO desk closed
 
 **New skill: `product-demo`.** From two pages the owner had made by hand for two products. One engine (`scripts/build_demo.py`, standard library, no network) and one data file the skill writes; two modes.

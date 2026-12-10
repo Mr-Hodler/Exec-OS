@@ -10,6 +10,8 @@ It is **internal by default** (`standards/safe-operation.md`, R3): it holds opti
 
 **The stamp.** `draft` until every blocking question of the intake is answered and every objection is `answered` or `moved`; then `final`.
 
+**What a deck does not take from the other modes.** Its screens are drawings: a deck has no assets, no camera and no cursor, and is not rendered to video. A proposed flow that needs to be seen moving is a clip of a `planned` feature, stamped as a concept (`references/clips.md`), shown beside the deck. The status words on a page are the engine's own, in the language of the page: `labels` translates the rest.
+
 ## Structure
 
 1. **One question.** The cover's title is the question the meeting answers, written as a question. Two lines under it say what the deck does and what it does not (nothing here is built, every screen is a drawing).

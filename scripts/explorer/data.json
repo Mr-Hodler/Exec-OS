@@ -167,9 +167,11 @@
    "q": "How do I show the product in use, or the choice about it, before or beside the real thing?",
    "reach": [
     "A customer, a partner or an investor has to see the product do something, and it is not ready to be shown live",
+    "Marketing needs a ten-second clip of a new feature for a post, in the right aspect, without waiting for a video team",
     "A team has to decide which product to build, and slides of text do not settle it",
     "You need scenarios a person can play, pause and scrub, not a recorded video",
-    "Someone asks what exists today and what is still the target"
+    "Someone asks what exists today and what is still the target",
+    "A demo has to look like the product: real screens from the design tool or from a build, not grey boxes"
    ],
    "nf": [
     {
@@ -191,15 +193,20 @@
     {
      "w": "what is built and running, read from the repository",
      "o": "engineering-report"
+    },
+    {
+     "w": "the words of the post, the channel plan and publishing",
+     "o": "Founder-OS marketing-ops"
     }
    ],
    "gives": [
     "Demonstration: scenarios played on a timeline over a map, an app screen or a service flow, with how it works, why it matters and a comparison",
     "A switch between the target product and what is built today, with a status per scenario",
+    "Clip: one feature in six to twenty seconds, rendered to MP4, GIF and poster, stamped with the feature's state, with the facts sheet marketing writes from",
     "Direction: a paged decision deck, one question, chapters that each end in a decision, objections with their answers, wireframes of patterns with sources",
     "One data file and one self-contained page, in the product's own design system"
    ],
-   "rule": "<b>Everything simulated says so, and what is built today is never left out for an outside audience.</b> A scenario also shows where the product stops; the comparison keeps the columns where others win.",
+   "rule": "<b>Everything simulated says so, and a feature that is not released is never shown as released.</b> The stamp follows the state read at the code host and cannot be switched off; what is built today is never left out for an outside audience.",
    "feeds": [
     "collateral-pitch-ops",
     "investor-pitch-ops"

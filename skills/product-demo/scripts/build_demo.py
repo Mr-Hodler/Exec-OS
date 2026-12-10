@@ -4,18 +4,30 @@
     python3 -B build_demo.py product-demo-<slug>.json product-demo-<slug>.html   # build the page
     python3 -B build_demo.py product-demo-<slug>.json --check                    # validate only, list every problem
     python3 -B build_demo.py data.json out.html --theme theme.json               # skin it with a product's own tokens
+    python3 -B build_demo.py data.json out.html --assets folder                  # the images it may embed (default: <data name>-assets)
+    python3 -B build_demo.py data.json --check --register clips.json             # also say which rendered clips are now stale
 
-Two modes, chosen by the data's `mode`:
+Three modes, chosen by the data's `mode`:
   demonstration  the product in use: scenarios played on a simulated stage (a map of moving things, a device
                  with wireframe screens, or a flow of boxes and links), the decision the product takes, the log,
                  a player with a timeline; then how it works, why it matters, compared; and what is built today.
   direction      a paged deck for a group that must decide which product to build: a cover with one question,
                  chapters that each ask a decision, comparisons, objections, patterns with sources, options,
                  proposed screens, the decision asked, the order of what ships.
+  clip           one feature, one job to be done, six to thirty seconds, made to be posted: an opening frame, the
+                 action with a cursor and a camera, the result held, an end card. It carries the state of the feature
+                 as it was read at the code host, and stamps every frame of a feature that is not released.
+
+The stage is a map, a screen, a flow or an object (a physical product drawn from a closed list of shapes). A screen
+may be a wireframe, the same wireframe wearing the product's tokens, or a real image: a frame exported from the design
+tool or a screenshot of a build, embedded from an assets folder with where it came from.
 
 One self-contained file: no network (a content security policy forbids it), no dependency, opens from disk in any
 browser and prints. The data is embedded as JSON and drawn by the script inside the page; nothing from the data is
-ever inserted as markup, no address is built from it, and nothing is stored in the browser. Every key is named in
+ever inserted as markup, no address is built from it (the page writes only its own fragment: a page number, or the
+plain id of a scenario and a time), and nothing is stored in the browser. An image is embedded by this script from
+the bytes of a file it checked, never from a string of the data. The page exposes one small fixed interface,
+`window.productDemo` (ready, duration, seek, chrome), so that scripts/render_clip.py can step it frame by frame. Every key is named in
 a closed list here: an unknown key, an id that does not resolve, a figure without its source, a scenario that ends
 without a decision, a comparison the product wins in every column, a value shaped like a secret: all are refused,
 and nothing is written. references/data-schema.md is the schema in prose.
@@ -26,13 +38,15 @@ That design follows the unslop method by Damir Sokolovsky (@heydamir), licensed 
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+import os
 import re
 import sys
 import unicodedata
 from pathlib import Path
 
-MODES = ("demonstration", "direction")
+MODES = ("demonstration", "direction", "clip")
 # What is real and what is not, wherever something is shown that a viewer could take for the product itself.
 STATUSES = ("live", "built", "in test", "simulated", "designed", "planned")
 AUDIENCES = ("investor", "customer", "partner", "press", "internal")
@@ -40,7 +54,20 @@ OUTSIDE = ("investor", "customer", "partner")           # in front of these, "bu
 TONES = ("ok", "warn", "stop", "info", "dim")
 VERDICTS = ("ok", "warn", "stop", "info")
 BASES = ("estimate", "simulated")
-STAGES = ("map", "screen", "flow")
+STAGES = ("map", "screen", "flow", "object")
+ASPECTS = ("16:9", "1:1", "4:5", "9:16")               # a clip is laid out for one of these; one aspect per channel
+FIDELITIES = ("wireframe", "styled", "captured")       # blocks, blocks wearing the product's tokens, a real image
+FEATURE_STATES = ("planned", "in build", "merged", "released")
+ASSET_KINDS = ("design frame", "build screenshot", "rendering", "photo")
+REAL_KINDS = ("design frame", "build screenshot", "photo")     # a rendering is never proof of the product
+VIAS = ("cut", "fade", "slide")
+CURSORS = ("pointer", "touch")
+PART_SHAPES = ("rect", "rounded", "circle", "line", "polygon", "image")
+PART_FILLS = ("body", "shell", "dark", "accent", "glass", "metal", "none")
+LIGHTS = ("ok", "warn", "stop", "info", "off")
+SIDES = ("left", "right", "top", "bottom")
+RADII = ("button", "card", "input", "chip", "modal", "toast")
+PRINTS = ("current", "all scenarios")
 FRAMES = ("phone", "desktop", "panel")
 SHAPES = ("circle", "square", "triangle", "diamond")
 ZONE_STATES = ("idle", "watch", "alert", "ok")
@@ -58,23 +85,30 @@ BLOCKS = {
     "list": (("rows",), ()), "card": ((), ("title", "text", "blocks")), "button": ((), ("label", "kind")),
     "chips": ((), ("items", "count", "active")), "input": ((), ("label", "value", "placeholder")), "toggle": ((), ("label", "on")),
     "figure": (("value",), ("label",)), "chart": (("values",), ("kind", "label")), "tabs": ((), ("items", "count", "active")),
-    "toast": (("text",), ("result",)), "modal": (("title",), ("text", "actions")),
+    "toast": (("text",), ("result",)), "modal": (("title",), ("text", "actions")), "image": (("asset",), ("fill", "regions")),
 }
 ROW_KEYS = ("title", "sub", "amount", "avatar", "tone")
 # The fixed words of the page. A `labels` object may translate them; nothing else on the page is translated.
 LABEL_KEYS = (
     "How it works", "Why it matters", "Compared", "Target product", "Built today", "Scenarios", "Where it stops", "Decision", "No decision yet", "Log", "Nothing logged yet",
-    "Play", "Pause", "Restart", "Speed", "Timeline", "Everything shown is the target product, simulated.", "Never done", "Source", "checked", "estimate", "simulated",
-    "Today", "With the product", "Legend", "full", "partial", "none", "unknown", "live", "built", "in test", "designed", "planned", "use case", "customer case",
+    "Play", "Pause", "Restart", "Speed", "Timeline", "Never done", "Source", "checked",
+    "Today", "With the product", "Legend", "full", "partial", "none", "unknown", "use case", "customer case",
     "Light", "Dark", "Draft", "Final", "Index", "Previous", "Next", "Close", "Recommended", "Gains", "Costs", "What is asked", "Asked of", "By when", "If nobody decides",
     "Earns", "Said against", "Answer", "answered", "open", "moved to chapter", "To confirm", "Record", "Evidence", "Decision asked", "Dates from",
+    "Tour", "Notes", "Provenance", "Sources of what is shown", "Scenarios and their decisions", "Fidelity", "wireframe", "styled", "captured",
+    "design frame", "build screenshot", "photo", "Design tokens", "Feature", "Controls", "read",
 )
-THEME_KEYS = {"name", "mode", "accent", "accent_ink", "neutral", "font", "mono", "radius"}
+# The words that say what is real. They are the engine's: the page takes them from its own table for the page's `lang`
+# (en, it, de, fr, es, pt), never from `labels`, so that no data file can turn "simulated" or "coming soon" into something softer.
+OWN_WORDS = (*STATUSES, *BASES, "Everything shown is the target product, simulated.", "Coming soon", "Concept", "Rendering", "in build", "merged", "released")
+THEME_KEYS = {"name", "mode", "accent", "accent_ink", "neutral", "font", "mono", "display", "radius", "radii", "surface", "source", "checked"}
 THEME_MODES = ("dark", "light", "auto")
 THEME_NEUTRALS = ("graphite", "warm", "ink")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 FONT = re.compile(r"[A-Za-z0-9 ,'\"-]{1,120}")
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,39}")
+ASSET_FILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}")          # one file name: no folder, no way up
+REF = re.compile(r"[A-Za-z0-9#][A-Za-z0-9#_./@ -]{0,59}")            # an issue, a change, a branch, a release: kept as text
 RESERVED = {"constructor", "prototype", "hasOwnProperty", "toString", "valueOf"}
 LANG = re.compile(r"[a-z]{2,3}(-[A-Z]{2})?")
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -82,9 +116,12 @@ MONTH = re.compile(r"\d{4}-\d{2}(-\d{2})?")
 HHMM = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 S, M, L = 80, 180, 700                                   # caps: a label, a title or a line, a paragraph
 MAX_BYTES, MAX_STR, MAX_T = 2_000_000, 900, 900
+MAX_ASSET, MAX_ASSETS, MAX_SIDE = 1_500_000, 6_000_000, 8000    # one image, all the images of a page, the side of an image in pixels
+CLIP_MIN, CLIP_MAX, HOLD, CAPTION_WORDS = 6, 30, 1.5, 7         # a clip in seconds; how long its result is held; a lower third in words
 # A figure in prose: a percentage, a multiple, an amount of money, a quantity in thousands or millions.
 FIGURE = re.compile(r"(?<![A-Za-z0-9])(?:[$€£]\s?\d|(?:CHF|EUR|USD|GBP)\s?\d|\d[\d.,']*\s?(?:%|x\b|[kKM]\b|bn\b|(?:CHF|EUR|USD|GBP)\b))")
-ADDRESS = re.compile(r"[A-Za-z][A-Za-z0-9+.-]{1,20}://|\bwww\.[A-Za-z0-9-]+\.|\b(?:javascript|data|vbscript|file|mailto)\s*:", re.I)
+ADDRESS = re.compile(r"[A-Za-z][A-Za-z0-9+.-]{1,20}://|\bwww\.[A-Za-z0-9-]+\.|\b(?:javascript|vbscript)\s*:|\bdata\s*:\s*[a-z]+/[a-z0-9.+-]+\s*[;,]"
+                     r"|\bfile\s*:\s*[/\\]|\bmailto\s*:\s*[^\s@]+@", re.I)
 # A net, not a guarantee: shapes of values that have no place in a demonstration.
 TOKEN_SHAPES = re.compile(
     r"-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----"
@@ -121,6 +158,8 @@ class V:
 
     def __init__(self) -> None:
         self.P: list[str] = []
+        self.assets: dict | None = None        # id -> asset, where the mode has assets; None where it has none
+        self.used: set = set()                 # the assets a block or a part shows
 
     def err(self, where: str, msg: str) -> None:
         if len(self.P) < 200:
@@ -287,13 +326,21 @@ def check_theme(t, v: V, where: str = "theme") -> None:
     v.text(t, "name", where, 60)
     v.enum(t, "mode", where, THEME_MODES)
     v.enum(t, "neutral", where, THEME_NEUTRALS)
-    for k in ("accent", "accent_ink"):
+    for k in ("accent", "accent_ink", "surface"):
         if k in t and not (isinstance(t[k], str) and HEX.fullmatch(t[k])):
             v.err(where, f"'{k}' is a colour written as #rrggbb")
-    for k in ("font", "mono"):
+    for k in ("font", "mono", "display"):
         if k in t and not (isinstance(t[k], str) and FONT.fullmatch(t[k])):
             v.err(where, f"'{k}' is a list of font names: letters, digits, spaces, commas, quotes and hyphens, at most 120 characters")
     v.num(t, "radius", where, 0, 20, whole=True)
+    if "radii" in t and v.obj(t["radii"], where + ".radii", (), RADII):
+        for k in t["radii"]:
+            v.num(t["radii"], k, where + ".radii", 0, 40)
+    v.text(t, "source", where, M)
+    if "checked" in t and not (isinstance(t["checked"], str) and MONTH.fullmatch(t["checked"])):
+        v.err(where, "'checked' is the date the tokens were read: YYYY-MM or YYYY-MM-DD")
+    if ("source" in t) != ("checked" in t):
+        v.err(where, "'source' and 'checked' go together: where the tokens were read, and when")
 
 
 # ---------------------------------------------------------------- wireframes
@@ -364,6 +411,23 @@ def check_block(b: dict, v: V, w: str, nested: bool = False) -> None:
         v.enum(b, "result", w, VERDICTS)
     elif t == "modal":
         v.texts(b, "actions", w, 1, 2, 40)
+    elif t == "image":
+        if nested:
+            v.err(w, "an image sits at the top level of a screen, not inside a card")
+        if v.assets is None:
+            v.err(w, "an image block belongs to the screen stage of a demonstration or a clip")
+        elif v.ref(b, "asset", w, v.assets, "asset"):
+            v.used.add(b["asset"])
+        v.flag(b, "fill", w)
+        regs = v.rows(b, "regions", w, 1, 16)
+        for r, rw in regs:
+            if v.obj(r, rw, ("id", "x", "y", "w", "h"), ("paper", "ink")):
+                if all([v.num(r, k, rw, 0, 100) for k in ("x", "y", "w", "h")]) and (r["w"] <= 0 or r["h"] <= 0 or r["x"] + r["w"] > 100.001 or r["y"] + r["h"] > 100.001):
+                    v.err(rw, "a region lies inside the image, in percent of it: 'w' and 'h' above 0, 'x' + 'w' and 'y' + 'h' at most 100")
+                for k in ("paper", "ink"):
+                    if k in r and not (isinstance(r[k], str) and HEX.fullmatch(r[k])):
+                        v.err(rw, f"'{k}' is a colour written as #rrggbb: the field and its text, for what is typed over the image")
+        v.ids(regs, "region")
 
 
 def check_wire(x, v: V, where: str) -> None:
@@ -400,11 +464,175 @@ def check_diagram(x, v: V, where: str, live: bool) -> tuple[dict, dict]:
     return known, (v.ids(links, "link") if live else {})
 
 
+# ---------------------------------------------------------------- assets, the object stage, the layer over the stage
+
+def check_assets(d: dict, v: V) -> dict:
+    """The images a page may show. Each names one file of the assets folder, says what kind of image it is, where it came
+    from and when. The file itself is read and checked by read_assets, from its own bytes."""
+    rows = v.rows(d, "assets", "data", 1, 12)
+    for a, w in rows:
+        if v.obj(a, w, ("id", "file", "kind", "source", "captured"), ("alt",)):
+            if not (isinstance(a.get("file"), str) and ASSET_FILE.fullmatch(a["file"]) and ".." not in a["file"]):
+                v.err(w, "'file' is the name of one file inside the assets folder: letters, digits, dot, hyphen, underscore; no folder, no '..'")
+            v.enum(a, "kind", w, ASSET_KINDS)
+            v.text(a, "source", w, M)
+            v.text(a, "alt", w, 140)
+            if not (isinstance(a.get("captured"), str) and MONTH.fullmatch(a["captured"])):
+                v.err(w, "'captured' is the date the image was exported, captured or generated: YYYY-MM or YYYY-MM-DD")
+    return v.ids(rows, "asset")
+
+
+def pair(q, w: float, h: float, lo: float = 0) -> bool:
+    return (isinstance(q, list) and len(q) == 2 and not any(isinstance(c, bool) or not isinstance(c, (int, float)) or c != c for c in q)
+            and lo <= q[0] <= w and lo <= q[1] <= h)
+
+
+GEOMETRY = {"rect": ("x", "y", "w", "h"), "rounded": ("x", "y", "w", "h"), "circle": ("cx", "cy", "r"), "line": ("x1", "y1", "x2", "y2"),
+            "polygon": ("points",), "image": ("asset", "x", "y", "w", "h")}
+
+
+def check_part(p, v: V, w: str, W: float, H: float) -> None:
+    """One part of a physical product: a shape from a closed list, or an image. No path string is ever read."""
+    if not isinstance(p, dict) or p.get("shape") not in PART_SHAPES:
+        v.err(w, f"'shape' is one of: {', '.join(PART_SHAPES)}")
+        return
+    shape = p["shape"]
+    v.obj(p, w, ("id", "shape", *GEOMETRY[shape]), ("label", "layer", "explode", "pivot", *(("fill",) if shape != "image" else ()),
+                                                     *(("r",) if shape == "rounded" else ()), *(("stroke",) if shape == "line" else ())))
+    v.text(p, "label", w, 40)
+    v.num(p, "layer", w, 0, 9, whole=True)
+    v.enum(p, "fill", w, PART_FILLS)
+    for k in GEOMETRY[shape]:
+        if k in ("x", "cx", "x1", "x2"):
+            v.num(p, k, w, 0, W)
+        elif k in ("y", "cy", "y1", "y2"):
+            v.num(p, k, w, 0, H)
+        elif k in ("w", "h"):
+            v.num(p, k, w, .1, W if k == "w" else H)
+        elif k == "r":
+            v.num(p, k, w, .1, max(W, H))
+    if shape == "rounded":
+        v.num(p, "r", w, 0, max(W, H))
+    if shape == "line":
+        v.num(p, "stroke", w, .5, 12)
+    if shape == "polygon" and not (isinstance(p.get("points"), list) and 3 <= len(p["points"]) <= 24 and all(pair(q, W, H) for q in p["points"])):
+        v.err(w, "'points' is a list of 3 to 24 [x, y] pairs inside the plane")
+    if shape in ("rect", "rounded", "image") and all(isinstance(p.get(k), (int, float)) and not isinstance(p.get(k), bool) for k in ("x", "y", "w", "h")) \
+            and (p["x"] + p["w"] > W + 1e-6 or p["y"] + p["h"] > H + 1e-6):
+        v.err(w, "the part lies inside the plane: 'x' + 'w' and 'y' + 'h' within its width and height")
+    if shape == "image" and v.ref(p, "asset", w, v.assets or {}, "asset"):
+        v.used.add(p["asset"])
+    if "explode" in p and not pair(p["explode"], 2000, 2000, -2000):
+        v.err(w, "'explode' is the [dx, dy] the part has moved by when the object is fully exploded")
+    if "pivot" in p and not pair(p["pivot"], W, H):
+        v.err(w, "'pivot' is the [x, y] the part turns around, inside the plane")
+
+
+def check_target(t, v: V, w: str, ctx: dict, run: dict, point: bool = True):
+    """What a cursor travels to, a camera frames or a ring surrounds: a point of the stage in percent, or a thing on it.
+    Returns the block, for a target on a screen."""
+    kind = ctx["kind"]
+    things = {"screen": ("device", "id", "region"), "object": ("part",), "map": ("actor", "zone"), "flow": ("node",)}.get(kind, ())
+    if not v.obj(t, w, (), ("x", "y", *things)):
+        return None
+    if "x" in t or "y" in t:
+        v.num(t, "x", w, 0, 100)
+        v.num(t, "y", w, 0, 100)
+        if not point:
+            v.err(w, "names a thing on the stage, not a point")
+        elif len(t) != 2 or "x" not in t or "y" not in t:
+            v.err(w, "a point is 'x' and 'y' in percent of the stage, and nothing else")
+        return None
+    if kind == "screen":
+        if "device" not in t or "id" not in t:
+            v.err(w, "names a block by 'device' and 'id' (and 'region' for a region of an image)" + (", or a point by 'x' and 'y'" if point else ""))
+            return None
+        if not v.ref(t, "device", w, ctx["devices"], "device"):
+            return None
+        scr = run["shown"].get(t["device"])
+        if scr is None:
+            v.err(w, "the device shows no screen yet: 'show' one first")
+            return None
+        b = ctx["screens"].get(scr, {}).get(t["id"]) if isinstance(t["id"], str) else None
+        if b is None:
+            v.err(w, f"'id' names a block that is not on the screen shown ({scr}): {safe(t['id'], 40)}")
+            return None
+        if "region" in t:
+            regs = [r.get("id") for r in b["regions"] if isinstance(r, dict)] if b.get("type") == "image" and isinstance(b.get("regions"), list) else []
+            if not isinstance(t["region"], str) or t["region"] not in regs:
+                v.err(w, f"'region' names no region of that image: {safe(t['region'], 40)}")
+                return None
+        return b
+    names = [k for k in things if k in t]
+    if len(names) != 1:
+        v.err(w, f"names one thing on the stage ({' or '.join(things)})" + (", or a point by 'x' and 'y'" if point else ""))
+    else:
+        v.ref(t, names[0], w, ctx[{"part": "parts", "actor": "actors", "zone": "zones", "node": "nodes"}[names[0]]], names[0])
+    return None
+
+
+def check_fx(st: dict, v: V, sw: str, ctx: dict, run: dict) -> None:
+    """The layer over the stage, the same on every kind of stage: a camera, a cursor, text typed into a field, rings, a
+    presenter note. Read after the step's own stage, so a target may sit on the screen the step has just shown."""
+    v.text(st, "note", sw, 400)
+    if "camera" in st and v.obj(st["camera"], sw + ".camera", ("zoom",), ("to", "over")):
+        c, cw = st["camera"], sw + ".camera"
+        v.num(c, "zoom", cw, 1, 3)
+        v.num(c, "over", cw, .3, 4)
+        if "to" in c:
+            check_target(c["to"], v, cw + ".to", ctx, run)
+    if "cursor" in st and v.obj(st["cursor"], sw + ".cursor", (), ("to", "click", "over", "hidden", "kind")):
+        c, cw = st["cursor"], sw + ".cursor"
+        v.flag(c, "click", cw)
+        v.flag(c, "hidden", cw)
+        v.enum(c, "kind", cw, CURSORS)
+        v.num(c, "over", cw, .2, 3)
+        if "to" in c:
+            check_target(c["to"], v, cw + ".to", ctx, run)
+        if ("to" in c) == (c.get("hidden") is True):
+            v.err(cw, "a cursor travels 'to' a point or a thing, or is 'hidden': one of the two")
+    if "type" in st and v.obj(st["type"], sw + ".type", ("into", "text"), ("over",)):
+        y, yw = st["type"], sw + ".type"
+        v.text(y, "text", yw, S)
+        v.num(y, "over", yw, .2, 6)
+        if ctx["kind"] != "screen":
+            v.err(yw, "text is typed on a screen stage")
+        else:
+            b = check_target(y["into"], v, yw + ".into", ctx, run, point=False)
+            if b is not None and not (b.get("type") == "input" or (b.get("type") == "image" and "region" in y["into"])):
+                v.err(yw, "text is typed into an 'input' block, or into a region of an image")
+    if "highlight" in st:
+        if not isinstance(st["highlight"], list) or len(st["highlight"]) > 3:
+            v.err(sw, "'highlight' is a list of up to 3 things to ring; an empty list removes the rings")
+        else:
+            for i, t in enumerate(st["highlight"]):
+                check_target(t, v, f"{sw}.highlight[{i}]", ctx, run, point=False)
+
+
+def step_motion(st: dict, kind) -> float:
+    """How long what a step starts keeps moving, in seconds. The defaults are the page's own."""
+    def over(o, default, lo, hi):
+        x = o.get("over")
+        return x if isinstance(x, (int, float)) and not isinstance(x, bool) and lo <= x <= hi else default
+    m, c, cam, y, g = 0.0, st.get("cursor"), st.get("camera"), st.get("type"), st.get("stage")
+    if isinstance(c, dict) and "to" in c:
+        m = max(m, over(c, .6, .2, 3) + (.5 if c.get("click") is True else 0))
+    if isinstance(cam, dict):
+        m = max(m, over(cam, .9, .3, 4))
+    if isinstance(y, dict) and isinstance(y.get("text"), str):
+        m = max(m, over(y, min(4.0, max(.3, len(y["text"]) * .055)), .2, 6))
+    if isinstance(g, dict) and kind == "screen" and isinstance(g.get("show"), list):
+        m = max([m] + [over(x, .4, .2, 1.5) for x in g["show"] if isinstance(x, dict) and x.get("via") in ("fade", "slide")])
+    if isinstance(g, dict) and kind == "object" and any(k in g for k in ("explode", "rotate", "parts")):
+        m = max(m, over(g, .9, .2, 4))
+    return m
+
+
 # ---------------------------------------------------------------- demonstration
 
 def check_stage(x, v: V) -> dict:
     """The stage definition. Returns what a step may refer to."""
-    ctx = {"kind": None, "actors": {}, "zones": {}, "paths": {}, "devices": {}, "screens": {}, "nodes": {}, "links": {}}
+    ctx = {"kind": None, "actors": {}, "zones": {}, "paths": {}, "devices": {}, "screens": {}, "nodes": {}, "links": {}, "parts": {}, "dims": {}}
     if not isinstance(x, dict) or x.get("kind") not in STAGES:
         v.err("stage", f"'kind' is one of: {', '.join(STAGES)}")
         return ctx
@@ -452,7 +680,25 @@ def check_stage(x, v: V) -> dict:
         for s, w in screens:
             if v.obj(s, w, ("id", "blocks")):
                 held[id(s)] = check_blocks(s.get("blocks"), v, w)
+                kinds = [b.get("type") for b in s["blocks"] if isinstance(b, dict)] if isinstance(s.get("blocks"), list) else []
+                if any(isinstance(b, dict) and b.get("type") == "image" and b.get("fill") is True for b in (s["blocks"] if kinds else [])) \
+                        and (kinds.count("image") > 1 or any(k not in ("image", "toast", "modal") for k in kinds)):
+                    v.err(w, "a screen filled by an image holds that image alone, with a toast or a modal over it at most")
         ctx.update(devices=v.ids(devices, "device"), screens={i: held.get(id(s), {}) for i, s in v.ids(screens, "screen").items()})
+    elif kind == "object":
+        v.obj(x, "stage", ("kind", "width", "height", "parts"), ("dimensions",))
+        ok = v.num(x, "width", "stage", 10, 2000) and v.num(x, "height", "stage", 10, 2000)
+        W, H = (x["width"], x["height"]) if ok else (2000, 2000)
+        parts, dims = v.rows(x, "parts", "stage", 1, 24), v.rows(x, "dimensions", "stage", 1, 8)
+        for p, w in parts:
+            check_part(p, v, w, W, H)
+        for q, w in dims:
+            if v.obj(q, w, ("id", "from", "to", "text"), ("offset",)):
+                if not (pair(q.get("from"), W, H) and pair(q.get("to"), W, H)) or q.get("from") == q.get("to"):
+                    v.err(w, "'from' and 'to' are two different [x, y] points inside the plane")
+                v.text(q, "text", w, 24)
+                v.num(q, "offset", w, -400, 400)
+        ctx.update(parts=v.ids(parts, "part"), dims=v.ids(dims, "dimension"), size=(W, H))
     else:
         ctx["nodes"], ctx["links"] = check_diagram(x, v, "stage", live=True)
     return ctx
@@ -503,9 +749,12 @@ def check_step_stage(x, v: V, w: str, ctx: dict, run: dict) -> None:
         if not v.obj(x, w, (), ("show", "patch", "tap")):
             return
         for s, sw in v.rows(x, "show", w, 1, 2):
-            if v.obj(s, sw, ("device", "screen")) and v.ref(s, "device", sw, ctx["devices"], "device") and v.ref(s, "screen", sw, ctx["screens"], "screen"):
+            if v.obj(s, sw, ("device", "screen"), ("via", "over")) and v.ref(s, "device", sw, ctx["devices"], "device") and v.ref(s, "screen", sw, ctx["screens"], "screen"):
                 run["shown"][s["device"]] = s["screen"]
                 run["patched"][s["device"]] = {}
+            if isinstance(s, dict):
+                v.enum(s, "via", sw, VIAS)
+                v.num(s, "over", sw, .2, 1.5)
 
         def target(o, ow):
             if not v.ref(o, "device", ow, ctx["devices"], "device"):
@@ -524,7 +773,7 @@ def check_step_stage(x, v: V, w: str, ctx: dict, run: dict) -> None:
                 b = target(p, pw)
                 st = p.get("set")
                 if b is not None and isinstance(st, dict) and st:
-                    bad = sorted(safe(k, 40) for k in st if k in ("type", "id", "blocks"))
+                    bad = sorted(safe(k, 40) for k in st if k in ("type", "id", "blocks", "regions", "fill"))
                     if bad:
                         v.err(pw, f"'set' cannot change: {', '.join(bad)}")
                     else:
@@ -549,6 +798,38 @@ def check_step_stage(x, v: V, w: str, ctx: dict, run: dict) -> None:
                 v.ref(n, "id", nw, ctx["nodes"], "box")
                 v.text(n, "state", nw, 30)
                 v.enum(n, "tone", nw, TONES)
+    elif kind == "object":
+        if not v.obj(x, w, (), ("explode", "rotate", "over", "parts", "callouts", "drop", "dimensions")):
+            return
+        v.num(x, "explode", w, 0, 1)
+        v.num(x, "rotate", w, -360, 360)
+        v.num(x, "over", w, .2, 4)
+        for p, pw in v.rows(x, "parts", w, 1, 24):
+            if v.obj(p, pw, ("id",), ("light", "pulse", "hidden", "rotate")):
+                v.ref(p, "id", pw, ctx["parts"], "part")
+                v.enum(p, "light", pw, LIGHTS)
+                v.flag(p, "pulse", pw)
+                v.flag(p, "hidden", pw)
+                v.num(p, "rotate", pw, -360, 360)
+                if len(p) == 1:
+                    v.err(pw, "names a part and changes nothing")
+        for i in v.texts(x, "drop", w, 1, 12, 40):
+            if i not in run["notes"]:
+                v.err(w, f"'drop' names a callout that is not on the stage: {safe(i, 40)}")
+            run["notes"].discard(i)
+        for c, cw in v.rows(x, "callouts", w, 1, 6):
+            if v.obj(c, cw, ("id", "part", "text"), ("side",)):
+                v.ref(c, "part", cw, ctx["parts"], "part")
+                v.text(c, "text", cw, 60)
+                v.enum(c, "side", cw, SIDES)
+                if isinstance(c.get("id"), str) and ID.fullmatch(c["id"]) and c["id"] not in RESERVED:
+                    run["notes"].add(c["id"])
+                else:
+                    v.err(cw, "'id' is a short plain name")
+        if "dimensions" in x:
+            dm = x["dimensions"]
+            if not isinstance(dm, list) or len(dm) > 8 or any(not isinstance(i, str) or i not in ctx["dims"] for i in dm):
+                v.err(w, "'dimensions' lists the dimension lines to show, by the ids the stage defines; an empty list hides them")
 
 
 def check_scenario(s, v: V, w: str, d: dict, ctx: dict, entities: dict, readouts: dict) -> None:
@@ -568,22 +849,38 @@ def check_scenario(s, v: V, w: str, d: dict, ctx: dict, entities: dict, readouts
         v.err(w, "'clock_start' is a time of day written HH:MM")
     v.num(s, "time_scale", w, 1, 3600)
     steps = v.rows(s, "steps", w, 2, 40)
-    last, run = -1.0, {"shown": {}, "patched": {}, "notes": set()}
+    last = check_steps(steps, v, d, ctx, entities, readouts)[0]
+    if steps and isinstance(steps[-1][0], dict) and not ("decision" in steps[-1][0] or "outcome" in steps[-1][0]):
+        v.err(w, "the last step holds a decision or an outcome: a scenario ends on what the product did")
+    if v.num(s, "duration", w, 1, MAX_T) and s["duration"] < last:
+        v.err(w, "'duration' is shorter than the time of the last step")
+
+
+FX_KEYS = ("note", "camera", "cursor", "type", "highlight")
+
+
+def check_steps(steps: list, v: V, d: dict, ctx: dict, entities: dict, readouts: dict, clip: bool = False) -> tuple[float, float]:
+    """The steps of a scenario, or of a clip, which is a scenario with a camera and no panel beside the stage.
+    Returns the time of the last step and the time at which the last thing a step started has stopped moving."""
+    last, settled, run = -1.0, 0.0, {"shown": {}, "patched": {}, "notes": set()}
     verdicts = d.get("verdicts") if isinstance(d.get("verdicts"), dict) else {}
     for i, (st, sw) in enumerate(steps):
-        if not v.obj(st, sw, ("t",), ("caption", "stage", "entities", "readouts", "decision", "log", "outcome")):
+        if not v.obj(st, sw, ("t",), ("caption", "stage", *FX_KEYS, *(() if clip else ("entities", "readouts", "decision", "log", "outcome")))):
             continue
-        if v.num(st, "t", sw, 0, MAX_T):
+        if v.num(st, "t", sw, 0, CLIP_MAX if clip else MAX_T):
             if st["t"] <= last:
                 v.err(sw, f"times ascend: {st['t']} comes after {last}")
             last = max(last, st["t"])
+            settled = max(settled, st["t"] + step_motion(st, ctx["kind"]))
         if len(st) < 2:
             v.err(sw, "a step changes something: a caption, the stage, a state, a decision, a log line")
-        v.text(st, "caption", sw, 200)
+        if v.text(st, "caption", sw, 200) and clip and len(st["caption"].split()) > CAPTION_WORDS:
+            v.err(sw, f"the caption of a clip is a lower third of at most {CAPTION_WORDS} words: this one has {len(st['caption'].split())}")
         if "stage" in st:
             check_step_stage(st["stage"], v, sw + ".stage", ctx, run)
         if i == 0 and ctx["kind"] == "screen" and not run["shown"]:
             v.err(sw, "the first step shows a screen on a device: the stage is empty until then")
+        check_fx(st, v, sw, ctx, run)
         for e, ew in v.rows(st, "entities", sw, 1, 12):
             if v.obj(e, ew, ("id", "state"), ("tone",)):
                 v.ref(e, "id", ew, entities, "entity")
@@ -617,10 +914,7 @@ def check_scenario(s, v: V, w: str, d: dict, ctx: dict, entities: dict, readouts
             v.text(st["outcome"], "title", sw + ".outcome", 90)
             v.text(st["outcome"], "text", sw + ".outcome", 300)
             v.enum(st["outcome"], "tone", sw + ".outcome", TONES)
-    if steps and isinstance(steps[-1][0], dict) and not ("decision" in steps[-1][0] or "outcome" in steps[-1][0]):
-        v.err(w, "the last step holds a decision or an outcome: a scenario ends on what the product did")
-    if v.num(s, "duration", w, 1, MAX_T) and s["duration"] < last:
-        v.err(w, "'duration' is shorter than the time of the last step")
+    return last, settled
 
 
 def check_figure(x, v: V, w: str) -> None:
@@ -632,7 +926,11 @@ def check_figure(x, v: V, w: str) -> None:
 
 def check_demo(d: dict, v: V) -> None:
     v.obj(d, "data", ("mode", "product", "generated", "audience", "main", "stage", "scenarios"),
-          ("lang", "labels", "theme", "verdicts", "entities", "readouts", "built_today", "how", "why", "compared"))
+          ("lang", "labels", "theme", "verdicts", "entities", "readouts", "built_today", "how", "why", "compared", "fidelity", "assets", "tour", "print"))
+    v.assets = check_assets(d, v)
+    if "tour" in d and v.obj(d["tour"], "tour", (), ("pause",)):
+        v.num(d["tour"], "pause", "tour", 1, 30)
+    v.enum(d, "print", "data", PRINTS)
     if v.obj(d.get("main", {}), "main", ("label",), ("entities_label",)):
         v.text(d.get("main", {}), "label", "main", 30)
         v.text(d.get("main", {}), "entities_label", "main", 30)
@@ -653,6 +951,7 @@ def check_demo(d: dict, v: V) -> None:
     for s, w in scn:
         check_scenario(s, v, w, d, ctx, entities, readouts)
     v.ids(scn, "scenario")
+    check_fidelity(d, v)
     if scn and not any(isinstance(s, dict) and "limit" in s for s, _ in scn):
         v.err("scenarios", "no scenario says where the product stops: give at least one its 'limit'")
     if "built_today" in d:
@@ -720,6 +1019,80 @@ def check_demo(d: dict, v: V) -> None:
             mine, others = us[0]["cells"], [r["cells"] for r, _ in rows if isinstance(r, dict) and r is not us[0] and isinstance(r.get("cells"), list) and len(r["cells"]) == len(caps)]
             if others and not any(RANK.get(o[i], 0) > RANK.get(mine[i], 0) for o in others for i in range(len(caps))):
                 v.err("compared", "the product wins or ties every column: keep the columns where another approach is stronger, a matrix with no weakness is not believed")
+
+
+def check_fidelity(d: dict, v: V) -> None:
+    """Each rung says what it is: a wireframe, the wireframe wearing the product's own tokens, or a real image on the stage."""
+    fid = d.get("fidelity", "wireframe") if v.enum(d, "fidelity", "data", FIDELITIES) or "fidelity" not in d else None
+    assets = v.assets or {}
+    for i in sorted(set(assets) - v.used):
+        v.err("assets", f"asset '{i}' is declared and never shown: a page lists the sources of what it shows, and nothing else")
+    real = sorted(i for i in v.used if isinstance(assets.get(i), dict) and assets[i].get("kind") in REAL_KINDS)
+    if fid == "captured" and not real:
+        v.err("data", "'fidelity' is captured and no design frame, build screenshot or photo is on the stage: say wireframe or styled")
+    if fid in ("wireframe", "styled") and real:
+        v.err("data", f"the stage shows a real image ({', '.join(real)}): 'fidelity' is captured")
+    theme = d.get("theme") if isinstance(d.get("theme"), dict) else {}
+    if fid == "styled" and not ("accent" in theme and "source" in theme):
+        v.err("data", "'fidelity' is styled: the 'theme' carries the product's own tokens, at least 'accent', with 'source' and 'checked' saying where they were read")
+
+
+def check_feature(f, v: V, generated) -> None:
+    """The feature a clip shows, as it was read at the code host or the tracker. Its identifiers stay text: no link is built."""
+    w = "feature"
+    if not v.obj(f, w, ("id", "title", "state", "source", "read_on"), ("release", "refs")):
+        return
+    if not (isinstance(f.get("id"), str) and ID.fullmatch(f["id"]) and f["id"] not in RESERVED):
+        v.err(w, "'id' is a short plain name for the feature: letters, digits, dot, hyphen, underscore")
+    v.text(f, "title", w, 90)
+    v.enum(f, "state", w, FEATURE_STATES)
+    v.text(f, "release", w, 40)
+    v.text(f, "source", w, M)
+    if not (isinstance(f.get("read_on"), str) and DAY.fullmatch(f["read_on"])):
+        v.err(w, "'read_on' is the day the state was read at its source: YYYY-MM-DD")
+    elif isinstance(generated, str) and DAY.fullmatch(generated) and f["read_on"] > generated:
+        v.err(w, "'read_on' is later than 'generated': the state is read before the clip is written")
+    if any(not REF.fullmatch(r) for r in v.texts(f, "refs", w, 1, 8, 60)):
+        v.err(w, "a reference is an identifier kept as text (an issue, a change, a branch, a release): letters, digits, # _ . / @ - and spaces")
+    if f.get("state") == "released" and "release" not in f:
+        v.err(w, "a released feature names its 'release': the version or the date it shipped in, as the code host says")
+
+
+def check_clip(d: dict, v: V) -> None:
+    """One feature, one job to be done, made to be posted: an opening frame, the action, the result held, an end card."""
+    v.obj(d, "data", ("mode", "product", "generated", "audience", "aspect", "feature", "job", "stage", "steps", "end", "duration"),
+          ("lang", "labels", "theme", "fidelity", "assets", "loop", "source", "checked", "basis"))
+    v.enum(d, "aspect", "data", ASPECTS)
+    v.flag(d, "loop", "data")
+    v.text(d, "job", "data", 140)
+    check_feature(d.get("feature"), v, d.get("generated"))
+    v.assets = check_assets(d, v)
+    ctx = check_stage(d.get("stage"), v)
+    steps = v.rows(d, "steps", "data", 2, 40)
+    last, settled = check_steps(steps, v, d, ctx, {}, {}, clip=True)
+    rows = [st for st, _ in steps if isinstance(st, dict)]
+    times = [st.get("t") for st in rows]
+    if len(rows) >= 2 and all(isinstance(t, (int, float)) and not isinstance(t, bool) for t in times[:2]):
+        if times[0] != 0 or "caption" not in rows[0]:
+            v.err("steps[0]", "a clip opens at 't' 0 on a frame that sets the context: the stage, and a caption")
+        if not .3 <= times[1] <= HOLD:
+            v.err("steps[1]", f"the opening frame is held for 0.3 to {HOLD} s: the action starts at the second step, here at {times[1]}")
+    acts = [st for st in rows[1:] if (isinstance(st.get("cursor"), dict) and "to" in st["cursor"]) or "type" in st
+            or (ctx["kind"] != "screen" and "stage" in st)]
+    if rows and not acts:
+        v.err("steps", "nothing is done: on a screen the cursor does the job (a 'cursor' that travels, text that is typed); on another stage a step changes it")
+    dur = d["duration"] if v.num(d, "duration", "data", CLIP_MIN, CLIP_MAX) else None
+    e = d.get("end")
+    if v.obj(e, "end", ("at", "line")):
+        if v.text(e, "line", "end", 90) and len(e["line"].split()) > 12:
+            v.err("end", "'line' names the feature in the user's words, in one line of at most 12 words")
+        if v.num(e, "at", "end", 0, CLIP_MAX):
+            if e["at"] < settled + HOLD - 1e-9:
+                v.err("end", f"the result is held for at least {HOLD} s before the end card: the last motion ends at {settled:g} s, so 'at' is {settled + HOLD:g} or later")
+            if dur is not None and not HOLD - 1e-9 <= dur - e["at"] <= 5:
+                v.err("end", f"the end card stays for {HOLD} to 5 s: 'duration' minus 'at', here {dur - e['at']:g}")
+    v.figures({"job": d.get("job"), "captions": [st.get("caption") for st in rows], "line": e.get("line") if isinstance(e, dict) else None}, "data", v.sourced(d, "data"))
+    check_fidelity(d, v)
 
 
 # ---------------------------------------------------------------- direction
@@ -871,7 +1244,7 @@ def validate(d) -> list[str]:
         return ["data: must be an object"]
     scan(d, v)
     if d.get("mode") not in MODES:
-        v.err("data", "'mode' is demonstration or direction")
+        v.err("data", "'mode' is demonstration, direction or clip")
         return v.P
     if v.obj(d.get("product"), "product", ("name",), ("line",)):
         v.text(d["product"], "name", "product", 60)
@@ -884,29 +1257,137 @@ def validate(d) -> list[str]:
         v.err("data", "'lang' is a language code such as en or it")
     if "labels" in d:
         lb = d["labels"]
-        if not isinstance(lb, dict) or any(k not in LABEL_KEYS or not isinstance(x, str) or not x.strip() or len(x) > 90 for k, x in lb.items()):
+        mine = sorted(safe(k, 40) for k in lb if k in OWN_WORDS) if isinstance(lb, dict) else []
+        if mine:
+            v.err("labels", f"cannot translate a word that says what is real ({', '.join(mine)}): a status, a basis, a stamp and the rendering tag are the engine's, "
+                            "taken from its own table for the page's 'lang' and never softened by the data")
+        if not isinstance(lb, dict) or any(k not in LABEL_KEYS + OWN_WORDS or not isinstance(x, str) or not x.strip() or len(x) > 90 for k, x in lb.items()):
             v.err("labels", "maps a fixed word of the page to its translation, at most 90 characters; the fixed words are listed in references/data-schema.md")
     if "theme" in d:
         check_theme(d["theme"], v)
-    (check_demo if d["mode"] == "demonstration" else check_direction)(d, v)
+    {"demonstration": check_demo, "direction": check_direction, "clip": check_clip}[d["mode"]](d, v)
     return v.P
+
+
+def image_size(b: bytes):
+    """(mime, width, height) of a PNG, a JPEG or a WebP, read from its own bytes; None for anything else. A name proves nothing."""
+    if b[:8] == b"\x89PNG\r\n\x1a\n" and b[12:16] == b"IHDR" and len(b) >= 24:
+        return "image/png", int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    if b[:3] == b"\xff\xd8\xff":
+        i = 2
+        while i + 9 < len(b):
+            if b[i] != 0xFF:
+                return None
+            m = b[i + 1]
+            if m == 0xFF:
+                i += 1
+            elif m == 0x01 or 0xD0 <= m <= 0xD8:
+                i += 2
+            elif 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):
+                return "image/jpeg", int.from_bytes(b[i + 7:i + 9], "big"), int.from_bytes(b[i + 5:i + 7], "big")
+            else:
+                n = int.from_bytes(b[i + 2:i + 4], "big")
+                if n < 2:
+                    return None
+                i += 2 + n
+        return None
+    if b[:4] == b"RIFF" and b[8:12] == b"WEBP" and len(b) >= 30:
+        c = b[12:16]
+        if c == b"VP8X":
+            return "image/webp", 1 + int.from_bytes(b[24:27], "little"), 1 + int.from_bytes(b[27:30], "little")
+        if c == b"VP8L" and b[20] == 0x2F:
+            n = int.from_bytes(b[21:25], "little")
+            return "image/webp", 1 + (n & 0x3FFF), 1 + ((n >> 14) & 0x3FFF)
+        if c == b"VP8 " and b[23:26] == b"\x9d\x01\x2a":
+            return "image/webp", int.from_bytes(b[26:28], "little") & 0x3FFF, int.from_bytes(b[28:30], "little") & 0x3FFF
+    return None
+
+
+def read_assets(d: dict, folder: Path) -> tuple[dict, list[str]]:
+    """The images of the page, read from the assets folder and turned into data URIs by this script. Each file is opened
+    without following a link, must sit in the folder itself, stay under the size cap, and be a PNG, a JPEG or a WebP by its
+    own bytes: an SVG, a page or anything else is refused whatever its name."""
+    out, P, total = {}, [], 0
+    rows = [a for a in d.get("assets", []) if isinstance(a, dict)] if isinstance(d.get("assets"), list) else []
+    if not rows:
+        return out, P
+    if folder.is_symlink() or not folder.is_dir():
+        return out, [f"assets: the assets folder is missing, is not a folder, or is a symbolic link: {safe(folder)}"]
+    root = folder.resolve()
+    for a in rows:
+        name, i = a.get("file"), a.get("id")
+        if not (isinstance(name, str) and ASSET_FILE.fullmatch(name) and ".." not in name and isinstance(i, str) and ID.fullmatch(i) and i not in RESERVED):
+            continue                                        # the validator has said so
+        w, p = f"assets '{i}'", folder / name
+        try:
+            if p.is_symlink() or p.resolve().parent != root:
+                P.append(f"{w}: the file is a symbolic link, or lies outside the assets folder: {safe(name)}")
+                continue
+            fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+            with os.fdopen(fd, "rb") as f:
+                st = os.fstat(f.fileno())
+                if not (st.st_mode & 0o170000) == 0o100000:
+                    P.append(f"{w}: not a regular file: {safe(name)}")
+                    continue
+                if st.st_size > MAX_ASSET:
+                    P.append(f"{w}: {st.st_size // 1000} KB is over the cap of {MAX_ASSET // 1000} KB for one image: export it smaller")
+                    continue
+                b = f.read(MAX_ASSET + 1)
+        except OSError as e:
+            P.append(f"{w}: no such file in the assets folder, or it cannot be read: {safe(name)} ({safe(e.strerror or e)})")
+            continue
+        info = image_size(b)
+        if info is None or not (1 <= info[1] <= MAX_SIDE and 1 <= info[2] <= MAX_SIDE):
+            P.append(f"{w}: {safe(name)} is not a PNG, a JPEG or a WebP by its own bytes, or is over {MAX_SIDE} pixels on a side: an SVG or any other file is refused whatever its name")
+            continue
+        total += len(b)
+        out[i] = {"uri": f"data:{info[0]};base64," + base64.b64encode(b).decode("ascii"), "w": info[1], "h": info[2]}
+    if total > MAX_ASSETS:
+        P.append(f"assets: {total // 1000} KB of images is over the cap of {MAX_ASSETS // 1000} KB for one page")
+    return out, P
+
+
+def stale(d: dict, register) -> list[str]:
+    """The rows of a clip register that no longer match the feature as the data file now states it: a state or a release
+    that changed after the render, a source that changed. It reports; it never re-renders and never rewrites the register."""
+    f, out = d.get("feature", {}), []
+    rows = register.get("clips") if isinstance(register, dict) else None
+    now = {"state": f.get("state"), "release": f.get("release"), "sources": sorted([str(a.get("kind")), str(a.get("source")), str(a.get("captured"))] for a in d.get("assets", []))}
+    theme = d.get("theme") if isinstance(d.get("theme"), dict) else {}
+    if "source" in theme:
+        now["sources"].append(["design tokens", str(theme["source"]), str(theme.get("checked"))])
+        now["sources"].sort()
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict) or r.get("feature") != f.get("id"):
+            continue
+        why = []
+        if r.get("state") != now["state"]:
+            why.append(f"state was {safe(r.get('state'), 20)} at the render, is {now['state']} now")
+        if r.get("release") != now["release"]:
+            why.append(f"release was {safe(r.get('release'), 40)}, is {safe(now['release'], 40)} now")
+        was = sorted([str(x.get("kind")), str(x.get("source")), str(x.get("date"))] for x in r.get("sources", []) if isinstance(x, dict)) if isinstance(r.get("sources"), list) else []
+        if was != now["sources"]:
+            why.append("a source it was built from changed")
+        if why:
+            out.append(f"stale  {safe(f.get('id'), 40)} {safe(r.get('aspect'), 8)} rendered {safe(r.get('rendered'), 12)}: {'; '.join(why)}")
+    return out
 
 
 def embed(obj) -> str:
     """JSON that cannot close or open a tag inside the page, whatever the data holds."""
     s = json.dumps(obj, ensure_ascii=False, allow_nan=False)
-    for a, b in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026"), (" ", "\\u2028"), (" ", "\\u2029")):
+    for a, b in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026"), ("\u2028", "\\u2028"), ("\u2029", "\\u2029")):
         s = s.replace(a, b)
     return s
 
 
-def render(d: dict) -> str:
-    """The page for one data file. The data goes in as JSON text, in one pass: it is never scanned again."""
+def render(d: dict, assets: dict | None = None) -> str:
+    """The page for one data file. The data and the images go in as JSON text, in one pass: they are never scanned again."""
     name = d.get("product", {}).get("name", "") if isinstance(d.get("product"), dict) else ""
-    title = f"{name}: {'demonstration' if d.get('mode') == 'demonstration' else 'direction'}"
+    title = f"{name}: {d.get('mode') if d.get('mode') in MODES else 'demonstration'}"
     lang = d.get("lang") if isinstance(d.get("lang"), str) and LANG.fullmatch(d["lang"]) else "en"
-    parts = {"TITLE": re.sub(r"[<>&\"']", "", safe(title, 120)), "LANG": lang, "DATA": embed(d)}
-    return re.sub(r"__(TITLE|LANG|DATA)__", lambda k: parts[k.group(1)], PAGE)
+    parts = {"TITLE": re.sub(r"[<>&\"']", "", safe(title, 120)), "LANG": lang, "DATA": embed(d), "ASSETS": embed(assets or {})}
+    return re.sub(r"__(TITLE|LANG|DATA|ASSETS)__", lambda k: parts[k.group(1)], PAGE)
 
 
 # ---------------------------------------------------------------- the page
@@ -924,7 +1405,7 @@ PAGE = r"""<!doctype html>
 /* Tokens. One neutral ramp (graphite; warm and ink for a product that asks), one accent, three semantic colours that
    mean a result. Spacing on a 4px grid. Surfaces never carry a hue. */
 :root{--font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
---mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;--display:var(--font);
 --ease:cubic-bezier(0.22,1,0.36,1);--r-tag:6px;--r-ctl:8px;--r-card:12px;
 --sb:#0f0f10;--bg:#141415;--card:#19191b;--raised:#232325;--canvas:#0f0f10;--txc:237,237,237;--tx:#ededed;--tx2:#a1a1a6;--tx3:#85858b;
 --accent:#c6f24e;--accent-on:#141415;--accent-ink:#c6f24e;--pos:#4cc38a;--neg:#e5484d;--warn:#e0b23c;
@@ -1029,7 +1510,7 @@ section[data-v="main"].on{display:flex;flex-direction:column;height:calc(100vh -
 .ro b{font:500 13px/20px var(--mono);color:var(--tx)}
 .stage{position:relative;flex:1 1 auto;min-height:300px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--canvas);overflow:hidden}
 .stage.k-map{background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px}
-.stage > svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sth > svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cap{display:flex;align-items:flex-start;min-height:76px;padding:12px 2px 0;font-size:14px;line-height:20px;color:var(--tx)}
 .cap.idle{color:var(--tx3)}
 .out{flex:1;padding:8px 12px;border:1px solid var(--line2);border-left:3px solid var(--tx2);border-radius:var(--r-ctl);background:var(--card)}
@@ -1357,6 +1838,139 @@ thead th{border-top:0;font-size:12px;line-height:16px;font-weight:400;color:var(
 .ixr:hover,.ixr[aria-current="true"]{color:var(--tx)}
 .ixr .m{line-height:22px}
 
+/* the stage is a camera over a host. The camera zooms and pans; the cursor, its ripple and the rings ride on it.
+   None of these moves by a style rule: each position is computed from the time, so a frame can be rebuilt exactly */
+.cam{position:absolute;inset:0;transform-origin:0 0}
+.sth{position:absolute;inset:0}
+.cur{position:absolute;left:0;top:0;width:0;height:0;z-index:6;pointer-events:none}
+.cur svg{position:absolute;left:-3px;top:-2px;width:22px;height:22px;overflow:visible}
+.cur svg path{fill:#141415;stroke:#fff;stroke-width:1.4;stroke-linejoin:round}
+.cur i{display:none;position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:rgba(20,20,21,.3);border:2px solid rgba(255,255,255,.92);box-shadow:0 0 0 1.5px rgba(20,20,21,.5)}
+.cur.k-touch svg{display:none}
+.cur.k-touch i{display:block}
+.rip{position:absolute;z-index:5;border-radius:50%;border:2px solid var(--accent-ink);background:rgba(var(--txc),.1);pointer-events:none}
+.ring{position:absolute;z-index:4;border:2px solid var(--accent-ink);border-radius:8px;box-shadow:0 0 0 4px rgba(var(--txc),.08);pointer-events:none}
+html[data-still] *,html[data-still] *::before,html[data-still] *::after{animation:none!important;transition:none!important}
+
+/* a real image on a screen: a frame exported from the design tool, a screenshot of a build. Regions are named in
+   percent of it; a rendering carries its tag on its face, and that tag has no switch */
+.wf-scr{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.wf-in{flex:1;min-height:0;display:flex;flex-direction:column}
+.wf-in.leave{position:absolute;inset:0;background:var(--card)}
+.wf-fill{padding:.5em!important}
+.wf-desktop.wf-fill{padding:0!important}
+.wf-phone.wf-fill .wf-scr{border-radius:1.95em}
+.wf-panel.wf-fill .wf-scr{border-radius:.7em}
+.wb-image.full{flex:1;min-height:0}
+.wim{position:relative;width:100%;overflow:hidden;border-radius:.5em;background:var(--raised)}
+.wb-image.full .wim{height:100%;border-radius:0;aspect-ratio:auto!important}
+.wim img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;-webkit-user-select:none;user-select:none}
+.wim0{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:6em;padding:1em;color:var(--tx3);text-align:center}
+.wrg{position:absolute;display:flex;align-items:center;overflow:hidden;white-space:nowrap;container-type:size;color:transparent}
+.wrg.on{padding:0 .5em;background:var(--paper,#ffffff);color:var(--ink,#171717)}
+.wrg span{font-size:1em;font-size:46cqh}
+.wcar{display:inline-block;width:1px;height:1.1em;margin-left:1px;background:currentColor;vertical-align:-.15em}
+.pv{display:none;position:absolute;left:.5em;bottom:.5em;z-index:2;max-width:calc(100% - 1em);padding:.15em .5em;border-radius:.3em;background:rgba(0,0,0,.74);color:#fff;font:400 .8em/1.4 var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-prov] .pv{display:block}
+.pv.fix{display:block;left:auto;right:.5em;bottom:auto;top:.5em;letter-spacing:.08em;text-transform:uppercase}
+
+/* the same blocks wearing the product's own tokens: its surface, its accent on the primary action, a radius per block */
+html[data-skin] .wf{--card:var(--wf-card);--bg:var(--wf-card);--raised:var(--wf-raised);--tx:var(--wf-tx);--tx2:var(--wf-tx2);--tx3:var(--wf-tx3);--txc:var(--wf-txc);--accent-ink:var(--wf-ink);
+--line:rgba(var(--txc),.08);--line2:rgba(var(--txc),.16);--hover:rgba(var(--txc),.05);--wk:rgba(var(--txc),.16);color:var(--tx2)}
+html[data-fid="styled"] .wb-button:not(.ghost){background:var(--accent);color:var(--accent-on)}
+html[data-fid="styled"] .wb-title b,html[data-fid="styled"] .wb-bar b{font-family:var(--display)}
+.wb-button{border-radius:var(--rb-button,.8em)}
+.wb-card{border-radius:var(--rb-card,.9em)}
+.wb-input > div{border-radius:var(--rb-input,.7em)}
+.wb-chips span{border-radius:var(--rb-chip,1.2em)}
+.wb-modal{border-radius:var(--rb-modal,1.1em)}
+.wb-toast{border-radius:var(--rb-toast,.7em)}
+
+/* the object stage: a physical product as a clean technical drawing. Thin strokes, fills from the neutral ramp, one
+   accent; dashed guides when the parts move apart, callouts with a leader, dimension lines */
+.stage.k-object{background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px}
+.obj{position:absolute;inset:0;width:100%;height:100%;display:block}
+.os{fill:var(--raised);stroke:var(--tx2);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.os.ln{fill:none}
+.f-shell .os{fill:var(--card)}
+.f-dark .os{fill:var(--tx);stroke:var(--tx)}
+.f-accent .os{fill:var(--accent);stroke:var(--accent-ink)}
+.f-glass .os{fill:rgba(var(--txc),.06);stroke:var(--tx3)}
+.f-metal .os{fill:rgba(var(--txc),.24)}
+.f-none .os{fill:none}
+.op.l-ok .os{fill:var(--pos);stroke:var(--pos)}.op.l-warn .os{fill:var(--warn);stroke:var(--warn)}.op.l-stop .os{fill:var(--neg);stroke:var(--neg)}.op.l-info .os{fill:var(--tx);stroke:var(--tx)}
+.op.l-ok{filter:drop-shadow(0 0 5px var(--pos))}.op.l-warn{filter:drop-shadow(0 0 5px var(--warn))}.op.l-stop{filter:drop-shadow(0 0 5px var(--neg))}.op.l-info{filter:drop-shadow(0 0 5px var(--tx))}
+.og{fill:none;stroke:var(--tx3);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.ox{fill:none;stroke:var(--accent-ink);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.ot{fill:#fff;stroke:rgba(0,0,0,.74);paint-order:stroke;stroke-linejoin:round;text-anchor:end;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.oc line{stroke:var(--tx2);stroke-width:1}
+.oc circle{fill:var(--tx)}
+.oc text,.od text{font:400 11px var(--mono);paint-order:stroke;stroke:var(--canvas);stroke-width:4px;stroke-linejoin:round}
+.oc text{fill:var(--tx)}
+.od line{stroke:var(--tx3);stroke-width:1}
+.od .ah{fill:var(--tx3)}
+.od text{fill:var(--tx2);text-anchor:middle;dominant-baseline:central}
+
+/* demonstration: presenter notes (never printed), the tour, where what is shown came from, every scenario at its decision */
+.ib[aria-pressed="true"]{background:var(--raised);color:var(--tx);border-color:var(--line2)}
+.nt{margin-top:8px;padding:8px 12px;border:1px dashed var(--line2);border-radius:var(--r-ctl);font-size:13px;line-height:20px;color:var(--tx2)}
+.nt b{display:block;font:400 11px/16px var(--mono);color:var(--tx3)}
+.srcs{flex:none;display:flex;flex-wrap:wrap;gap:2px 20px;padding:8px 20px;border-top:1px solid var(--line);font:400 12px/16px var(--mono);color:var(--tx3);overflow-wrap:anywhere}
+.srcs b{font-weight:400;color:var(--tx2)}
+.bmark{display:none;position:absolute;right:16px;top:14px;z-index:7;align-items:center;height:24px;padding:0 8px;border:1px solid var(--line2);border-radius:var(--r-tag);background:var(--canvas)}
+.pall{display:none;padding:24px 20px}
+.pall h2{font-size:20px;line-height:28px;font-weight:600}
+.pall .card h3{margin-top:8px}
+.pall .dc{margin-top:12px;box-shadow:none}
+.pall .plim{margin-top:12px;padding-left:10px;border-left:2px solid var(--line2);color:var(--tx)}
+
+/* a scenario stepped by the renderer: the stage alone, its caption as a lower third, its status in the corner, the
+   decision card when it comes */
+html[data-bare] .top,html[data-bare] .col-l,html[data-bare] .strip,html[data-bare] .player,html[data-bare] .bt,html[data-bare] .srcs,html[data-bare] .nt,html[data-bare] .pall,html[data-bare] .col-r .hd,html[data-bare] .col-r .pn:not(.pd),html[data-bare] .dc.none{display:none!important}
+html[data-bare] body{overflow:hidden}
+html[data-bare] .stage{position:fixed;inset:0;height:auto!important;min-height:0;border:0;border-radius:0}
+html[data-bare] .stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:150px;z-index:3;background:linear-gradient(to bottom,transparent,var(--canvas) 72%);pointer-events:none}
+html[data-bare] .sth{inset:20px 20px 104px}
+html[data-bare] .cap{position:fixed;left:28px;right:28px;bottom:24px;z-index:8;min-height:0;padding:0;font-size:20px;line-height:26px;font-weight:600}
+html[data-bare] .cap.idle{color:var(--tx2);font-weight:400}
+html[data-bare] .cap .out span{font-weight:400}
+html[data-bare] .col-r{display:block!important;position:fixed;right:20px;top:52px;z-index:8;width:min(300px,46vw);padding:0;border:0;overflow:visible}
+html[data-bare] .bmark{display:inline-flex}
+
+/* clip: one frame of a fixed aspect, laid out at a fixed size and scaled to the window. The stage fills it, the
+   caption is a lower third, the stamp sits in a corner of every frame of a feature that is not released */
+body.cl{overflow:hidden}
+.cw{position:fixed;inset:0;overflow:hidden;background:var(--sb)}
+.cf{position:absolute;left:50%;top:50%;overflow:hidden;background:var(--canvas)}
+.cf .stage{position:absolute;inset:0;min-height:0;border:0;border-radius:0}
+.cf .sth{inset:18px 24px 84px}
+.cf.a-1x1 .sth{inset:44px 22px 112px}
+.cf.a-4x5 .sth{inset:48px 22px 132px}
+.cf.a-9x16 .sth{inset:64px 20px 178px}
+.cf .wf{box-shadow:0 14px 44px rgba(0,0,0,.3)}
+.cf .dev > span{display:none}
+.cfs,.lt,.stp,.ec{will-change:transform}
+.cfs{position:absolute;left:0;right:0;bottom:0;height:140px;z-index:6;background:linear-gradient(to bottom,transparent,var(--canvas) 68%);pointer-events:none}
+.cf.a-9x16 .cfs{height:210px}
+.lt{position:absolute;left:32px;right:32px;bottom:28px;z-index:7;padding-left:14px;border-left:3px solid var(--accent)}
+.lt b{display:block;font:600 24px/30px var(--display);letter-spacing:-.01em;color:var(--tx);overflow-wrap:anywhere}
+.cf.a-1x1 .lt,.cf.a-4x5 .lt{left:24px;right:24px;bottom:30px}
+.cf.a-9x16 .lt{left:24px;right:24px;bottom:72px}
+.cf.a-9x16 .lt b{font-size:26px;line-height:32px}
+.stp{position:absolute;right:18px;top:16px;z-index:10;display:inline-flex;align-items:center;height:24px;padding:0 10px;border:1.5px solid var(--tx);border-radius:4px;background:var(--canvas);font:600 11px/16px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--tx);white-space:nowrap}
+.stp.concept{border-style:dashed}
+.ec{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:48px 40px;background:var(--canvas);text-align:center}
+.ec .wm{font:700 46px/50px var(--display);letter-spacing:-.02em;color:var(--tx);overflow-wrap:anywhere}
+.ec i{flex:none;width:44px;height:3px;border-radius:2px;background:var(--accent)}
+.ec .fl{max-width:22em;font:400 21px/29px var(--font);color:var(--tx2)}
+.ec .stp{position:static;height:28px;margin-top:8px;font-size:12px}
+.cf.a-16x9 .ec .wm{font-size:56px;line-height:60px}
+.cf.a-16x9 .ec .fl{font-size:24px;line-height:32px}
+.cc{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 16px 12px;background:var(--sb);border-top:1px solid var(--line)}
+.cc .player{margin-top:0}
+.cc .track .head{box-shadow:0 0 0 3px var(--sb)}
+.ci{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:6px;font:400 12px/16px var(--mono);color:var(--tx3);overflow-wrap:anywhere}
+
 @media screen and (max-width:1100px){
  .demo{grid-template-columns:260px minmax(0,1fr) 300px}
  .brand span{display:none}
@@ -1365,6 +1979,7 @@ thead th{border-top:0;font-size:12px;line-height:16px;font-weight:400;color:var(
  .top{flex-wrap:wrap;gap:8px 12px;padding:8px 16px}
  .brand{flex:1 1 auto}
  .tools{flex:0 0 auto}
+ .tools .xb{display:none}
  .tabs{order:3;flex:1 1 100%;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
  .fixed{flex:1 1 100%;order:4;text-align:left}
  section[data-v="main"].on{display:block;height:auto;min-height:0}
@@ -1414,7 +2029,8 @@ thead th{border-top:0;font-size:12px;line-height:16px;font-weight:400;color:var(
 @media print{
  html,html[data-theme],html[data-neutral]{--sb:#fff!important;--bg:#fff!important;--card:#fff!important;--raised:#f4f4f5!important;--canvas:#fff!important;--txc:23,23,23!important;--tx:#171717!important;--tx2:#374151!important;--tx3:#4b5563!important;--sh:none!important;--accent-ink:#3f6212!important;--pos:#15803d!important;--neg:#b91c1c!important;--warn:#92400e!important;color-scheme:light}
  .top{position:static;min-height:0;padding:0 0 8px;border:0;zoom:.71}
- .tabs,.seg,.ib,.player,.dkn,.dkt,.ix{display:none!important}
+ .tabs,.seg,.ib,.player,.dkn,.dkt,.ix,.nt,.cc{display:none!important}
+ .pall{display:block!important;break-before:page;page-break-before:always}
  /* one view per sheet: each is laid out at a desktop width and scaled to the paper */
  section[data-v]{display:block!important;break-before:page;page-break-before:always;break-inside:avoid;zoom:.8}
  section[data-v]:first-of-type{break-before:auto;page-break-before:auto}
@@ -1442,6 +2058,7 @@ thead th{border-top:0;font-size:12px;line-height:16px;font-weight:400;color:var(
 <div id="app"></div>
 <noscript><p class="ns">This page draws its content with a script. Open it in a browser with scripts enabled.</p></noscript>
 <script id="data" type="application/json">__DATA__</script>
+<script id="assets" type="application/json">__ASSETS__</script>
 <script>
 (function(){
 "use strict";
@@ -1477,25 +2094,90 @@ function byId(list){ var m = O(); recs(list).forEach(function(x){ if (typeof x.i
 function btn(cls, label){ var b = el("button", cls); b.type = "button"; if (label) b.setAttribute("aria-label", label); return b; }
 var LBL = rec(D.labels);
 function T(s){ return own(LBL, s) && typeof LBL[s] === "string" ? LBL[s] : s; }
+/* The words that say what is real (a status, a basis, the stamp of a feature that is not released, the tag of a
+   rendering) are the page's own, in the language of the page. They are never read from the data, so no data file
+   can turn "simulated" or "coming soon" into something softer. */
+var OWN = {
+  it: {"live": "in uso", "built": "costruito", "in test": "in test", "simulated": "simulato", "designed": "progettato", "planned": "pianificato", "estimate": "stima",
+       "Everything shown is the target product, simulated.": "Tutto ciò che è mostrato è il prodotto obiettivo, simulato.", "Coming soon": "In arrivo", "Concept": "Concept", "Rendering": "Rendering",
+       "in build": "in sviluppo", "merged": "integrato", "released": "rilasciato"},
+  de: {"live": "im Einsatz", "built": "gebaut", "in test": "im Test", "simulated": "simuliert", "designed": "entworfen", "planned": "geplant", "estimate": "Schätzung",
+       "Everything shown is the target product, simulated.": "Alles Gezeigte ist das Zielprodukt, simuliert.", "Coming soon": "Demnächst", "Concept": "Konzept", "Rendering": "Rendering",
+       "in build": "in Arbeit", "merged": "integriert", "released": "veröffentlicht"},
+  fr: {"live": "en service", "built": "construit", "in test": "en test", "simulated": "simulé", "designed": "conçu", "planned": "prévu", "estimate": "estimation",
+       "Everything shown is the target product, simulated.": "Tout ce qui est montré est le produit cible, simulé.", "Coming soon": "Bientôt", "Concept": "Concept", "Rendering": "Rendu",
+       "in build": "en développement", "merged": "intégré", "released": "publié"},
+  es: {"live": "en uso", "built": "construido", "in test": "en pruebas", "simulated": "simulado", "designed": "diseñado", "planned": "planificado", "estimate": "estimación",
+       "Everything shown is the target product, simulated.": "Todo lo mostrado es el producto objetivo, simulado.", "Coming soon": "Próximamente", "Concept": "Concepto", "Rendering": "Render",
+       "in build": "en desarrollo", "merged": "integrado", "released": "publicado"},
+  pt: {"live": "em uso", "built": "construído", "in test": "em teste", "simulated": "simulado", "designed": "desenhado", "planned": "planeado", "estimate": "estimativa",
+       "Everything shown is the target product, simulated.": "Tudo o que é mostrado é o produto alvo, simulado.", "Coming soon": "Em breve", "Concept": "Conceito", "Rendering": "Render",
+       "in build": "em desenvolvimento", "merged": "integrado", "released": "publicado"}
+};
+var LANG = pick(["it","de","fr","es","pt"], S(D.lang).slice(0, 2), "en");
+function W(s){ var t = own(OWN, LANG) ? OWN[LANG] : null; return t && own(t, s) ? t[s] : s; }
+
+/* The images of the page. The builder embedded each from the bytes of a file it checked; the data only names it.
+   An image is shown only if it is a data URI of one of three image types, and nothing else is ever put in a src. */
+var A = (function(){ var e = document.getElementById("assets"), o = null; try { o = JSON.parse(e ? e.textContent : "{}"); } catch (x) {} return rec(o); })();
+var URI = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+={0,2}$/, ASSETS = byId(D.assets), AKINDS = ["design frame","build screenshot","rendering","photo"];
+function assetOf(id){
+  var a = typeof id === "string" ? ASSETS[id] : null, f = a && own(A, id) ? rec(A[id]) : null;
+  return a ? {a: a, uri: f && typeof f.uri === "string" && URI.test(f.uri) ? f.uri : null, w: f ? clamp(N(f.w, 4), 1, 8000) : 4, h: f ? clamp(N(f.h, 3), 1, 8000) : 3} : null;
+}
+/* Every image is loaded and decoded once before the page says it is ready, and kept: a frame drawn later shows its
+   image at once, so a frame asked for at a time never depends on how long the browser took to decode. */
+var PENDING = 0, KEPT = [];
+(function(){
+  var id, u, im;
+  function done(){ PENDING--; }
+  for (id in A) if (own(A, id)){
+    u = rec(A[id]).uri;
+    if (typeof u !== "string" || !URI.test(u)) continue;
+    im = new window.Image(); im.setAttribute("decoding", "sync"); im.setAttribute("src", u); KEPT.push(im); PENDING++;
+    if (typeof im.decode === "function") im.decode().then(done, done); else { im.onload = done; im.onerror = done; }
+  }
+})();
+function provText(a){ var k = pick(AKINDS, a.kind, "photo"); return (k === "rendering" ? W("Rendering") : T(k)) + " · " + S(a.source) + " · " + S(a.captured); }
+function picture(b, reg){                              /* an image block: the image, its regions, where it came from */
+  var m = assetOf(b.asset), box = el("div", "wim"), a = m ? m.a : O(), img;
+  if (m && m.uri){ img = el("img"); img.setAttribute("alt", S(a.alt)); img.setAttribute("draggable", "false"); img.setAttribute("decoding", "sync"); img.setAttribute("src", m.uri); box.appendChild(img); }
+  else box.appendChild(el("div", "wim0", S(a.alt)));
+  if (!m) return box;
+  box.style.aspectRatio = m.w + " / " + m.h;
+  recs(b.regions).slice(0, 16).forEach(function(r){
+    var e = el("div", "wrg"), x = clamp(N(r.x, 0), 0, 100), y = clamp(N(r.y, 0), 0, 100);
+    if (typeof r.id !== "string") return;
+    e.style.left = x + "%"; e.style.top = y + "%"; e.style.width = clamp(N(r.w, 0), 0, 100 - x) + "%"; e.style.height = clamp(N(r.h, 0), 0, 100 - y) + "%";
+    if (hexOf(r.paper)) e.style.setProperty("--paper", r.paper);
+    if (hexOf(r.ink)) e.style.setProperty("--ink", r.ink);
+    box.appendChild(e);
+    if (typeof b.id === "string" && reg) reg[b.id + "\u0000" + r.id] = e;
+  });
+  if (a.kind === "rendering") box.appendChild(el("span", "pv fix", W("Rendering")));
+  box.appendChild(el("span", "pv", provText(a)));
+  return box;
+}
 var STATUSES = ["live","built","in test","simulated","designed","planned"], TONES = ["ok","warn","stop","info","dim"], VERD = ["ok","warn","stop","info"];
 var REDUCED = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var ICONS = {play:"M5 3.5v9l7.5-4.5z", pause:"M5.5 3.5v9M10.5 3.5v9", restart:"M3.2 8a4.8 4.8 0 1 0 1.5-3.5M3 2.8v2.9h2.9", prev:"M10 3.5 5.5 8l4.5 4.5", next:"M6 3.5 10.5 8 6 12.5",
   yes:"M3.5 8.5l3 3 6-7", no:"M4 4l8 8M12 4l-8 8", warn:"M8 3.5v5.5M8 12v.4", dot:"M8 7.6v.8", list:"M3 4.5h10M3 8h10M3 11.5h10",
   sun:"M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1",
-  moon:"M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"};
+  moon:"M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z", tour:"M2.5 4v8l5-4zM8.5 4v8l5-4z", note:"M4 2.8h8v10.4H4zM6.2 6h3.6M6.2 8.2h3.6M6.2 10.4h2",
+  info:"M8 2.8a5.2 5.2 0 1 0 0 10.4A5.2 5.2 0 0 0 8 2.8zM8 7.4v3.4M8 5.2v.4"};
 function icon(name){ var s = sv("svg", "i", {viewBox:"0 0 16 16", "aria-hidden":"true"}); s.appendChild(sv("path", null, {d: ICONS[name]})); return s; }
 function status(s){
   s = pick(STATUSES, s, null);
   if (!s) return null;
-  return add(el("span", "st st-" + s.replace(" ", "-")), el("i"), el("span", null, T(s)));
+  return add(el("span", "st st-" + s.replace(" ", "-")), el("i"), el("span", null, W(s)));
 }
 function chip(text, tone){ return el("span", "chip t-" + pick(TONES, tone, "dim"), text); }
-function basisTag(o){ var b = pick(["estimate","simulated"], rec(o).basis, null); return b ? el("span", "tag q", T(b)) : null; }
+function basisTag(o){ var b = pick(["estimate","simulated"], rec(o).basis, null); return b ? el("span", "tag q", W(b)) : null; }
 function srcLine(o){
   o = rec(o);
   var b = pick(["estimate","simulated"], o.basis, null), t = "";
   if (typeof o.source === "string") t = T("Source") + ": " + o.source + (typeof o.checked === "string" ? " · " + T("checked") + " " + o.checked : "");
-  else if (b) t = T(b);
+  else if (b) t = W(b);
   return t ? el("p", "src", t) : null;
 }
 function bullets(items, cls){ var u = el("ul", "bl" + (cls ? " " + cls : "")); arr(items).forEach(function(x){ if (typeof x === "string") u.appendChild(el("li", null, x)); }); return u; }
@@ -1526,6 +2208,14 @@ function applyTheme(){
     st.setProperty("--accent-ink", legible(accent, SURFACE[ramp][t], 4.5));
     st.setProperty("--accent-on", on || (contrast(rgb(accent), [20, 20, 21]) >= contrast(rgb(accent), [255, 255, 255]) ? "#141415" : "#ffffff"));
   }
+  var sf = hexOf(THEME.surface), c, dk;
+  if (sf){                                            /* a screen wears the product's own surface, whatever the page around it does */
+    c = rgb(sf); dk = lum(c) < .4;
+    st.setProperty("--wf-card", sf); st.setProperty("--wf-raised", toHex(c.map(function(v){ return v + ((dk ? 255 : 0) - v) * .07; })));
+    st.setProperty("--wf-tx", dk ? "#f2f2f2" : "#171717"); st.setProperty("--wf-tx2", dk ? "#b4b4b8" : "#525252"); st.setProperty("--wf-tx3", dk ? "#8e8e94" : "#737373");
+    st.setProperty("--wf-txc", dk ? "242,242,242" : "23,23,23"); st.setProperty("--wf-ink", legible(accent || (dk ? "#c6f24e" : "#4d7c0f"), sf, 3.2));
+    root.setAttribute("data-skin", "1");
+  }
   if (themeBtn){ clear(themeBtn); themeBtn.appendChild(icon(t === "dark" ? "sun" : "moon")); themeBtn.setAttribute("aria-label", T(t === "dark" ? "Light" : "Dark")); }
 }
 function themeButton(){
@@ -1541,6 +2231,12 @@ function themeButton(){
     r = Math.round(r);
     st.setProperty("--r-card", r + "px"); st.setProperty("--r-ctl", Math.round(r * 2 / 3) + "px"); st.setProperty("--r-tag", Math.round(r / 2) + "px");
   }
+  var rr = rec(THEME.radii);
+  if (typeof THEME.display === "string" && FONTS.test(THEME.display)) st.setProperty("--display", THEME.display + ", ui-sans-serif, system-ui, sans-serif");
+  ["button", "card", "input", "chip", "modal", "toast"].forEach(function(k){
+    if (own(rr, k) && typeof rr[k] === "number" && isFinite(rr[k]) && rr[k] >= 0 && rr[k] <= 40) st.setProperty("--rb-" + k, (rr[k] / 14).toFixed(3) + "em");
+  });
+  root.setAttribute("data-fid", pick(["wireframe","styled","captured"], D.fidelity, "wireframe"));
   if (darkQ && typeof darkQ.addEventListener === "function") darkQ.addEventListener("change", applyTheme);
   window.addEventListener("beforeprint", function(){ printing = true; applyTheme(); });
   window.addEventListener("afterprint", function(){ printing = false; applyTheme(); });
@@ -1549,7 +2245,7 @@ function themeButton(){
 /* ---- wireframes: a device frame and a closed set of blocks. Text where the data gives it, grey bars where it
    does not; any block may be the accent or dimmed. `seen` holds the overlays already on screen, so they do not
    animate in twice ---- */
-var BLOCKS = ["bar","title","text","list","card","button","chips","input","toggle","figure","chart","tabs","toast","modal"], FRAMES = ["phone","desktop","panel"];
+var BLOCKS = ["bar","title","text","list","card","button","chips","input","toggle","figure","chart","tabs","toast","modal","image"], FRAMES = ["phone","desktop","panel"];
 function tone(b){ return b.tone === "accent" ? " is-accent" : b.tone === "dim" ? " is-dim" : ""; }
 function lines(n){ var w = el("div", "wl"), i; for (i = 0; i < n; i++) w.appendChild(el("i")); return w; }
 function items(e, b){
@@ -1568,8 +2264,8 @@ function chart(b){
   return s;
 }
 function block(b, reg, nested){
-  var t = pick(BLOCKS, b.type, null), e, m;
-  if (!t || b.hidden === true) return null;
+  var t = pick(BLOCKS, b.type, null), e, m, h;
+  if (!t || b.hidden === true || (t === "image" && nested)) return null;
   e = el("div", "wb wb-" + t + tone(b));
   if (t === "bar"){
     add(e, b.back === true ? el("i", "wg-back") : null, typeof b.title === "string" ? el("b", null, b.title) : el("i", "wbar"), typeof b.action === "string" ? el("span", "wact", b.action) : null);
@@ -1593,8 +2289,9 @@ function block(b, reg, nested){
   } else if (t === "chips" || t === "tabs"){
     items(e, b);
   } else if (t === "input"){
-    m = typeof b.value === "string";
-    add(e, typeof b.label === "string" ? el("span", null, b.label) : null, el("div", m ? null : "ph", m ? b.value : S(b.placeholder)));
+    m = typeof b.value === "string"; h = el("div", m ? null : "ph", m ? b.value : S(b.placeholder));
+    add(e, typeof b.label === "string" ? el("span", null, b.label) : null, h);
+    if (typeof b.id === "string" && reg) reg[b.id + "\u0000"] = h;               /* where typed text goes */
   } else if (t === "toggle"){
     add(e, typeof b.label === "string" ? el("span", null, b.label) : el("i", "wbar w40"), el("i", "wsw" + (b.on === true ? " on" : "")));
   } else if (t === "figure"){
@@ -1609,28 +2306,40 @@ function block(b, reg, nested){
     m = el("div", "wma");
     arr(b.actions).slice(0, 2).forEach(function(x){ if (typeof x === "string") m.appendChild(el("span", null, x)); });
     if (m.firstChild) e.appendChild(m);
+  } else if (t === "image"){
+    if (b.fill === true) e.classList.add("full");
+    e.appendChild(picture(b, reg));
   }
   if (typeof b.id === "string" && reg) reg[b.id] = e;
   return e;
 }
 function wire(frame, blocks, seen){
   frame = pick(FRAMES, frame, "phone");
-  var f = el("div", "wf wf-" + frame), reg = O(), body = el("div", "wf-body"), over = el("div", "wf-over"), foot = null, now = O();
+  var list = recs(blocks).slice(0, 16), full = null, f, reg = O(), scr = el("div", "wf-scr"), inner = el("div", "wf-in"), body = el("div", "wf-body"), over = el("div", "wf-over"), foot = null, now = O(), em = null, m, ratio;
+  list.forEach(function(b){ if (!full && b.type === "image" && b.fill === true && b.hidden !== true) full = b; });
+  f = el("div", "wf wf-" + frame + (full ? " wf-fill" : ""));
   if (frame === "desktop") f.appendChild(add(el("div", "wf-chrome"), el("i"), el("i"), el("i"), el("span")));
-  if (frame === "phone") f.appendChild(el("div", "wf-ear"));
-  recs(blocks).slice(0, 16).forEach(function(b, i){
+  if (frame === "phone" && !full) f.appendChild(el("div", "wf-ear"));
+  list.forEach(function(b, i){
     var e = block(b, reg, false), key = typeof b.id === "string" ? b.id : "#" + i;
     if (!e) return;
-    if (b.type === "tabs") foot = e;
+    if (b === full) inner.appendChild(e);
     else if (b.type === "toast" || b.type === "modal"){
       now[key] = 1;
       if (seen && !seen[key]) e.classList.add("enter");
       if (b.type === "modal") over.classList.add("scrim");
       over.appendChild(e);
-    } else body.appendChild(e);
+    } else if (full) return;
+    else if (b.type === "tabs") foot = e;
+    else body.appendChild(e);
   });
-  add(f, body, foot, over.firstChild ? over : null);
-  return {el: f, reg: reg, over: now};
+  if (full){                                          /* a screen that is one image: the frame takes the proportions of the image, so a region is where it says */
+    m = assetOf(full.asset); ratio = m ? clamp(m.h / m.w, .3, 2.4) : 1.5;
+    em = frame === "phone" ? [23, 1.1 + 21.9 * ratio] : frame === "desktop" ? [50, 2.6 + 49.9 * ratio] : [28, 1.1 + 26.9 * ratio];
+    f.style.height = em[1].toFixed(3) + "em";
+  } else add(inner, body, foot);
+  add(f, add(scr, inner), over.firstChild ? over : null);
+  return {el: f, reg: reg, over: now, em: em, scr: scr, inner: inner};
 }
 
 /* ---- boxes and labelled links, on a small grid. Drawn once and laid out to the width it is given: on a narrow
@@ -1708,7 +2417,8 @@ function diagram(def, live){
     });
     while (dots.length > used) g.removeChild(dots.pop());
   }
-  return {el: host, layout: layout, paint: paint, frame: frame, height: function(W){ return W / cols < 132 ? cols * 108 : Math.max(rows * 132, 300); }};
+  return {el: host, layout: layout, paint: paint, frame: frame, height: function(W){ return W / cols < 132 ? cols * 108 : Math.max(rows * 132, 300); },
+          node: function(id){ return ne[id] ? ne[id].el : null; }};
 }
 
 /* ---- the map stage: a plane with zones, paths and sites, and actors whose position is a function of the time.
@@ -1740,7 +2450,7 @@ function mapStage(host, def){
       : k === "diamond" ? sv("path", "g", {d: "M0 -6.5 6.5 0 0 6.5 -6.5 0Z"}) : sv("circle", "g", {r: 5.5});
     t.textContent = S(a.label);
     gA.appendChild(add(grp, sv("circle", "f", {r: 11}), shape, t));
-    actors[a.id] = {a: a, g: grp, x: 0, y: 0};
+    actors[a.id] = {a: a, g: grp, s: shape, x: 0, y: 0};
   });
   function along(p, f){
     var i, total = 0, seg = [], d, want;
@@ -1839,57 +2549,417 @@ function mapStage(host, def){
     });
     frame(lastT);
   }
-  return {load: load, layout: layout, paint: paint, frame: frame, height: function(w){ return clamp(Math.round((w - 44) * PH / PW + 64), 240, 480); }};
+  return {load: load, layout: layout, paint: paint, frame: frame, height: function(w){ return clamp(Math.round((w - 44) * PH / PW + 64), 240, 480); },
+          find: function(q){ return typeof q.actor === "string" && actors[q.actor] ? actors[q.actor].s : typeof q.zone === "string" && zones[q.zone] ? zones[q.zone].r : null; }};
 }
 
 /* ---- the screen stage: one or two devices, each showing a screen of the definition with the changes the steps
-   made to it, and the block the user tapped in the step just applied ---- */
-function screenStage(host, def){
+   made to it, the block the user tapped in the step just applied, what was typed, and, for the length of a
+   transition, the screen it comes from ---- */
+function screenStage(host, def, maxFs){
   var wrap = el("div", "devs"), devs = recs(def.devices).slice(0, 2), screens = byId(def.screens), slots = O(), EM = {phone:[23, 45], desktop:[50, 33], panel:[28, 33]};
   host.appendChild(wrap);
   devs.forEach(function(d){
     if (typeof d.id !== "string" || slots[d.id]) return;
     var box = el("div", "dev"), hold = el("div");
     wrap.appendChild(add(box, hold, typeof d.label === "string" ? el("span", null, d.label) : null));
-    slots[d.id] = {frame: pick(FRAMES, d.frame, "phone"), box: box, hold: hold, seen: O(), scr: null};
+    slots[d.id] = {frame: pick(FRAMES, d.frame, "phone"), box: box, hold: hold, seen: O(), scr: null, w: null, tr: null, types: []};
   });
   function patched(b, P){
     var out = O(), k, set = typeof b.id === "string" && P ? P[b.id] : null;
     for (k in b) if (own(b, k)) out[k] = b[k];
-    if (set) for (k in set) if (own(set, k) && k !== "type" && k !== "id" && k !== "blocks") out[k] = set[k];
+    if (set) for (k in set) if (own(set, k) && k !== "type" && k !== "id" && k !== "blocks" && k !== "regions" && k !== "fill") out[k] = set[k];
     if (Array.isArray(b.blocks)) out.blocks = recs(b.blocks).map(function(x){ return patched(x, P); });
     return out;
   }
+  function made(frame, id, P, seen){
+    var scr = typeof id === "string" ? screens[id] : null;
+    return wire(frame, scr ? recs(scr.blocks).map(function(b){ return patched(b, P); }) : [], seen);
+  }
+  function typed(w, list, device){                    /* where each typed text goes on this drawing of the screen */
+    var out = [];
+    arr(list).forEach(function(y){
+      var e = y.device === device ? w.reg[y.id + "\u0000" + y.region] : null;
+      if (e) out.push({el: e, chars: chars(y.text), t: y.t, over: y.over, region: y.region !== ""});
+    });
+    return out;
+  }
+  function write(o, time){                            /* the text typed so far: a function of the time, like everything else */
+    var n = time >= o.t + o.over ? o.chars.length : Math.max(0, Math.floor((time - o.t) / o.over * o.chars.length)), going = time < o.t + o.over;
+    clear(o.el); o.el.classList.remove("ph");
+    if (o.region) o.el.classList.add("on");
+    add(o.el, el("span", null, o.chars.slice(0, n).join("")), going && Math.floor(time * 2.5) % 2 === 0 ? el("i", "wcar") : null);
+  }
   function paint(st){
-    var id, sl, scr, w;
+    var id, sl, scr, w, tr, old;
     for (id in slots){
       sl = slots[id]; scr = typeof st.screen[id] === "string" ? screens[st.screen[id]] : null;
       if (sl.scr !== st.screen[id]) sl.seen = O();
       sl.scr = st.screen[id]; sl.box.hidden = !scr;
-      w = wire(sl.frame, scr ? recs(scr.blocks).map(function(b){ return patched(b, st.patch[id]); }) : [], sl.seen);
-      sl.seen = w.over;
+      w = made(sl.frame, st.screen[id], st.patch[id], sl.seen);
+      sl.seen = w.over; sl.w = w; sl.tr = null; sl.types = typed(w, st.types, id);
       if (st.tap && st.tap.device === id && typeof st.tap.id === "string" && w.reg[st.tap.id]) w.reg[st.tap.id].classList.add("tapped");
+      tr = st.trans[id];
+      if (scr && tr && typeof tr.screen === "string" && screens[tr.screen]){
+        old = made(sl.frame, tr.screen, tr.patch, null);
+        typed(old, tr.types, id).forEach(function(o){ write(o, 1e9); });
+        old.inner.classList.add("leave"); w.scr.appendChild(old.inner);
+        sl.tr = {t: tr.t, over: tr.over, via: tr.via, out: old.inner, inn: w.inner};
+      }
       clear(sl.hold); sl.hold.appendChild(w.el);
     }
     layout();
   }
-  function layout(){
-    var w = host.clientWidth - 32, h = host.clientHeight - 64, id, ew = 0, eh = 0, n = 0;
-    if (w <= 0 || h <= 0) return;
-    for (id in slots) if (!slots[id].box.hidden){ ew += EM[slots[id].frame][0]; eh = Math.max(eh, EM[slots[id].frame][1]); n++; }
-    if (n) wrap.style.setProperty("--wfs", clamp(Math.min((w - (n - 1) * (w < 420 ? 12 : 28)) / ew, h / eh), 5, 13).toFixed(2) + "px");
+  function frame(time){
+    var id, sl, tr, p, q;
+    for (id in slots){
+      sl = slots[id]; tr = sl.tr;
+      if (tr){                                         /* the screen it comes from leaves: it fades, or it slides out as the new one slides in */
+        p = clamp((time - tr.t) / tr.over, 0, 1); q = ease(p);
+        tr.out.hidden = p >= 1;
+        tr.out.style.opacity = tr.via === "fade" ? (1 - q).toFixed(3) : "1";
+        tr.out.style.transform = tr.via === "slide" ? "translateX(" + (-q * 100).toFixed(2) + "%)" : "none";
+        tr.inn.style.transform = tr.via === "slide" && p < 1 ? "translateX(" + ((1 - q) * 100).toFixed(2) + "%)" : "none";
+      }
+      sl.types.forEach(function(o){ write(o, time); });
+    }
   }
-  return {load: function(){}, layout: layout, paint: paint, frame: function(){}, height: function(w){ return devs.length > 1 ? clamp(Math.round(w * .98), 360, 520) : 500; }};
+  function layout(){
+    var w = host.clientWidth - 32, h = host.clientHeight - (maxFs ? 16 : 64), id, e, ew = 0, eh = 0, n = 0;      /* a clip draws no label under a device */
+    if (w <= 0 || h <= 0) return;
+    for (id in slots) if (!slots[id].box.hidden){ e = (slots[id].w && slots[id].w.em) || EM[slots[id].frame]; ew += e[0]; eh = Math.max(eh, e[1]); n++; }
+    if (n) wrap.style.setProperty("--wfs", clamp(Math.min((w - (n - 1) * (w < 420 ? 12 : 28)) / ew, h / eh), 5, maxFs || 13).toFixed(2) + "px");
+  }
+  return {load: function(){}, layout: layout, paint: paint, frame: frame, height: function(w){ return devs.length > 1 ? clamp(Math.round(w * .98), 360, 520) : 500; },
+          find: function(q){ var sl = typeof q.device === "string" ? slots[q.device] : null; return sl && sl.w && typeof q.id === "string" ? sl.w.reg[q.id + (typeof q.region === "string" ? "\u0000" + q.region : "")] || null : null; },
+          touch: function(q){                      /* a finger on a phone, a pointer elsewhere; a point of the stage is touched when every device is a phone */
+            var id, all = devs.length > 0;
+            if (typeof q.device === "string") return !!slots[q.device] && slots[q.device].frame === "phone";
+            for (id in slots) all = all && slots[id].frame === "phone";
+            return all;
+          }};
 }
+/* ---- motion: every moving thing is a list of keyframes {t, over, v}. A keyframe starts at its time, from the value
+   held at that moment, and reaches its own value `over` seconds later, eased. The value at a time is computed from
+   the list alone, so a frame is the same whether the page played up to it or was asked for it ---- */
+function ease(p){ p = clamp(p, 0, 1); return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+function mix(a, b, p){ return Array.isArray(a) ? a.map(function(x, i){ return x + (b[i] - x) * p; }) : a + (b - a) * p; }
+function tween(list, time){
+  var v = list[0].v, i, k, end;
+  for (i = 1; i < list.length && list[i].t <= time; i++){
+    k = list[i]; end = i + 1 < list.length ? Math.min(time, list[i + 1].t) : time;
+    v = mix(v, k.v, ease(k.over > 0 ? (end - k.t) / k.over : 1));
+  }
+  return v;
+}
+function chars(s){ s = S(s); return typeof Array.from === "function" ? Array.from(s) : s.split(""); }
+function typeOver(y){ return clamp(N(y.over, clamp(S(y.text).length * .055, .3, 4)), .2, 6); }
+
+/* ---- the state after n steps, always rebuilt from the first one: scrubbing back is the same computation as playing
+   forward. One function for a scenario of a demonstration and for a clip ---- */
+function computeState(steps, n){
+  var st = {caption: null, capAt: 0, note: null, ent: O(), ro: O(), dec: null, decAt: -1, log: [], out: null, hidden: O(), zones: O(), notes: [], noteAt: O(), focus: null,
+            screen: O(), patch: O(), tap: null, trans: O(), types: [], hl: [], links: O(), nodes: O(), hops: [], lights: O(), pulses: [], dims: [], dimAt: 0};
+  steps.slice(0, n).forEach(function(s, i){
+    var g = rec(s.stage), t = N(s.t, 0), y = s.type;
+    if (typeof s.caption === "string"){ st.caption = s.caption; st.capAt = t; }
+    st.note = typeof s.note === "string" ? s.note : null;
+    recs(s.entities).forEach(function(e){ if (typeof e.id === "string") st.ent[e.id] = e; });
+    recs(s.readouts).forEach(function(r){ if (typeof r.id === "string") st.ro[r.id] = r; });
+    if (isRec(s.decision)){ st.dec = s.decision; st.decAt = i; }
+    if (isRec(s.log)) st.log.push({t: t, e: s.log});
+    if (isRec(s.outcome)) st.out = s.outcome;
+    recs(g.actors).forEach(function(a){ if (typeof a.id === "string" && typeof a.hidden === "boolean") st.hidden[a.id] = a.hidden; });
+    recs(g.parts).forEach(function(p){
+      if (typeof p.id !== "string") return;
+      if (typeof p.hidden === "boolean") st.hidden[p.id] = p.hidden;
+      if (typeof p.light === "string") st.lights[p.id] = p.light;
+      if (p.pulse === true) st.pulses.push({id: p.id, t: t});
+    });
+    recs(g.zones).forEach(function(z){ if (typeof z.id === "string") st.zones[z.id] = z.state; });
+    arr(g.drop).forEach(function(id){ st.notes = st.notes.filter(function(x){ return x.id !== id; }); });
+    recs(g.notes).concat(recs(g.callouts)).forEach(function(x){
+      if (typeof x.id !== "string") return;
+      st.notes = st.notes.filter(function(o){ return o.id !== x.id; }); st.notes.push(x); st.noteAt[x.id] = t;
+    });
+    if (Array.isArray(g.dimensions)){ st.dims = g.dimensions.filter(function(x){ return typeof x === "string"; }).slice(0, 8); st.dimAt = t; }
+    if (typeof g.focus === "string") st.focus = g.focus;
+    st.tap = isRec(g.tap) ? g.tap : null;
+    recs(g.show).forEach(function(x){
+      var dv = x.device, via = pick(["fade","slide"], x.via, null);
+      if (typeof dv !== "string") return;
+      st.trans[dv] = via && typeof st.screen[dv] === "string" ? {screen: st.screen[dv], patch: st.patch[dv], types: st.types.filter(function(o){ return o.device === dv; }), t: t, via: via, over: clamp(N(x.over, .4), .2, 1.5)} : null;
+      st.screen[dv] = x.screen; st.patch[dv] = O();
+      st.types = st.types.filter(function(o){ return o.device !== dv; }); st.hl = st.hl.filter(function(o){ return o.q.device !== dv; });
+    });
+    recs(g.patch).forEach(function(p){
+      if (typeof p.device !== "string" || typeof p.id !== "string" || !isRec(p.set)) return;
+      var P = st.patch[p.device] || (st.patch[p.device] = O()), m = P[p.id] || (P[p.id] = O()), k;
+      for (k in p.set) if (own(p.set, k)) m[k] = p.set[k];
+    });
+    if (isRec(y) && isRec(y.into) && typeof y.text === "string" && typeof y.into.device === "string" && typeof y.into.id === "string")
+      st.types.push({device: y.into.device, id: y.into.id, region: typeof y.into.region === "string" ? y.into.region : "", text: y.text, t: t, over: typeOver(y)});
+    if (Array.isArray(s.highlight)) st.hl = recs(s.highlight).slice(0, 3).map(function(q){ return {q: q, t: t}; });
+    if (g.clear === true){ st.links = O(); st.nodes = O(); }
+    st.hops = [];
+    recs(g.hops).forEach(function(h){ if (typeof h.link === "string"){ st.links[h.link] = h; st.hops.push({link: h.link, t: t}); } });
+    recs(g.nodes).forEach(function(x){ if (typeof x.id === "string") st.nodes[x.id] = x; });
+  });
+  return st;
+}
+
+/* ---- the object stage: a physical product drawn from a closed list of shapes, in layers. The parts move apart
+   along their own axis, the object and its parts turn in the plane, a part lights or pulses once, callouts with a
+   leader and dimension lines are drawn over it. No path string is read from the data: every shape is built here
+   from numbers ---- */
+function objectStage(host, def){
+  var PW = clamp(N(def.width, 200), 10, 2000), PH = clamp(N(def.height, 120), 10, 2000), g = sv("svg", "obj", {role: "img"}), world = sv("g"), gG = sv("g"), gP = sv("g"), gX = sv("g"), gD = sv("g"), gC = sv("g");
+  var parts = O(), order = [], dims = O(), kE = [{t: 0, over: 0, v: 0}], kR = [{t: 0, over: 0, v: 0}], kP = O(), s = 1, ox = 0, oy = 0, lastT = 0, state = null, rings = [], outs = [];
+  var SH = ["rect","rounded","circle","line","polygon","image"], FILLS = ["body","shell","dark","accent","glass","metal","none"], LIT = ["ok","warn","stop","info"];
+  add(world, gG, gP, gX); add(g, world, gD, gC); host.appendChild(g);
+  function num(v, lo, hi, d){ return clamp(N(v, d), lo, hi); }
+  function xy(q, d){ return Array.isArray(q) && q.length === 2 && typeof q[0] === "number" && typeof q[1] === "number" && isFinite(q[0]) && isFinite(q[1]) ? [q[0], q[1]] : d; }
+  function put(e, a){ var k; for (k in a) if (own(a, k)) e.setAttribute(k, typeof a[k] === "number" ? a[k].toFixed(2) : a[k]); }
+  recs(def.parts).slice(0, 24).forEach(function(p, i){
+    var k = pick(SH, p.shape, null), grp, e, bb, x, y, w, h, r, pts, m, tag = null, guide = null, vec, lab;
+    if (!k || typeof p.id !== "string" || parts[p.id]) return;
+    grp = sv("g");
+    if (k === "rect" || k === "rounded" || k === "image"){
+      x = num(p.x, 0, PW, 0); y = num(p.y, 0, PH, 0); w = num(p.w, .1, PW, 10); h = num(p.h, .1, PH, 10); bb = [x, y, w, h];
+      if (k === "image"){
+        m = assetOf(p.asset);
+        if (m && m.uri){ e = sv("image", "oi", {x: x, y: y, width: w, height: h, preserveAspectRatio: "xMidYMid meet", decoding: "sync"}); e.setAttribute("href", m.uri); }
+        else e = sv("rect", "os", {x: x, y: y, width: w, height: h});
+        if (m && m.a.kind === "rendering"){ tag = sv("text", "ot"); tag.textContent = W("Rendering"); }
+      } else e = sv("rect", "os", {x: x, y: y, width: w, height: h, rx: k === "rounded" ? num(p.r, 0, Math.min(w, h) / 2, Math.min(w, h, 16) / 2) : 0});
+    } else if (k === "circle"){
+      x = num(p.cx, 0, PW, 0); y = num(p.cy, 0, PH, 0); r = num(p.r, .1, Math.max(PW, PH), 5); bb = [x - r, y - r, 2 * r, 2 * r];
+      e = sv("circle", "os", {cx: x, cy: y, r: r});
+    } else if (k === "line"){
+      x = num(p.x1, 0, PW, 0); y = num(p.y1, 0, PH, 0); w = num(p.x2, 0, PW, 0); h = num(p.y2, 0, PH, 0); bb = [Math.min(x, w), Math.min(y, h), Math.abs(w - x), Math.abs(h - y)];
+      e = sv("line", "os ln", {x1: x, y1: y, x2: w, y2: h}); e.style.strokeWidth = num(p.stroke, .5, 12, 2) + "px";
+    } else {
+      pts = arr(p.points).map(function(q){ return xy(q, null); }).filter(function(q){ return q && q[0] >= 0 && q[0] <= PW && q[1] >= 0 && q[1] <= PH; }).slice(0, 24);
+      if (pts.length < 3) return;
+      x = Math.min.apply(null, pts.map(function(q){ return q[0]; })); y = Math.min.apply(null, pts.map(function(q){ return q[1]; }));
+      bb = [x, y, Math.max.apply(null, pts.map(function(q){ return q[0]; })) - x, Math.max.apply(null, pts.map(function(q){ return q[1]; })) - y];
+      e = sv("polygon", "os", {points: pts.map(function(q){ return q[0] + "," + q[1]; }).join(" ")});
+    }
+    vec = xy(p.explode, [0, 0]); vec = [clamp(vec[0], -2000, 2000), clamp(vec[1], -2000, 2000)];
+    if (typeof p.label === "string"){ lab = sv("title"); lab.textContent = p.label; grp.appendChild(lab); }
+    add(grp, e, tag);
+    if (vec[0] || vec[1]){ guide = sv("line", "og"); gG.appendChild(guide); }
+    parts[p.id] = {grp: grp, bb: bb, c: xy(p.pivot, [bb[0] + bb[2] / 2, bb[1] + bb[3] / 2]), mid: [bb[0] + bb[2] / 2, bb[1] + bb[3] / 2], vec: vec, guide: guide, tag: tag, fill: pick(FILLS, p.fill, "body")};
+    order.push({id: p.id, layer: clamp(Math.round(N(p.layer, 0)), 0, 9), i: i});
+  });
+  order.sort(function(a, b){ return a.layer - b.layer || a.i - b.i; }).forEach(function(o){ gP.appendChild(parts[o.id].grp); });
+  recs(def.dimensions).slice(0, 8).forEach(function(q){
+    var a = xy(q.from, null), b = xy(q.to, null), o;
+    if (typeof q.id !== "string" || dims[q.id] || !a || !b) return;
+    o = {a: a, b: b, off: clamp(N(q.offset, 0), -400, 400), g: sv("g", "od"), l: sv("line"), e1: sv("line"), e2: sv("line"), h1: sv("path", "ah"), h2: sv("path", "ah"), t: sv("text")};
+    o.t.textContent = S(q.text); gD.appendChild(add(o.g, o.e1, o.e2, o.l, o.h1, o.h2, o.t)); dims[q.id] = o;
+  });
+  function turn(x, y, deg){ var a = deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), dx = x - PW / 2, dy = y - PH / 2; return [ox + (PW / 2 + dx * c - dy * sn) * s, oy + (PH / 2 + dx * sn + dy * c) * s]; }
+  function load(sc){
+    kE = [{t: 0, over: 0, v: 0}]; kR = [{t: 0, over: 0, v: 0}]; kP = O();
+    recs(rec(sc).steps).forEach(function(st){
+      var q = rec(st.stage), t = Math.max(0, N(st.t, 0)), ov = clamp(N(q.over, .9), .2, 4);
+      if (typeof q.explode === "number" && isFinite(q.explode)) kE.push({t: t, over: ov, v: clamp(q.explode, 0, 1)});
+      if (typeof q.rotate === "number" && isFinite(q.rotate)) kR.push({t: t, over: ov, v: clamp(q.rotate, -360, 360)});
+      recs(q.parts).forEach(function(p){
+        if (typeof p.id !== "string" || !parts[p.id] || typeof p.rotate !== "number" || !isFinite(p.rotate)) return;
+        (kP[p.id] || (kP[p.id] = [{t: 0, over: 0, v: 0}])).push({t: t, over: ov, v: clamp(p.rotate, -360, 360)});
+      });
+    });
+  }
+  function head(e, p, ux, uy){ e.setAttribute("d", "M" + p[0].toFixed(1) + " " + p[1].toFixed(1) + "L" + (p[0] - ux * 7 - uy * 3).toFixed(1) + " " + (p[1] - uy * 7 + ux * 3).toFixed(1) + "L" + (p[0] - ux * 7 + uy * 3).toFixed(1) + " " + (p[1] - uy * 7 - ux * 3).toFixed(1) + "Z"); }
+  function frame(time){
+    var E = tween(kE, time), R = tween(kR, time), st = state, box = [1e9, 1e9, -1e9, -1e9], used = 0, id, p, a, x1, y1, x2, y2;
+    lastT = time;
+    world.setAttribute("transform", "translate(" + ox.toFixed(2) + " " + oy.toFixed(2) + ") scale(" + s.toFixed(5) + ") rotate(" + R.toFixed(3) + " " + PW / 2 + " " + PH / 2 + ")");
+    for (id in parts){
+      p = parts[id]; a = kP[id] ? tween(kP[id], time) : 0;
+      p.grp.setAttribute("transform", "translate(" + (p.vec[0] * E).toFixed(3) + " " + (p.vec[1] * E).toFixed(3) + ")" + (a ? " rotate(" + a.toFixed(3) + " " + p.c[0] + " " + p.c[1] + ")" : ""));
+      if (p.guide){ put(p.guide, {x1: p.mid[0], y1: p.mid[1], x2: p.mid[0] + p.vec[0] * E, y2: p.mid[1] + p.vec[1] * E}); p.guide.setAttribute("opacity", clamp(E * 4, 0, 1).toFixed(3)); }
+      if (st && st.hidden[id] === true) continue;
+      box = [Math.min(box[0], p.bb[0] + p.vec[0] * E), Math.min(box[1], p.bb[1] + p.vec[1] * E), Math.max(box[2], p.bb[0] + p.bb[2] + p.vec[0] * E), Math.max(box[3], p.bb[1] + p.bb[3] + p.vec[1] * E)];
+    }
+    if (st) st.pulses.forEach(function(u){                 /* a ring that leaves the part once, for under a second */
+      var q = (time - u.t) / .9, o = parts[u.id], c, r0;
+      if (!o || q < 0 || q >= 1) return;
+      c = rings[used] || (rings[used] = gX.appendChild(sv("circle", "ox"))); r0 = Math.max(o.bb[2], o.bb[3]) / 2;
+      put(c, {cx: o.mid[0] + o.vec[0] * E, cy: o.mid[1] + o.vec[1] * E, r: r0 + (6 / s + r0 * .7) * (1 - Math.pow(1 - q, 3)), opacity: 1 - q}); used++;
+    });
+    while (rings.length > used) gX.removeChild(rings.pop());
+    x1 = ox + box[0] * s; y1 = oy + box[1] * s; x2 = ox + box[2] * s; y2 = oy + box[3] * s;
+    outs.forEach(function(o){                               /* a callout: a dot on the part, a leader, the words outside the object */
+      var q = parts[o.n.part], side = pick(["left","right","top","bottom"], o.n.side, "right"), c, bx, by;
+      if (!q){ o.g.setAttribute("display", "none"); return; }
+      c = turn(q.mid[0] + q.vec[0] * E, q.mid[1] + q.vec[1] * E, R);
+      bx = side === "right" ? Math.max(x2, c[0]) + 26 : side === "left" ? Math.min(x1, c[0]) - 26 : c[0];
+      by = side === "bottom" ? Math.max(y2, c[1]) + 26 : side === "top" ? Math.min(y1, c[1]) - 26 : c[1];
+      put(o.d, {cx: c[0], cy: c[1]}); put(o.l, {x1: c[0], y1: c[1], x2: bx, y2: by});
+      put(o.t, {x: side === "right" ? bx + 6 : side === "left" ? bx - 6 : bx, y: side === "top" ? by - 6 : side === "bottom" ? by + 14 : by + 4});
+      o.t.setAttribute("text-anchor", side === "right" ? "start" : side === "left" ? "end" : "middle");
+      o.g.setAttribute("opacity", clamp((time - o.t0) / .3, 0, 1).toFixed(3));
+    });
+    for (id in dims) (function(o, on){                      /* a dimension line: two extension lines, the line with its heads, the measure */
+      var a, b, dx, dy, len, ux, uy, nx, ny, off, a2, b2, sg;
+      if (!on){ o.g.setAttribute("display", "none"); o.g.setAttribute("opacity", "0"); return; }
+      o.g.removeAttribute("display"); o.g.setAttribute("opacity", clamp((time - st.dimAt) / .3, 0, 1).toFixed(3));
+      a = turn(o.a[0], o.a[1], R); b = turn(o.b[0], o.b[1], R); dx = b[0] - a[0]; dy = b[1] - a[1]; len = Math.sqrt(dx * dx + dy * dy) || 1; ux = dx / len; uy = dy / len; nx = uy; ny = -ux;
+      off = o.off ? o.off * s : 24; sg = off < 0 ? -1 : 1;
+      a2 = [a[0] + nx * off, a[1] + ny * off]; b2 = [b[0] + nx * off, b[1] + ny * off];
+      put(o.e1, {x1: a[0] + nx * 4 * sg, y1: a[1] + ny * 4 * sg, x2: a2[0] + nx * 5 * sg, y2: a2[1] + ny * 5 * sg}); put(o.e2, {x1: b[0] + nx * 4 * sg, y1: b[1] + ny * 4 * sg, x2: b2[0] + nx * 5 * sg, y2: b2[1] + ny * 5 * sg});
+      put(o.l, {x1: a2[0], y1: a2[1], x2: b2[0], y2: b2[1]}); head(o.h1, a2, -ux, -uy); head(o.h2, b2, ux, uy);
+      put(o.t, {x: (a2[0] + b2[0]) / 2 + nx * 11 * sg, y: (a2[1] + b2[1]) / 2 + ny * 11 * sg});
+    })(dims[id], !!st && st.dims.indexOf(id) >= 0);
+  }
+  function paint(st){
+    var id, p, lit;
+    state = st;
+    for (id in parts){
+      p = parts[id]; lit = pick(LIT, st.lights[id], null);
+      p.grp.setAttribute("class", "op f-" + p.fill + (lit ? " l-" + lit : ""));
+      if (st.hidden[id] === true){ p.grp.setAttribute("display", "none"); if (p.guide) p.guide.setAttribute("display", "none"); }
+      else { p.grp.removeAttribute("display"); if (p.guide) p.guide.removeAttribute("display"); }
+    }
+    clear(gC);
+    outs = st.notes.map(function(n){
+      var o = {n: n, t0: N(st.noteAt[n.id], 0), g: sv("g", "oc"), l: sv("line"), d: sv("circle", null, {r: 2.5}), t: sv("text")};
+      o.t.textContent = S(n.text).slice(0, 60); gC.appendChild(add(o.g, o.l, o.d, o.t));
+      return o;
+    });
+    frame(lastT);
+  }
+  function layout(){
+    var w = host.clientWidth, h = host.clientHeight, pad = w < 480 ? 16 : 32, id, p;
+    if (!w || !h) return;
+    s = Math.min((w - 2 * pad) / PW, (h - 2 * pad) / PH); ox = (w - PW * s) / 2; oy = (h - PH * s) / 2;
+    g.setAttribute("viewBox", "0 0 " + w + " " + h);
+    for (id in parts) if (parts[id].tag){ p = parts[id]; put(p.tag, {x: p.bb[0] + p.bb[2] - 5 / s, y: p.bb[1] + 13 / s, "font-size": 9 / s, "stroke-width": 3 / s}); }
+    frame(lastT);
+  }
+  for (var k0 in parts) parts[k0].grp.setAttribute("class", "op f-" + parts[k0].fill);
+  return {load: load, layout: layout, paint: paint, frame: frame, height: function(w){ return clamp(Math.round((w - 40) * PH / PW + 64), 240, 480); },
+          find: function(q){ return typeof q.part === "string" && parts[q.part] ? parts[q.part].grp : null; }};
+}
+
+function flowStage(host, def){
+  var dg = diagram(def, true), hops = [];
+  dg.el.classList.add("fill"); host.appendChild(dg.el);
+  return {load: function(){}, layout: function(){ dg.layout(host.clientWidth, host.clientHeight); }, paint: function(st){ hops = st.hops; dg.paint(st); }, frame: function(t){ dg.frame(t, hops); }, height: dg.height,
+          find: function(q){ return typeof q.node === "string" ? dg.node(q.node) : null; }};
+}
+function stageOf(host, def, maxFs){
+  var k = pick(["map","screen","flow","object"], def.kind, "map");
+  return k === "map" ? mapStage(host, def) : k === "screen" ? screenStage(host, def, maxFs) : k === "object" ? objectStage(host, def) : flowStage(host, def);
+}
+
+/* ---- the layer over the stage, the same on every kind: a camera that zooms and pans to a point, a cursor that
+   travels and clicks, rings around what matters. Where a cursor or a camera goes is measured once per layout, on
+   the stage as it stands at that step; a ring is measured at every frame, so it follows what it surrounds ---- */
+function fxLayer(camEl, stage){
+  var ringBox = el("div"), cur = el("div", "cur"), rip = el("div", "rip"), kCam = [{t: 0, over: 0, v: [1, 0, 0]}], kCur = [], steps = [], compute = null, rings = [], Wd = 0, Hd = 0, uses = false;
+  (function(){ var a = sv("svg", null, {viewBox: "0 0 22 22", "aria-hidden": "true"}); a.appendChild(sv("path", null, {d: "M3 2v15.2l4.1-3.6 2.9 6.2 2.4-1.1-2.9-6.1H15z"})); add(cur, a, el("i")); })();
+  cur.hidden = true; rip.hidden = true;
+  add(camEl, ringBox, rip, cur);
+  function rectOf(q){                                   /* a target of the data as a rectangle in the stage's own pixels, whatever the camera and the window do */
+    var e, c, r, k;
+    q = rec(q);
+    if (typeof q.x === "number" && typeof q.y === "number") return {x: clamp(N(q.x, 50), 0, 100) / 100 * Wd, y: clamp(N(q.y, 50), 0, 100) / 100 * Hd, w: 0, h: 0};
+    e = stage.find(q);
+    if (!e) return null;
+    c = camEl.getBoundingClientRect(); r = e.getBoundingClientRect(); k = camEl.offsetWidth ? c.width / camEl.offsetWidth : 0;
+    if (!k || (!r.width && !r.height)) return null;
+    return {x: (r.left - c.left) / k, y: (r.top - c.top) / k, w: r.width / k, h: r.height / k};
+  }
+  function measure(){
+    Wd = camEl.offsetWidth; Hd = camEl.offsetHeight;
+    kCam = [{t: 0, over: 0, v: [1, Wd / 2, Hd / 2]}]; kCur = [];
+    if (!uses || !Wd || !Hd || !compute) return false;
+    camEl.style.transform = "none";
+    steps.forEach(function(s, i){
+      var c = isRec(s.cursor) ? s.cursor : null, m = isRec(s.camera) ? s.camera : null, t = N(s.t, 0), st, r, ov;
+      if (!c && !m) return;
+      st = compute(i + 1); stage.paint(st, st.ent);
+      if (m){
+        ov = clamp(N(m.over, .9), .3, 4); stage.frame(t + ov); r = isRec(m.to) ? rectOf(m.to) : null;
+        kCam.push({t: t, over: ov, v: [clamp(N(m.zoom, 1), 1, 3), r ? r.x + r.w / 2 : Wd / 2, r ? r.y + r.h / 2 : Hd / 2]});
+      }
+      if (c && c.hidden === true) kCur.push({t: t, over: .2, hide: true});
+      else if (c){
+        ov = clamp(N(c.over, .6), .2, 3); stage.frame(t + ov); r = rectOf(c.to);
+        if (r) kCur.push({t: t, over: ov, v: [r.x + r.w / 2, r.y + r.h / 2], click: c.click === true, kind: pick(["pointer","touch"], c.kind, typeof stage.touch === "function" && stage.touch(rec(c.to)) ? "touch" : "pointer")});
+      }
+    });
+    return true;
+  }
+  function cursorAt(time){
+    var pos = null, op = 0, rp = -1, kind = "pointer", i, k, end, p, d, bow, from, lead;
+    for (i = 0; i < kCur.length && kCur[i].t <= time; i++){
+      k = kCur[i]; end = i + 1 < kCur.length ? Math.min(time, kCur[i + 1].t) : time; rp = -1;
+      if (k.hide){ op = pos ? op * (1 - clamp((end - k.t) / .2, 0, 1)) : 0; if (op <= 0) pos = null; continue; }
+      kind = k.kind;
+      if (!pos){ pos = k.v.slice(); op = clamp((end - k.t) / .2, 0, 1); lead = .2; }       /* it appears where it is first sent */
+      else {
+        p = ease((end - k.t) / k.over); from = pos; d = Math.sqrt(Math.pow(k.v[0] - from[0], 2) + Math.pow(k.v[1] - from[1], 2)); bow = Math.sin(Math.PI * p) * Math.min(16, d * .06);
+        pos = [from[0] + (k.v[0] - from[0]) * p - (d ? (k.v[1] - from[1]) / d * bow : 0), from[1] + (k.v[1] - from[1]) * p + (d ? (k.v[0] - from[0]) / d * bow : 0)]; op = 1; lead = k.over;
+      }
+      if (k.click && end >= k.t + lead) rp = (end - k.t - lead) / .5;
+    }
+    return {pos: pos, op: op, rp: rp, kind: kind};
+  }
+  function frame(time){
+    var v = tween(kCam, time), z = v[0], c = cursorAt(time), q, r;
+    camEl.style.transform = z > 1.0005 ? "translate(" + clamp(Wd / 2 - v[1] * z, Wd - Wd * z, 0).toFixed(2) + "px," + clamp(Hd / 2 - v[2] * z, Hd - Hd * z, 0).toFixed(2) + "px) scale(" + z.toFixed(4) + ")" : "none";
+    cur.hidden = !c.pos || c.op <= 0; rip.hidden = true; rip.removeAttribute("style");
+    if (cur.hidden){ cur.className = "cur"; cur.removeAttribute("style"); }      /* nothing is left behind by a time that was shown before */
+    else {
+      q = c.rp >= 0 && c.rp < 1 ? c.rp : -1;
+      cur.className = "cur k-" + c.kind; cur.style.opacity = c.op.toFixed(3);
+      cur.style.transform = "translate(" + c.pos[0].toFixed(2) + "px," + c.pos[1].toFixed(2) + "px) scale(" + (q >= 0 ? 1 - .14 * Math.sin(Math.PI * Math.min(1, q * 2.2)) : 1).toFixed(3) + ")";
+      if (q >= 0){
+        r = 7 + 19 * (1 - Math.pow(1 - q, 3)); rip.hidden = false; rip.style.opacity = (1 - q).toFixed(3);
+        rip.style.left = (c.pos[0] - r).toFixed(2) + "px"; rip.style.top = (c.pos[1] - r).toFixed(2) + "px"; rip.style.width = (2 * r).toFixed(2) + "px"; rip.style.height = (2 * r).toFixed(2) + "px";
+      }
+    }
+    rings.forEach(function(o){
+      var b = rectOf(o.q), p = ease(clamp((time - o.t) / .3, 0, 1)), pad = 5 + (1 - p) * 8;
+      o.el.hidden = !b;
+      if (!b) return;
+      o.el.style.left = (b.x - pad).toFixed(2) + "px"; o.el.style.top = (b.y - pad).toFixed(2) + "px"; o.el.style.width = (b.w + 2 * pad).toFixed(2) + "px"; o.el.style.height = (b.h + 2 * pad).toFixed(2) + "px";
+      o.el.style.opacity = p.toFixed(3);
+    });
+  }
+  return {load: function(list, fn){ steps = list; compute = fn; uses = steps.some(function(s){ return isRec(s.cursor) || isRec(s.camera); }); return measure(); },
+          measure: measure, frame: frame,
+          paint: function(st){ clear(ringBox); rings = st.hl.map(function(o){ var e = el("div", "ring"); ringBox.appendChild(e); return {q: o.q, t: o.t, el: e}; }); }};
+}
+
+/* ---- what is shown, and where each piece came from ---- */
+function sources(){
+  var out = [];
+  if (typeof THEME.source === "string") out.push(T("Design tokens") + ": " + THEME.source + (typeof THEME.checked === "string" ? " · " + THEME.checked : ""));
+  recs(D.assets).slice(0, 12).forEach(function(a){ out.push(provText(a)); });
+  return out;
+}
+/* ---- the one interface the page offers to a script: is it ready, how long is it, show the frame at this time,
+   hide the controls. scripts/render_clip.py steps it; nothing here reads the address ---- */
+function expose(api){ try { Object.defineProperty(window, "productDemo", {value: Object.freeze(api), enumerable: true}); } catch (e) {} }
 function two(n){ return (n < 10 ? "0" : "") + n; }
 function cell(v){ v = pick(["full","partial","none","unknown"], v, "unknown"); var c = el("span", "cg c-" + v, v === "unknown" ? "?" : null); c.setAttribute("title", T(v)); return c; }
 function figure(f, key, label){ f = rec(f); return add(el("div", "fig" + (key ? " key" : "")), label ? el("div", "l", label) : null, el("div", "n", f.value), el("p", null, f.text), srcLine(f)); }
 
 /* ---- demonstration ---- */
 function demo(){
-  var SC = recs(D.scenarios).slice(0, 12), STG = rec(D.stage), KIND = pick(["map","screen","flow"], STG.kind, "map"), ENT = recs(D.entities).slice(0, 12), RO = recs(D.readouts).slice(0, 2);
+  var SC = recs(D.scenarios).slice(0, 12), STG = rec(D.stage), KIND = pick(["map","screen","flow","object"], STG.kind, "map"), ENT = recs(D.entities).slice(0, 12), RO = recs(D.readouts).slice(0, 2);
   var VL = rec(D.verdicts), MAIN = rec(D.main), PROD = rec(D.product), BT = isRec(D.built_today) ? D.built_today : null;
   var built = false, ci = 0, cur = O(), steps = [], dur = 1, time = 0, playing = false, speed = 1, shown = -1, raf = 0, timer = 0, last = 0, decAt = -1, logN = 0, drag = false, ticks = [];
+  var tour = false, wait = 0, bare = false, live = false, TOURP = clamp(N(rec(D.tour).pause, 0), 0, 30), FID = pick(["wireframe","styled","captured"], D.fidelity, "wireframe");
+  var HASH = /^#([A-Za-z0-9][A-Za-z0-9_.-]{0,39})(?:@(\d{1,3}(?:\.\d)?))?$/, PLAIN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/;
+  var tourB = SC.length > 1 ? btn("ib", T("Tour")) : null, provB = recs(D.assets).length ? btn("ib", T("Provenance")) : null;
+  var noteB = SC.some(function(s){ return recs(s.steps).some(function(x){ return typeof x.note === "string"; }); }) ? btn("ib", T("Notes")) : null;
   var narrowQ = typeof window.matchMedia === "function" ? window.matchMedia("screen and (max-width:860px)") : null, SPEEDS = [1, 2, 4, .5];
   var top = el("header", "top"), tabsEl = el("nav", "tabs"), tools = el("div", "tools"), mainEl = el("main"), sections = O(), tabBtns = O(), diagrams = [], segBtns = [];
   var VIEWS = [["main", S(MAIN.label) || "Demo"]];
@@ -1912,7 +2982,12 @@ function demo(){
       segBtns.push([b, x[0]]); seg.appendChild(b);
     });
     tools.appendChild(seg);
-  } else tools.appendChild(el("span", "fixed", T("Everything shown is the target product, simulated.")));
+  } else tools.appendChild(el("span", "fixed", W("Everything shown is the target product, simulated.")));
+  [[tourB, "tour", startTour], [noteB, "note", function(){ noteEl.hidden = !noteEl.hidden; noteB.setAttribute("aria-pressed", noteEl.hidden ? "false" : "true"); layout(); }],
+   [provB, "info", function(){ if (root.hasAttribute("data-prov")) root.removeAttribute("data-prov"); else root.setAttribute("data-prov", "1"); provB.setAttribute("aria-pressed", root.hasAttribute("data-prov") ? "true" : "false"); }]].forEach(function(x){
+    if (!x[0]) return;
+    x[0].appendChild(icon(x[1])); x[0].classList.add("xb"); x[0].setAttribute("aria-pressed", "false"); x[0].addEventListener("click", x[2]); tools.appendChild(x[0]);
+  });
   tools.appendChild(themeButton());
   add(app, top, mainEl);
 
@@ -1921,11 +2996,10 @@ function demo(){
   var strip = el("div", "strip"), meta = el("div", "meta"), h2 = el("h2"), clk = el("span", "clk"), mark = el("span"), roEls = O(), stageEl = el("div", "stage k-" + KIND), capEl = el("div", "cap"), player = el("div", "player");
   var playB = btn("ib key", T("Play")), restB = btn("ib", T("Restart")), track = el("div", "track"), fill = el("div", "fill"), head = el("div", "head"), tm = el("span", "tm"), spdB = btn("ib spd", T("Speed"));
   var entBox = el("div"), decBox = el("div"), logBox = el("div"), entRows = O();
-  var stage = KIND === "map" ? mapStage(stageEl, STG) : KIND === "screen" ? screenStage(stageEl, STG) : (function(){
-    var dg = diagram(STG, true), hops = [];
-    dg.el.classList.add("fill"); stageEl.appendChild(dg.el);
-    return {load: function(){}, layout: function(){ dg.layout(stageEl.clientWidth, stageEl.clientHeight); }, paint: function(st){ hops = st.hops; dg.paint(st); }, frame: function(t){ dg.frame(t, hops); }, height: dg.height};
-  })();
+  var camEl = el("div", "cam"), hostEl = el("div", "sth"), bmark = el("span", "bmark"), noteEl = el("div", "nt"), srcsEl = null, pall = null, stage, FX;
+  add(stageEl, add(camEl, hostEl), bmark);
+  stage = stageOf(hostEl, STG); FX = fxLayer(camEl, stage);
+  noteEl.hidden = true;
   pickEl.appendChild(el("div", "hd", T("Scenarios")));
   SC.forEach(function(s, i){
     var b = btn("sc"), sl = el("span", "sl"), o = rec(s.origin);
@@ -1934,7 +3008,7 @@ function demo(){
     b.addEventListener("click", function(){ load(i); });
     pickEl.appendChild(b); scBtns.push({el: b, sl: sl});
   });
-  add(strip, h2, add(meta, mark, clk));
+  add(strip, h2, add(meta, mark, typeof D.fidelity === "string" ? el("span", "tag q", T(FID)) : null, clk));
   RO.forEach(function(r){
     if (typeof r.id !== "string") return;
     var v = el("b", null, "-");
@@ -1944,7 +3018,7 @@ function demo(){
   add(player, playB, restB, add(track, fill, head), tm, spdB);
   restB.appendChild(icon("restart"));
   add(colL, pickEl, briefEl);
-  add(colC, strip, stageEl, capEl, player);
+  add(colC, strip, stageEl, capEl, noteEl, player);
   if (ENT.length){
     entBox.className = "pn";
     entBox.appendChild(el("div", "hd", S(MAIN.entities_label) || ""));
@@ -1956,7 +3030,7 @@ function demo(){
     });
     colR.appendChild(entBox);
   }
-  add(colR, add(el("div", "pn"), el("div", "hd", T("Decision")), decBox), add(el("div", "pn"), el("div", "hd", T("Log")), logBox));
+  add(colR, add(el("div", "pn pd"), el("div", "hd", T("Decision")), decBox), add(el("div", "pn"), el("div", "hd", T("Log")), logBox));
   if (BT){
     var left = el("div"), counts = el("div", "cnt"), tally = O(), never = arr(BT.never).filter(function(x){ return typeof x === "string"; }).slice(0, 6), ul = el("ul");
     SC.forEach(function(s){ var k = pick(STATUSES, s.status, null); if (k) tally[k] = (tally[k] || 0) + 1; });
@@ -1969,7 +3043,24 @@ function demo(){
     add(banner, left, ul);
   }
   banner.hidden = true;
-  add(sections.main, banner, add(grid, colL, colC, colR));
+  (function(){                                         /* where what is shown came from; and, for the print that asks for it, every scenario at its decision */
+    var list = sources(), box;
+    if (list.length || typeof D.fidelity === "string"){
+      srcsEl = add(el("div", "srcs"), el("b", null, T("Sources of what is shown")), el("span", null, T("Fidelity") + ": " + T(FID)));
+      list.forEach(function(x){ srcsEl.appendChild(el("span", null, x)); });
+    }
+    if (D.print !== "all scenarios") return;
+    box = el("div", "cards");
+    SC.forEach(function(s){
+      var all = recs(s.steps).slice(0, 40), st = computeState(all, all.length), c = el("div", "card");
+      add(c, status(s.status), el("h3", null, s.title), el("p", null, s.context),
+          st.dec ? decCard(st.dec, "dc") : st.out ? add(el("div", "dc"), el("h3", null, st.out.title), typeof st.out.text === "string" ? el("p", "wy", st.out.text) : null) : null,
+          typeof s.limit === "string" ? el("p", "plim", T("Where it stops") + ": " + s.limit) : null);
+      box.appendChild(c);
+    });
+    pall = add(el("div", "pall"), el("h2", null, T("Scenarios and their decisions")), box);
+  })();
+  add(sections.main, banner, add(grid, colL, colC, colR), srcsEl, pall);
 
   function clock(t){
     var m = /^(\d\d):(\d\d)$/.exec(S(cur.clock_start)), k = clamp(N(cur.time_scale, 1), 1, 3600), s = Math.floor(t * k + 1e-6);
@@ -1979,39 +3070,19 @@ function demo(){
   }
   function mmss(t){ t = Math.floor(t + 1e-6); return Math.floor(t / 60) + ":" + two(t % 60); }
   function idxAt(t){ var n = 0; while (n < steps.length && N(steps[n].t, 0) <= t + 1e-9) n++; return n; }
-  /* The state after n steps, always rebuilt from the first one: scrubbing back is the same computation as playing forward. */
-  function compute(n){
-    var st = {caption: null, ent: O(), ro: O(), dec: null, decAt: -1, log: [], out: null, hidden: O(), zones: O(), notes: [], focus: null,
-              screen: O(), patch: O(), tap: null, links: O(), nodes: O(), hops: []};
-    steps.slice(0, n).forEach(function(s, i){
-      var g = rec(s.stage), t = N(s.t, 0);
-      if (typeof s.caption === "string") st.caption = s.caption;
-      recs(s.entities).forEach(function(e){ if (typeof e.id === "string") st.ent[e.id] = e; });
-      recs(s.readouts).forEach(function(r){ if (typeof r.id === "string") st.ro[r.id] = r; });
-      if (isRec(s.decision)){ st.dec = s.decision; st.decAt = i; }
-      if (isRec(s.log)) st.log.push({t: t, e: s.log});
-      if (isRec(s.outcome)) st.out = s.outcome;
-      recs(g.actors).forEach(function(a){ if (typeof a.id === "string" && typeof a.hidden === "boolean") st.hidden[a.id] = a.hidden; });
-      recs(g.zones).forEach(function(z){ if (typeof z.id === "string") st.zones[z.id] = z.state; });
-      arr(g.drop).forEach(function(id){ st.notes = st.notes.filter(function(x){ return x.id !== id; }); });
-      recs(g.notes).forEach(function(x){
-        if (typeof x.id !== "string") return;
-        st.notes = st.notes.filter(function(y){ return y.id !== x.id; }); st.notes.push(x);
-      });
-      if (typeof g.focus === "string") st.focus = g.focus;
-      st.tap = isRec(g.tap) ? g.tap : null;
-      recs(g.show).forEach(function(x){ if (typeof x.device === "string"){ st.screen[x.device] = x.screen; st.patch[x.device] = O(); } });
-      recs(g.patch).forEach(function(p){
-        if (typeof p.device !== "string" || typeof p.id !== "string" || !isRec(p.set)) return;
-        var P = st.patch[p.device] || (st.patch[p.device] = O()), m = P[p.id] || (P[p.id] = O()), k;
-        for (k in p.set) if (own(p.set, k)) m[k] = p.set[k];
-      });
-      if (g.clear === true){ st.links = O(); st.nodes = O(); }
-      st.hops = [];
-      recs(g.hops).forEach(function(h){ if (typeof h.link === "string"){ st.links[h.link] = h; st.hops.push({link: h.link, t: t}); } });
-      recs(g.nodes).forEach(function(x){ if (typeof x.id === "string") st.nodes[x.id] = x; });
-    });
-    return st;
+  function compute(n){ return computeState(steps, n); }
+  function decCard(d, cls){
+    var v = pick(VERD, d.verdict, "info"), card = el("div", cls), ev = recs(d.evidence).slice(0, 6), list;
+    add(card, el("span", "vd tc-" + v, own(VL, v) && typeof VL[v] === "string" ? VL[v] : v), el("h3", null, d.title));
+    arr(d.why).slice(0, 3).forEach(function(x){ if (typeof x === "string") card.appendChild(el("p", "wy", x)); });
+    if (ev.length){
+      list = el("ul", "ev"); list.setAttribute("aria-label", T("Evidence"));
+      ev.forEach(function(x){ list.appendChild(add(el("li", x.ok === true ? "y" : "n"), icon(x.ok === true ? "yes" : "no"), el("span", null, x.text))); });
+      card.appendChild(list);
+    }
+    if (isRec(d.key)) add(card, add(el("div", "ky"), el("b", null, d.key.value), el("span", null, d.key.meaning), basisTag(d.key)), typeof d.key.source === "string" ? srcLine(d.key) : null);
+    if (typeof d.record === "string") card.appendChild(el("p", "m rc", T("Record") + " " + d.record));
+    return card;
   }
   function paintPanels(st, n){
     var o, d, v, card, ev, list, id;
@@ -2024,21 +3095,8 @@ function demo(){
     for (id in roEls){ o = st.ro[id]; roEls[id].textContent = o ? S(o.value) : "-"; roEls[id].className = o && pick(TONES, o.tone, null) ? "tc-" + o.tone : ""; }
     for (id in entRows){ clear(entRows[id]); if (st.ent[id]) entRows[id].appendChild(chip(st.ent[id].state, st.ent[id].tone)); }
     clear(decBox);
-    if (!st.dec) decBox.appendChild(el("div", "dc none", T("No decision yet")));
-    else {
-      d = st.dec; v = pick(VERD, d.verdict, "info"); card = el("div", "dc" + (playing && st.decAt !== decAt ? " enter" : ""));
-      add(card, el("span", "vd tc-" + v, own(VL, v) && typeof VL[v] === "string" ? VL[v] : v), el("h3", null, d.title));
-      arr(d.why).slice(0, 3).forEach(function(x){ if (typeof x === "string") card.appendChild(el("p", "wy", x)); });
-      ev = recs(d.evidence).slice(0, 6);
-      if (ev.length){
-        list = el("ul", "ev"); list.setAttribute("aria-label", T("Evidence"));
-        ev.forEach(function(x){ list.appendChild(add(el("li", x.ok === true ? "y" : "n"), icon(x.ok === true ? "yes" : "no"), el("span", null, x.text))); });
-        card.appendChild(list);
-      }
-      if (isRec(d.key)) add(card, add(el("div", "ky"), el("b", null, d.key.value), el("span", null, d.key.meaning), basisTag(d.key)), typeof d.key.source === "string" ? srcLine(d.key) : null);
-      if (typeof d.record === "string") card.appendChild(el("p", "m rc", T("Record") + " " + d.record));
-      decBox.appendChild(card);
-    }
+    decBox.appendChild(st.dec ? decCard(st.dec, "dc" + (playing && st.decAt !== decAt ? " enter" : "")) : el("div", "dc none", T("No decision yet")));
+    clear(noteEl); add(noteEl, el("b", null, T("Notes")), el("span", null, st.note || "-"));
     decAt = st.decAt;
     clear(logBox);
     if (!st.log.length) logBox.appendChild(el("div", "lg0", T("Nothing logged yet")));
@@ -2063,6 +3121,7 @@ function demo(){
   function paintStatic(){
     h2.textContent = S(cur.title);
     clear(mark); mark.appendChild(built ? status(cur.status) || el("span") : status("simulated"));
+    clear(bmark); bmark.appendChild(status(cur.status) || el("span"));
     scBtns.forEach(function(b, i){ b.el.setAttribute("aria-current", i === ci ? "true" : "false"); b.sl.hidden = !built; });
     segBtns.forEach(function(b){ b[0].setAttribute("aria-pressed", b[1] === built ? "true" : "false"); });
     banner.hidden = !built;
@@ -2072,50 +3131,80 @@ function demo(){
   }
   function render(force){
     var n = idxAt(time), st;
-    if (force || n !== shown){ shown = n; st = compute(n); paintPanels(st, n); stage.paint(st, st.ent); }
-    stage.frame(time); paintClock();
+    if (force || n !== shown){ shown = n; st = compute(n); paintPanels(st, n); stage.paint(st, st.ent); FX.paint(st); }
+    stage.frame(time); FX.frame(time); paintClock();
   }
   /* The clock: one animation frame at a time while playing, or one timeout per step where motion is reduced.
-     It is the only timer on the page, and it is cancelled on pause, at the end and when the tab is hidden. */
+     It is the only timer on the page, and it is cancelled on pause, at the end and when the tab is hidden.
+     A tour plays the scenarios one after the other: at the end of each it stops until the viewer continues, or
+     waits the pause the data sets, and that wait is counted on this same clock. */
+  function toHash(){                                   /* the scenario shown and the time, as the page's own fragment: a plain id, a number */
+    var id = S(cur.id);
+    if (!live || bare || !PLAIN.test(id)) return;
+    try { window.history.replaceState(null, "", "#" + id + (time > .05 && time < dur ? "@" + (Math.round(time * 10) / 10) : "")); } catch (e) {}
+  }
+  function fromHash(){
+    var m = HASH.exec(window.location.hash || ""), i;
+    if (!m) return false;
+    for (i = 0; i < SC.length; i++) if (SC[i].id === m[1]){
+      if (i !== ci || !steps.length) load(i);
+      if (m[2] !== undefined){ pause(); time = clamp(parseFloat(m[2]), 0, dur); render(false); }
+      return true;
+    }
+    return false;
+  }
   function pause(){
     playing = false;
     if (raf) window.cancelAnimationFrame(raf);
     if (timer) window.clearTimeout(timer);
-    raf = 0; timer = 0; paintPlayer();
+    raf = 0; timer = 0; paintPlayer(); toHash();
+  }
+  function follow(){ return tour && ci < SC.length - 1; }
+  function finish(){                                   /* the scenario shown has reached its end: true when the clock goes on, to the next one */
+    wait = 0;
+    if (tour && !follow()){ tour = false; paintTour(); }
+    return follow() && TOURP > 0;
   }
   function tick(now){
+    var dt;
     raf = 0;
     if (!playing) return;
-    time = Math.min(dur, time + clamp((now - last) / 1000, 0, .25) * speed); last = now;
-    render(false);
-    if (time >= dur) pause(); else raf = window.requestAnimationFrame(tick);
+    dt = clamp((now - last) / 1000, 0, .25); last = now;
+    if (time < dur){
+      time = Math.min(dur, time + dt * speed); render(false);
+      if (time >= dur && !finish()){ pause(); return; }
+    } else { wait += dt; if (wait >= TOURP){ load(ci + 1); play(); return; } }
+    raf = window.requestAnimationFrame(tick);
   }
   function hop(){
-    var n = idxAt(time), next = n < steps.length ? N(steps[n].t, 0) : dur;
+    var n = idxAt(time), next = n < steps.length ? N(steps[n].t, 0) : dur, held = time >= dur;
     timer = window.setTimeout(function(){
       timer = 0;
       if (!playing) return;
+      if (held){ load(ci + 1); play(); return; }
       time = Math.min(dur, next); render(false);
-      if (time >= dur) pause(); else hop();
-    }, clamp((next - time) * 1000 / speed, 300, 6000));
+      if (time >= dur && !finish()) pause(); else hop();
+    }, held ? clamp(TOURP * 1000, 300, 30000) : clamp((next - time) * 1000 / speed, 300, 6000));
   }
   function play(){
     if (playing) return;
-    if (time >= dur) time = 0;
-    playing = true; paintPlayer(); render(false);
+    if (time >= dur){ if (follow()) load(ci + 1); else time = 0; }
+    playing = true; wait = 0; paintPlayer(); render(false);
     if (REDUCED) hop(); else { last = window.performance.now(); raf = window.requestAnimationFrame(tick); }
   }
   function seek(t){
     var was = playing;
     pause(); time = clamp(t, 0, dur); render(false);
-    if (was && time < dur) play();
+    if (was && time < dur) play(); else toHash();
   }
+  function paintTour(){ if (tourB) tourB.setAttribute("aria-pressed", tour ? "true" : "false"); }
+  function startTour(){ tour = !tour; paintTour(); if (tour){ show("main"); load(0); play(); } }
   function load(i){
     var lastT = 0;
     pause();
     ci = clamp(i, 0, Math.max(SC.length - 1, 0)); cur = SC[ci] || O(); steps = recs(cur.steps).slice(0, 40);
     steps.forEach(function(s){ lastT = Math.max(lastT, N(s.t, 0)); });
-    dur = clamp(Math.max(N(cur.duration, 0), lastT + 3), 1, 900); time = 0; shown = -1; decAt = -1; logN = 0;
+    dur = clamp(Math.max(N(cur.duration, 0), lastT + 3), 1, 900); time = 0; shown = -1; decAt = -1; logN = 0; wait = 0;
     ticks.forEach(function(k){ track.removeChild(k.el); });
     ticks = [];
     steps.forEach(function(s, k){
@@ -2127,11 +3216,12 @@ function demo(){
       track.insertBefore(b, head); ticks.push({el: b, i: k, t: t});
     });
     track.setAttribute("aria-valuemax", dur.toFixed(1));
-    stage.load(cur); paintStatic(); render(true);
+    stage.load(cur); paintStatic(); FX.load(steps, compute); render(true); toHash();
   }
   function layout(){
-    if (narrowQ && narrowQ.matches) stageEl.style.height = stage.height(stageEl.clientWidth) + "px"; else stageEl.style.removeProperty("height");
+    if (!bare && narrowQ && narrowQ.matches) stageEl.style.height = stage.height(stageEl.clientWidth) + "px"; else stageEl.style.removeProperty("height");
     stage.layout();
+    if (FX.measure()) render(true); else FX.frame(time);          /* where a cursor or a camera goes is measured again on the new layout */
     diagrams.forEach(function(d){ d.layout(); });
   }
   function show(v){
@@ -2151,7 +3241,7 @@ function demo(){
   }
   function at(ev){ var r = track.getBoundingClientRect(); return clamp((ev.clientX - r.left) / Math.max(r.width, 1), 0, 1) * dur; }
   playB.addEventListener("click", function(){ if (playing) pause(); else play(); });
-  restB.addEventListener("click", function(){ pause(); time = 0; render(true); });
+  restB.addEventListener("click", function(){ pause(); time = 0; render(true); toHash(); });
   spdB.addEventListener("click", function(){ speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; paintPlayer(); if (playing && REDUCED){ pause(); play(); } });
   track.addEventListener("pointerdown", function(ev){
     if (ev.target !== track && ev.target !== fill) return;
@@ -2160,15 +3250,21 @@ function demo(){
     time = at(ev); render(false);
   });
   track.addEventListener("pointermove", function(ev){ if (drag){ time = at(ev); render(false); } });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function(n){ track.addEventListener(n, function(){ drag = false; }); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function(n){ track.addEventListener(n, function(){ if (drag){ drag = false; toHash(); } }); });
   track.addEventListener("keydown", function(ev){
     if (ev.key === "ArrowRight" || ev.key === "ArrowLeft"){ ev.preventDefault(); near(ev.key === "ArrowRight" ? 1 : -1); }
     else if (ev.key === "Home"){ ev.preventDefault(); seek(0); } else if (ev.key === "End"){ ev.preventDefault(); seek(dur); }
   });
   document.addEventListener("keydown", function(ev){
-    var t = ev.target, tag = t && t.tagName;
-    if (ev.key === " " && tag !== "BUTTON" && sections.main.classList.contains("on")){ ev.preventDefault(); if (playing) pause(); else play(); }
+    var t = ev.target, tag = t && t.tagName, k = ev.key;
+    if (bare) return;
+    if (k === " " && tag !== "BUTTON" && sections.main.classList.contains("on")){ ev.preventDefault(); if (playing) pause(); else play(); }
+    else if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    else if ((k === "t" || k === "T") && tourB) tourB.click();
+    else if ((k === "n" || k === "N") && noteB) noteB.click();
+    else if ((k === "p" || k === "P") && provB) provB.click();
   });
+  window.addEventListener("hashchange", fromHash);
   document.addEventListener("visibilitychange", function(){ if (document.hidden) pause(); });
   window.addEventListener("resize", layout);
   window.addEventListener("beforeprint", layout);
@@ -2212,7 +3308,154 @@ function demo(){
       sections.compared.appendChild(add(v, tr, typeof c.note === "string" ? el("p", "note", c.note) : null, srcLine(c)));
     }
   })();
-  paintPlayer(); show("main"); load(0);
+  paintPlayer(); show("main");
+  if (!fromHash()) load(0);
+  live = true;
+  expose({get ready(){ return PENDING === 0; }, mode: "demonstration", aspect: null, frame: null, scenarios: Object.freeze(SC.map(function(s){ return S(s.id); })),
+          get duration(){ return dur; }, get poster(){ return dur; },
+          scenario: function(id){ var i; for (i = 0; i < SC.length; i++) if (typeof id === "string" && SC[i].id === id){ load(i); return true; } return false; },
+          seek: function(t){ pause(); time = clamp(N(t, 0), 0, dur); render(false); return time; },
+          chrome: function(on){                        /* false: the stage alone, its caption as a lower third, the status of the scenario in a corner */
+            bare = on === false;
+            if (bare){ pause(); tour = false; paintTour(); show("main"); root.setAttribute("data-bare", "1"); root.setAttribute("data-still", "1"); }
+            else { root.removeAttribute("data-bare"); root.removeAttribute("data-still"); }
+            layout(); render(true); return !bare;
+          }});
+}
+
+/* ---- clip: one feature, one job, a frame made to be posted. A scenario with a camera and no panel beside it: the
+   stage fills a frame of a fixed aspect, the caption is a lower third, the end card names the feature. The state of
+   the feature, as it was read at the code host, decides the stamp: none for a released feature, "coming soon" for
+   one that is merged or in build, "concept" for one that is planned. The stamp is in a corner of every frame and on
+   the end card, and nothing in the data or in the interface removes it ---- */
+function clip(){
+  var ASPECTS = ["16:9","1:1","4:5","9:16"], AS = pick(ASPECTS, D.aspect, "16:9"), FR = [[960, 540], [540, 540], [540, 675], [540, 960]][ASPECTS.indexOf(AS)];
+  var FEAT = rec(D.feature), END = rec(D.end), PROD = rec(D.product), STG = rec(D.stage), steps = recs(D.steps).slice(0, 40), STATE = pick(["planned","in build","merged","released"], FEAT.state, "planned");
+  var WORD = STATE === "released" ? null : STATE === "planned" ? "Concept" : "Coming soon", FID = pick(["wireframe","styled","captured"], D.fidelity, "wireframe");
+  var dur = clamp(N(D.duration, 10), 1, 30), endAt = clamp(N(END.at, dur - 2), 0, dur), loop = D.loop === true, time = 0, playing = false, shown = -1, raf = 0, timer = 0, last = 0, drag = false, still = false, state = null;
+  var wrap = el("main", "cw"), fr = el("div", "cf a-" + AS.replace(":", "x")), stageEl = el("div", "stage k-" + pick(["map","screen","flow","object"], STG.kind, "map")), camEl = el("div", "cam"), hostEl = el("div", "sth");
+  var lt = el("div", "lt"), ltT = el("b"), ec = el("div", "ec"), wm = el("div", "wm", PROD.name), rule = el("i"), fl = el("div", "fl", END.line), ecS, ctl = el("div", "cc"), player = el("div", "player"), info = el("div", "ci");
+  var playB = btn("ib key", T("Play")), restB = btn("ib", T("Restart")), provB = recs(D.assets).length ? btn("ib", T("Provenance")) : null, track = el("div", "track"), fill = el("div", "fill"), head = el("div", "head"), tm = el("span", "tm"), stage, FX;
+  function stamp(){ return WORD ? el("span", "stp" + (WORD === "Concept" ? " concept" : ""), W(WORD)) : null; }
+  document.body.className = "cl";
+  fr.style.width = FR[0] + "px"; fr.style.height = FR[1] + "px";
+  stageEl.appendChild(add(camEl, hostEl));
+  stage = stageOf(hostEl, STG, 26); FX = fxLayer(camEl, stage);
+  ecS = stamp(); ec.hidden = true;
+  add(fr, stageEl, el("div", "cfs"), add(lt, ltT), add(ec, wm, rule, fl, ecS), stamp());
+  track.setAttribute("role", "slider"); track.setAttribute("tabindex", "0"); track.setAttribute("aria-label", T("Timeline")); track.setAttribute("aria-valuemin", "0"); track.setAttribute("aria-valuemax", dur.toFixed(1));
+  restB.appendChild(icon("restart"));
+  if (provB) provB.appendChild(icon("info"));
+  add(ctl, add(player, playB, restB, add(track, fill, head), tm, provB), info);
+  ctl.hidden = true; ctl.setAttribute("aria-label", T("Controls"));
+  (function(){
+    var refs = arr(FEAT.refs).filter(function(x){ return typeof x === "string"; }).slice(0, 8);
+    [T("Feature") + ": " + S(FEAT.title) + " (" + S(FEAT.id) + ")", W(STATE) + (typeof FEAT.release === "string" ? " · " + FEAT.release : ""), refs.join(", "),
+     T("read") + ": " + S(FEAT.source) + " · " + S(FEAT.read_on), T("Fidelity") + ": " + T(FID) + " · " + AS].concat(sources()).forEach(function(x){ if (x) info.appendChild(el("span", null, x)); });
+  })();
+  add(app, add(wrap, fr), ctl);
+
+  function idxAt(t){ var n = 0; while (n < steps.length && N(steps[n].t, 0) <= t + 1e-9) n++; return n; }
+  function mmss(t){ return Math.floor(t / 60) + ":" + two(Math.floor(t % 60)) + "." + Math.floor(t * 10 % 10); }
+  function overlays(){                                 /* the lower third and the end card: each opacity and offset is a function of the time */
+    var st = state, has = !!(st && st.caption), p = has ? (st.capAt <= 0 ? 1 : ease(clamp((time - st.capAt) / .35, 0, 1))) : 0, q = clamp((time - endAt) / .45, 0, 1);
+    ltT.textContent = has ? st.caption : "";
+    lt.style.opacity = (p * (1 - clamp((time - endAt + .25) / .25, 0, 1))).toFixed(3); lt.style.transform = "translateY(" + ((1 - p) * 10).toFixed(2) + "px)";
+    ec.hidden = q <= 0; ec.style.opacity = ease(q).toFixed(3);
+    [[wm, .1], [rule, .22], [fl, .32], [ecS, .5]].forEach(function(x){
+      var e = ease(clamp((time - endAt - x[1]) / .45, 0, 1));
+      if (x[0]){ x[0].style.opacity = e.toFixed(3); x[0].style.transform = "translateY(" + ((1 - e) * 12).toFixed(2) + "px)"; }
+    });
+  }
+  function paintClock(){
+    var p = (clamp(time / dur, 0, 1) * 100).toFixed(3) + "%";
+    fill.style.width = p; head.style.left = p; tm.textContent = mmss(time) + " / " + mmss(dur); track.setAttribute("aria-valuenow", time.toFixed(1));
+  }
+  function paintPlayer(){
+    clear(playB); playB.appendChild(icon(playing ? "pause" : "play")); playB.setAttribute("aria-label", T(playing ? "Pause" : "Play")); playB.className = "ib" + (playing ? "" : " key");
+  }
+  function render(force){
+    var n = idxAt(time);
+    if (force || n !== shown){ shown = n; state = computeState(steps, n); stage.paint(state, state.ent); FX.paint(state); }
+    stage.frame(time); FX.frame(time); overlays(); paintClock();
+  }
+  /* The clock: the same one as a demonstration's. One animation frame at a time while playing, or one timeout per
+     step where motion is reduced; cancelled on pause, at the end and when the tab is hidden. */
+  function pause(){
+    playing = false;
+    if (raf) window.cancelAnimationFrame(raf);
+    if (timer) window.clearTimeout(timer);
+    raf = 0; timer = 0; paintPlayer();
+  }
+  function tick(now){
+    raf = 0;
+    if (!playing) return;
+    time += clamp((now - last) / 1000, 0, .25); last = now;
+    if (time >= dur){
+      if (!loop){ time = dur; render(false); pause(); return; }
+      time = 0;
+    }
+    render(false); raf = window.requestAnimationFrame(tick);
+  }
+  function hop(){
+    var n = idxAt(time), next = n < steps.length ? N(steps[n].t, 0) : time < endAt + .9 ? endAt + .95 : dur;
+    timer = window.setTimeout(function(){
+      timer = 0;
+      if (!playing) return;
+      time = Math.min(dur, next); render(false);
+      if (time >= dur) pause(); else hop();
+    }, clamp((next - time) * 1000, 300, 6000));
+  }
+  function play(){
+    if (playing) return;
+    if (time >= dur) time = 0;
+    playing = true; paintPlayer(); render(false);
+    if (REDUCED) hop(); else { last = window.performance.now(); raf = window.requestAnimationFrame(tick); }
+  }
+  function show(t){ pause(); time = clamp(N(t, 0), 0, dur); render(false); return time; }
+  function fit(){                                      /* the frame keeps its own size and is scaled to the window */
+    var k = Math.min(window.innerWidth / FR[0], (window.innerHeight - (ctl.hidden ? 0 : ctl.offsetHeight)) / FR[1]) || 1;
+    fr.style.top = ctl.hidden ? "50%" : "calc(50% - " + (ctl.offsetHeight / 2).toFixed(1) + "px)";
+    fr.style.transform = "translate(-50%,-50%) scale(" + k.toFixed(5) + ")";
+    stage.layout(); FX.measure(); render(true);
+  }
+  function at(ev){ var r = track.getBoundingClientRect(); return clamp((ev.clientX - r.left) / Math.max(r.width, 1), 0, 1) * dur; }
+  playB.addEventListener("click", function(){ if (playing) pause(); else play(); });
+  restB.addEventListener("click", function(){ show(0); });
+  if (provB) provB.addEventListener("click", function(){ if (root.hasAttribute("data-prov")) root.removeAttribute("data-prov"); else root.setAttribute("data-prov", "1"); });
+  track.addEventListener("pointerdown", function(ev){
+    if (ev.target !== track && ev.target !== fill) return;
+    drag = true;
+    try { track.setPointerCapture(ev.pointerId); } catch (e) {}
+    show(at(ev));
+  });
+  track.addEventListener("pointermove", function(ev){ if (drag) show(at(ev)); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function(n){ track.addEventListener(n, function(){ drag = false; }); });
+  fr.addEventListener("click", function(){ if (still) return; if (playing) pause(); else play(); });
+  document.addEventListener("keydown", function(ev){
+    var k = ev.key, tag = ev.target && ev.target.tagName;
+    if (ev.metaKey || ev.ctrlKey || ev.altKey || still) return;
+    if (k === " " && tag !== "BUTTON"){ ev.preventDefault(); if (playing) pause(); else play(); }
+    else if (k === "c" || k === "C"){ ctl.hidden = !ctl.hidden; fit(); }
+    else if (k === "p" || k === "P"){ if (root.hasAttribute("data-prov")) root.removeAttribute("data-prov"); else root.setAttribute("data-prov", "1"); }
+    else if (k === "Home"){ ev.preventDefault(); show(0); }
+    else if (k === "End"){ ev.preventDefault(); show(dur); }
+    else if (k === "ArrowRight" || k === "ArrowLeft"){ ev.preventDefault(); show(time + (k === "ArrowRight" ? .5 : -.5)); }
+  });
+  document.addEventListener("visibilitychange", function(){ if (document.hidden) pause(); });
+  window.addEventListener("resize", fit);
+  stage.load({steps: steps}); stage.layout();
+  FX.load(steps, function(n){ return computeState(steps, n); });
+  paintPlayer(); fit();
+  expose({get ready(){ return PENDING === 0; }, mode: "clip", aspect: AS, frame: Object.freeze([FR[0], FR[1]]), scenarios: Object.freeze([]),
+          get duration(){ return dur; }, get poster(){ return Math.max(0, endAt - .05); },
+          scenario: function(){ return false; }, seek: show,
+          chrome: function(on){                        /* false: no control, no style that moves by itself; the stamp stays */
+            still = on === false;
+            if (still){ pause(); ctl.hidden = true; root.setAttribute("data-still", "1"); } else root.removeAttribute("data-still");
+            fit(); return !still;
+          }});
+  if (REDUCED) show(Math.max(0, endAt - .05)); else play();
 }
 
 /* ---- direction: a paged deck ---- */
@@ -2360,9 +3603,11 @@ function deck(){
   });
   add(app, add(wrap, topEl, main, nav), ix);
   go(fromHash());
+  expose({ready: true, mode: "direction", aspect: null, frame: null, scenarios: Object.freeze([]), duration: 0, poster: 0,
+          scenario: function(){ return false; }, seek: function(){ return 0; }, chrome: function(){ return true; }});
 }
 
-if (D.mode === "direction") deck(); else demo();
+if (D.mode === "direction") deck(); else if (D.mode === "clip") clip(); else demo();
 applyTheme();
 })();
 </script>
@@ -2393,10 +3638,14 @@ def main() -> None:
     ap.add_argument("data", help="the data file the skill wrote: product-demo-<slug>.json")
     ap.add_argument("out", nargs="?", help="the page to write: product-demo-<slug>.html")
     ap.add_argument("--check", action="store_true", help="validate only: list every problem, write nothing")
-    ap.add_argument("--theme", metavar="FILE", help="a theme file (accent, neutral, fonts, radius, mode); it replaces the data's own 'theme'")
+    ap.add_argument("--theme", metavar="FILE", help="a theme file (accent, surface, neutral, fonts, radius, mode); it replaces the data's own 'theme'")
+    ap.add_argument("--assets", metavar="FOLDER", help="the folder holding the images the data names in 'assets' (default: <data file name>-assets, beside the data file)")
+    ap.add_argument("--register", metavar="FILE", help="with --check on a clip: a clips.json register to compare; prints the rendered clips that are now stale")
     a = ap.parse_args()
     src, theme = Path(a.data).expanduser(), Path(a.theme).expanduser() if a.theme else None
-    if src.is_symlink() or (theme is not None and theme.is_symlink()):
+    folder = Path(a.assets).expanduser() if a.assets else src.with_name(src.stem + "-assets")
+    reg = Path(a.register).expanduser() if a.register else None
+    if src.is_symlink() or (theme is not None and theme.is_symlink()) or (reg is not None and reg.is_symlink()):
         sys.exit("an input is a symbolic link: it could point at a file that is not this product's. Nothing built")
     d = load(src, "data file")
     if theme is not None:
@@ -2404,6 +3653,8 @@ def main() -> None:
         if isinstance(d, dict):
             d = dict(d, theme=t.get("theme", t) if isinstance(t, dict) else t)
     problems = validate(d)
+    assets, more = read_assets(d, folder) if isinstance(d, dict) else ({}, [])
+    problems += more
     if problems:
         print(f"{len(problems)} problem(s) in {safe(src)}, nothing built:")
         for p in problems:
@@ -2414,11 +3665,25 @@ def main() -> None:
         tabs = [k for k in ("how", "why", "compared") if k in d]
         line = (f"demonstration, {d['stage']['kind']} stage, {len(scn)} scenario(s), {sum(len(s['steps']) for s in scn)} steps, "
                 f"tabs: {', '.join(tabs) or 'none'}, built today: {'yes' if 'built_today' in d else 'no (everything is marked as simulated)'}")
+        line += f", fidelity {d.get('fidelity', 'wireframe')}" + (f", {len(assets)} image(s)" if assets else "")
+    elif d["mode"] == "clip":
+        f = d["feature"]
+        line = (f"clip {d['aspect']}, {d['stage']['kind']} stage, {len(d['steps'])} steps, {d['duration']:g} s, feature {f['id']} ({f['state']}"
+                f"{', ' + f['release'] if 'release' in f else ''}), fidelity {d.get('fidelity', 'wireframe')}" + (f", {len(assets)} image(s)" if assets else ""))
     else:
         line = f"direction, {len(d['pages'])} pages in {len(d['chapters'])} chapter(s), stamp {d['stamp']}"
     if a.check:
         print(f"ok   {safe(src)}: {line}")
+        if reg is not None:
+            if d["mode"] != "clip":
+                sys.exit("--register compares a clip with the register of rendered clips: this data file is not a clip")
+            late = stale(d, load(reg, "register"))
+            for row in late:
+                print(safe(row, 400))
+            print(f"register {safe(reg)}: {len(late)} stale clip(s) for feature {safe(f['id'], 40)}" + (": tell marketing, with the reason; nothing is re-rendered here" if late else ""))
         return
+    if reg is not None:
+        sys.exit("--register goes with --check: it compares and reports, it builds nothing")
     if not a.out:
         sys.exit("give the page to write, or --check")
     out = Path(a.out).expanduser()
@@ -2428,7 +3693,7 @@ def main() -> None:
         sys.exit("the output is a page: give it a name ending in .html")
     if out.resolve() == src.resolve():
         sys.exit("the output would overwrite the data file: nothing written")
-    html = render(d)
+    html = render(d, assets)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"ok   {safe(out)}: {line}, {len(html) // 1024} KB")
