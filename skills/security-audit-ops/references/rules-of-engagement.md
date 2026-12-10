@@ -4,7 +4,7 @@ Valgono per tutte e tre le skill di sicurezza. Sono vincoli, non preferenze: le 
 
 ## 1. Sola lettura in produzione
 
-In produzione si fanno solo letture e probe non autenticati che devono essere respinti prima di toccare l'app: `GET`, `HEAD`, `OPTIONS`, un token falso che non deve passare. Mai dati di prova, mai scritture, mai un'azione distruttiva. Gli attacchi pieni (scrivere, cancellare, forzare stati) si fanno solo su una **copia locale** o un ambiente di prova.
+In produzione si fanno solo letture e probe non autenticati che devono essere respinti prima di toccare l'app: `GET`, `HEAD`, `OPTIONS`, un token falso che non deve passare. Mai dati di prova, mai scritture, mai un'azione distruttiva. Gli attacchi pieni (scrivere, cancellare, forzare stati) si fanno su una **copia locale**, su questa macchina. Su un altro host solo quando il proprietario lo nomina per quella esecuzione e conferma, per quell'host, i quattro fatti di un ambiente di prova: database suo, pagamenti in modalità test, email e messaggi verso una sandbox o da nessuna parte, nessun dato di una persona vera. Il nome dell'host non basta: `staging` è un'etichetta, non una proprietà. Definizione e controlli in `pentest-ops/references/scope-and-consent.md` ("Cos'è un ambiente di prova").
 
 ## 2. Consenso esplicito prima del sistema vivo
 

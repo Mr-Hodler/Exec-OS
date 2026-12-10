@@ -1,12 +1,14 @@
 # Explain and Vertical: the two documents written on request
 
+Read when the mode is E or F: before resolving a unit of work, choosing the changes that carry it, or writing either document. The unit is resolved with `references/discovery.md`, section 2.
+
 Both live in the repository, both point into the code instead of copying it, and both are short: a reader finishes one in ten minutes.
 
-**Tiers** (`references/safe-operation.md`). Both are open tier by default, so they may sit in a public repository, with three limits. A secret or a variable is named in a private repository and referred to by its role in a public one; where it is kept is written in neither. A security defect met while writing is a finding: it goes to the security register (`security-register.json`, beside the internal dossier) and the document says only that one was recorded. A vertical on sign-in, permissions, payments or the deploy path is internal tier: private repository, or an annex of the internal dossier.
+**Tiers** (`references/safe-operation.md`). Both are open tier by default, so they may sit in a public repository, with three limits. A secret or a variable is named in a private repository and referred to by its role in a public one; where it is kept is written in neither. A security defect met while writing is a finding: it goes to the security register (`security-register.json`, beside the internal dossier) and the document says only that one was recorded. A vertical on sign-in, permissions, payments or the deploy path is internal tier: private repository, or an annex of the internal dossier. In a vertical, gaps in tests or in failure handling that weaken security go to the security register, with a count in the document.
 
 ## Explain (mode E): `docs/milestones/<id>.md`
 
-One unit of work, resolved to a commit range first (`references/discovery.md`, section 2). Header line: unit, state (planned, in progress at <date>, closed on <date>), how it was resolved.
+A unit of work is whatever the team calls one: a milestone, an epic, a release or tag, a sprint, a phase, a pull request, a range of commits or dates. **Every unit resolves to a commit range and a set of issues and pull requests** before a word is written (`references/discovery.md`, section 2): `scripts/repo_facts.py --since <from> --until <to> --unit` gives the range, its dates and size, the areas touched, the references found in the commit subjects, and the ten commits that weigh most, from which the three to seven that carry the unit are chosen by reading them. The file takes the team's own identifier (`docs/milestones/M1.md`, `M2.md`, `v1.4.md`, `epic-<name>.md`). Header line: unit, state (planned, in progress at <date>, closed on <date>), how it was resolved.
 
 | # | Section | Content |
 |---|---|---|
@@ -25,14 +27,17 @@ Rules:
 
 - **Choosing the changes that carry it.** In this order: a change that introduced a new entry point, entity, store or external dependency; one that changed a contract or a migration; one that a later change in the same unit depended on; one the review discussed at length. Size alone is never the criterion: a generated file can be the largest diff.
 - **Reverts and reworks are part of the story.** Something merged and reverted inside the unit is said in section 4 or 8, not hidden by the net diff.
+- **Tiers.** In a public repository a secret or a variable is named by its role, not its name. A security defect met while writing goes to the security register (SKILL.md section 8); the document says only that one was recorded.
 - **No judgement on people.** The document says what changed, not who was slow.
 - **The index.** `docs/milestones/README.md`: one row per unit, in order, with dates, state, the one line of section 1 and the link.
-- **A unit still open** is rewritten in place at each run, with its date in the header; when it closes, the header changes and nothing else is duplicated.
+- **A planned unit** has no code section: it says "nothing merged yet" and lists what the plan holds.
+- **A unit still open** (in progress) is rewritten in place at each run, with its date in the header; when it closes, the header changes and nothing else is duplicated.
+- **A batch** ("write M1 to M4") is done oldest first, so each document can link to the one before.
 - **The milestone report (mode C) links here.** Its section 2 becomes the one line and the table of section 1, plus the link.
 
 ## Vertical (mode F): `docs/verticals/<topic>.md`
 
-One topic, followed through every layer it touches.
+One topic, followed through every layer it touches, for a reader who needs one thing whole: authentication, payments, one entity's life, the deploy path, one integration, one feature end to end.
 
 | # | Section | Content |
 |---|---|---|
@@ -50,7 +55,12 @@ One topic, followed through every layer it touches.
 Rules:
 
 - **A vertical is written when a reader needs the topic whole** and it is spread over three or more places. One file that already explains itself gets a link, not a document.
-- **It cites the dossier.** Chapter 6 owns the data model, chapter 8 the roles, chapter 10 the security findings. A vertical takes the slice it needs by reference.
+- **Pointers, never copies.** A function is cited by path and name; code is quoted only where three lines explain more than a paragraph.
+- **It cites the dossier, it never restates it.** Chapter 6 owns the data model, chapter 8 the roles, chapter 10 the security findings. A vertical takes the slice it needs by reference. Where a dossier chapter already covers the topic in full, no vertical is written: the reply gives the chapter.
 - **It expires.** The header carries the commit it was verified against. A later run that finds the cited functions moved or changed marks the vertical stale in the index until it is rewritten.
 - **The index.** `docs/verticals/README.md`: one row per topic, with the commit it was verified against and whether it is current or stale.
 - **Typical topics**, as examples only: sign-in and sessions, permissions, payments and billing, one entity from creation to deletion, the path of a deploy, one external integration, notifications, background jobs, search, import and export, how errors are handled.
+
+## Check lines
+
+Printed in the self-check of SKILL.md section 14, never assumed: `unit explained` (identifier, range, changes that carry it, where the goal was quoted from), and for a vertical `tiers` (an internal-tier topic written only in a private repository or the internal dossier).

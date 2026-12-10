@@ -1,5 +1,7 @@
 # Alerts and signals: reading what the tools already say
 
+Read in modes B and H, inside A and C, and before an alerts check run alone or on a schedule: before reading a source of signals, a notification mailbox or an export, and before writing a signal row.
+
 A product's tools produce a steady flow of warnings that mostly end in an inbox. This skill reads them, removes the duplicates and puts what is still open where a decision is taken. It changes nothing at the source.
 
 ## 1. Kinds
@@ -61,3 +63,7 @@ One row per signal, in the `signals` list of the restricted file (`references/sy
 - **Alert detail never goes into a repository, public or private** (`references/safe-operation.md`): in a private one the committed model carries the number of alerts open, or "not read", with no severity. In a public repository the page and the model are the `--external` build, with no number either; the public docs say only that a security process exists and where to report.
 - **Old and open is a finding in itself**: a signal open longer than the team's own stated limit, or longer than ninety days where no limit is stated, is listed apart.
 - **No signals source found** is written as a gap in the DevSecOps section, with the smallest useful one to add.
+
+## Check lines
+
+Printed in the self-check of SKILL.md section 14, never assumed: `alerts` (open or not read, the sources read, how many confirmed at source).

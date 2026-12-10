@@ -1,0 +1,22 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read only: this job checks, it never writes, publishes or reaches a secret.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Pinned to a full commit, never to a tag that can move. v7.0.1, read on the release page on 2026-12-10.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Packages match their sources, nothing untracked, no drifted copies
+        run: python3 -B scripts/build.py --check

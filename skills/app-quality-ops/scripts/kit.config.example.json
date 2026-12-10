@@ -1,6 +1,8 @@
 {
   "app_url": "http://localhost:3000/",
   "api_url": "http://localhost:3000",
+  "production_hosts": ["app.example.com", "api.example.com"],
+  "external_hosts": [],
   "ready_js": "() => document.readyState === 'complete'",
   "routes": ["#home", "#list", "#detail", "#settings"],
   "init_js": "",

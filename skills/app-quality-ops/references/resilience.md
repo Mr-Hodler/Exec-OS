@@ -1,6 +1,6 @@
 # Resilienza (prova a romperlo)
 
-La tenuta quando l'utente, la rete o il caso non collaborano. Copia locale o di prova. Script: `scripts/monkey.py`, `scripts/offline.py`.
+La tenuta quando l'utente, la rete o il caso non collaborano. Copia locale, o un ambiente di prova confermato (`pentest-ops/references/scope-and-consent.md`). Script: `scripts/monkey.py`, `scripts/offline.py`.
 
 ## Monkey test (azioni a caso)
 

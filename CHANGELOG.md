@@ -2,6 +2,23 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.20.0] - 2026-12 - a guard that trusts properties, not names; engineering-report made followable; packages checked at the host
+
+**The production guard of the test kits, redesigned** (`pentest-ops`, `app-quality-ops`). The old guard let a writing test run when a host name looked like a test environment. A name is a label, not a property: a "staging" can share the production database or carry live payment and email keys, a preview and a production deployment share one platform suffix, and the guard only ever looked at the first address. Now:
+- **Automatic only for this machine:** localhost, 127.0.0.0/8, ::1, or a name whose every resolved address is loopback. The browser is pinned to the address the guard checked.
+- **Everything else, staging included, only by name for one run** (`KIT_ALLOW_HOST=<host>` on the command), with a printed line for the record. A host in `production_hosts` is refused always.
+- **What a test environment is**, confirmed by the owner for each host before anything writes there: its own database, the payment provider in test mode, outgoing email and messages to a sandbox, no real person's data. Live-looking credentials stop the run (checked by name and shape, never printed).
+- **Deny by default on the way out.** The browser scripts block every request to a host that is not the target (GET-only exceptions in `external_hosts`), list what they blocked, and fail when the test copy calls production. The HTTP helpers refuse redirects to another host and any redirect on a write. The name tables are gone.
+- The rules of engagement and the scope reference now say the same thing.
+
+**`engineering-report` made followable:** `SKILL.md` from 10,100 to 5,500 words, section numbers kept, the detail in its references and a new `documents.md` (modes A to D, figures, building, style).
+
+**Checked at the host.** `scripts/build.py --check` now compares every committed package with its sources, member by member, and a read-only job runs it on every push (`.github/workflows/check.yml`, its one action pinned to a commit). It also warns when a `SKILL.md` passes 8,000 words.
+
+**Security findings closed.** `SECURITY.md` says how to report a problem. The token-shaped string in the history of `perimeter.sh` was read by structure without printing it: an unsigned token (`alg: none`) with a placeholder address, fake by construction. The personal paths in the history of the configuration file stay, by the owner's standing rule that published history is not rewritten; the repository is private.
+
+**The plugin's own description** is rewritten to be read: what Exec OS is, its five desks, and that nothing leaves without a yes.
+
 ## [v0.19.0] - 2026-12 - product-demo: a prototype you can tap, and two ways of building the same thing compared like for like
 
 From a third page the owner had made by hand: two visual directions of one app, each as a live prototype with walkthroughs, framed for the people who decide.

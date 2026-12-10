@@ -199,36 +199,64 @@ def members(base: Path) -> list[Path]:
     return sorted(f for f in files if f.is_file() and not f.is_symlink())
 
 
-def build(name: str) -> Path:
+def contents(name: str) -> dict[str, bytes]:
+    """What the package of one skill holds, member by member, in the order it is written: the skill's own
+    tracked files, then the shared folders. The build writes exactly this; --check compares it with dist/."""
     skill_dir = SRC / name
-    OUT.mkdir(exist_ok=True)
-    target = OUT / f"{name}.skill"
-    written: set[str] = set()
+    out: dict[str, bytes] = {}
 
-    def add(z: zipfile.ZipFile, f: Path, arc: str) -> None:
+    def add(f: Path, arc: str) -> None:
         if f.name in SKIP_NAMES or any(part in SKIP_DIRS for part in f.parts):
             return
         if f.suffix == ".pyc" or re.search(r"\.(bak[0-9]*|tmp|orig|rej)$", f.name):
             return
-        if arc in written:
-            return
-        # Fixed timestamp: a rebuild with no content change must produce an
-        # identical file, or every build shows up as a diff in git.
-        info = zipfile.ZipInfo(arc, date_time=(1980, 1, 1, 0, 0, 0))
-        info.compress_type = zipfile.ZIP_DEFLATED
-        info.external_attr = 0o644 << 16
-        z.writestr(info, f.read_bytes())
-        written.add(arc)
+        out.setdefault(arc, f.read_bytes())
 
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in members(skill_dir):
-            add(z, f, str(f.relative_to(skill_dir)))
-        for arc_prefix, base in SHARED.items():
-            if not base.exists():
-                continue
+    for f in members(skill_dir):
+        add(f, str(f.relative_to(skill_dir)))
+    for arc_prefix, base in SHARED.items():
+        if base.exists():
             for f in members(base):
-                add(z, f, f"{arc_prefix}/{f.relative_to(base)}")
+                add(f, f"{arc_prefix}/{f.relative_to(base)}")
+    return out
+
+
+def build(name: str) -> Path:
+    OUT.mkdir(exist_ok=True)
+    target = OUT / f"{name}.skill"
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+        for arc, data in contents(name).items():
+            # Fixed timestamp: a rebuild with no content change must produce an
+            # identical file, or every build shows up as a diff in git.
+            info = zipfile.ZipInfo(arc, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            z.writestr(info, data)
     return target
+
+
+def stale(name: str) -> str:
+    """Why the committed package no longer matches its sources, or "" when it does. Compared member by member
+    on content, not on the zip's bytes, so a different compression library on another machine does not count."""
+    p = OUT / f"{name}.skill"
+    if not p.is_file():
+        return "no package in dist/"
+    try:
+        with zipfile.ZipFile(p) as z:
+            have = {i.filename: z.read(i) for i in z.infolist() if not i.is_dir()}
+    except (zipfile.BadZipFile, OSError):
+        return "the package in dist/ cannot be read"
+    want = contents(name)
+    if set(have) != set(want):
+        extra, missing = sorted(set(have) - set(want)), sorted(set(want) - set(have))
+        return "files differ: " + ", ".join([f"+{m}" for m in extra[:3]] + [f"-{m}" for m in missing[:3]])
+    changed = sorted(a for a in want if have[a] != want[a])
+    return f"{len(changed)} file(s) changed since it was built, e.g. {changed[0]}" if changed else ""
+
+
+# A SKILL.md an agent reads end to end. Past this length it applies the start and the end and loses the middle:
+# the detail belongs in references read at the step that needs them.
+LONG_SKILL_WORDS = 8000
 
 
 def main() -> None:
@@ -259,6 +287,11 @@ def main() -> None:
             continue
         gaps = dangling(n)
         if check_only:
+            why = stale(n)
+            if why:
+                failed += 1
+                print(f"  FAIL {n:24s} dist/{n}.skill does not match its sources ({why}): run scripts/build.py {n}")
+                continue
             print(f"  ok   {n}")
         else:
             p = build(n)
@@ -267,6 +300,9 @@ def main() -> None:
                 shared_ok = not SHARED or any(k in m for m in names_in for k in SHARED)
             flag = "" if shared_ok else "   <-- SHARED MISSING"
             print(f"  ok   {n:24s} {len(names_in):3} files  {p.stat().st_size/1024:7.1f} KB{flag}")
+        words = len((SRC / n / "SKILL.md").read_text(encoding="utf-8", errors="replace").split())
+        if words > LONG_SKILL_WORDS:
+            print(f"       warn: SKILL.md has {words} words, over {LONG_SKILL_WORDS}: move detail into references")
         if gaps:
             warned += 1
             print(f"       cites {len(gaps)} file(s) that do not exist: {', '.join(gaps)}")

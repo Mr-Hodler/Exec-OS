@@ -1,5 +1,7 @@
 # Views, diagrams and figures by architecture
 
+Read when the mode is G, before setting `profile`, `lead` and `not_applicable` in the model, and whenever a view of the model is needed in another format (a diagram, a table, a summary, a diff).
+
 The same nine views do not serve every product. A library has no runtime; an edge application is its routes and bindings; a data platform is its lineage. Detect the shape first (`references/discovery.md`), write it in the model as `profile`, then lead with the view that explains that shape and say which views do not apply, with the reason (`not_applicable` in the model). A view that does not apply is hidden; a view that applies and could not be read stays, and says what was not read.
 
 ## 1. Profiles
@@ -51,8 +53,8 @@ The model is the source; the page is one rendering of it.
 
 | Need | Format | How |
 |---|---|---|
-| A diagram inside the README or a repo document | Diagram text, in the repository's diagram language | `build_system_view.py <model> --mermaid <view>` prints the flowchart of one view; other languages are written from the same model by hand |
-| A figure in the dossier | The same diagram, rendered | Rendered locally at 2x (SKILL.md section 9) |
+| A diagram inside the README or a repo document | Diagram text, in the repository's diagram language | `build_system_view.py <model> --mermaid <view>` prints the flowchart of one view (`--direction` for its orientation, `--env` for one environment); other languages are written from the same model by hand |
+| A figure in the dossier | The same diagram, rendered | Rendered locally at 2x (`references/documents.md`, section 6) |
 | A summary in a pull request, a chat or the README | A short table | `build_system_view.py <model> --summary` prints it as Markdown, with the last three releases |
 | The components table of the dossier, the state table | A table | `--table <view>` prints the items of a view with level and state |
 | The release history and the roadmap, in a document | A table | `--table units` prints each unit with kind, state, dates, whether it is late and its summary |
@@ -67,3 +69,7 @@ The model is the source; the page is one rendering of it.
 | A page that refreshes itself | The live page | Only where the environment hosts one (`references/system-model.md`, section 5) |
 
 Whatever the format, the tier rule holds (`references/safe-operation.md`): anything that goes to a public place is produced with `--external`, which keeps the open tier only (the code and delivery views, open figures, no hotspots, no delivery measures, no module table, no security).
+
+## Check lines
+
+Printed in the self-check of SKILL.md section 14, never assumed: `page build` (anything for a public place produced with `--external`) and `system model` (`profile`, `lead` and `not_applicable` set, each view not applicable with its reason).

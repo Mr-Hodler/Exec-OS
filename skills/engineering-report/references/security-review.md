@@ -1,5 +1,7 @@
 # Security review: what the report says about security, all the way round
 
+Read when the mode is H, and inside every A, B and C: before running the security candidates, placing a candidate, writing a finding, or deciding where a piece of security content may be written.
+
 A read-only review of the product's security posture, from what the repository and the reachable resources show. It runs on request (mode H) and inside every dossier, status update and milestone report.
 
 **What it is not.** Not a penetration test, not an audit, not a certification, not a code review of a change. Nothing is attacked, scanned from outside or executed. The report says so in its first line, and every area not looked at is listed: an unexplained absence reads as a clean bill.
@@ -69,7 +71,7 @@ One row per finding:
 | The internal system page | The security view: findings by area and severity, alerts |
 | A private repository (README, docs, the committed page and model) | **The date of the review and two totals, findings open and alerts open, or "not read".** No severity, no area. A zero is written only where something was read |
 | A public repository, or one whose visibility was not read | Only that a security process exists and where to report |
-| The reply in chat | A critical finding first, before the outcome. Critical and high in one line each: what, remedy and, for a secret, the file path. No line, no commit, no account holder |
+| The reply in chat | A critical one first, before the outcome: a secret exposed, a critical vulnerability on a reachable path, production reachable without sign-in or down, an expiry within seven days. Critical and high in one line each: what, remedy and, for a secret, the file path. No line, no commit, no account holder |
 
 - **Handed on, never duplicated.** A critical or high finding is offered to Founder-OS `risk-strategy` as a candidate risk, where it is scored with the others. Anything about personal data or a third party's terms is offered to `product-legal`. What is handed on is the identifier, the area, the severity and one sentence that states the consequence for the business, with no location and no mechanism ("customer data could be read by someone outside", never where or how): a risk register travels further than this one. The evidence stays here, and so does the technical finding. The business judgement is theirs.
 - **Not checked** is its own list: the area, why (no access, not applicable, out of this run), and what would make it checkable.
@@ -88,3 +90,7 @@ What stays automatic and what does not. `security-audit-ops` is read-only and sa
 Tiers are unchanged: the internal dossier may carry the detail `security-audit-ops` produces; the external copy carries none of it, no secret, no exploit path, only that a review was done and its headline posture. If the CSO desk is not installed, mode H runs the ten-area review by itself exactly as in sections 1 to 3.
 
 **The dashboard is engineering-report's job.** The CSO skills produce data (`security-findings.json`), a written report and an immutable evidence bundle (in their `audit_evidence` folder); they do not draw dashboards. The security and quality posture dashboard, the per-area charts and the trend between two audits are built here, in the **Live view** (mode G), from the latest `security-findings.json` and the dated bundles in `audit_evidence`. So the visual lives in one place and the trend is read from the compliance trail, not from a rewritten state. Live view stays within the tiers: the external page carries figures and posture, never a finding's detail, a secret or an exploit path.
+
+## Check lines
+
+Printed in the self-check of SKILL.md section 14, never assumed: `security review`, `secrets found`, `tiers`.

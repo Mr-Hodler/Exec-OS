@@ -4,9 +4,10 @@ can be replayed exactly.
   KIT_CONFIG=kit.config.json python3 monkey.py [actions=300] [seed=21]"""
 import asyncio, sys, random
 from playwright.async_api import async_playwright
-from _common import C, DESKTOP, PHONE, launch, open_app, guard
+from _common import C, DESKTOP, PHONE, launch, open_app, guard, Egress
 
-guard("monkey.py")   # writes and stresses: local or test hosts only, see _common.py
+guard("monkey.py")   # writes and stresses: this machine, or a host named by KIT_ALLOW_HOST, see _common.py
+EG = Egress()        # the browser reaches only the targets: other hosts are blocked and listed at the end
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 300
 SEED = int(sys.argv[2]) if len(sys.argv) > 2 else 21
@@ -18,7 +19,7 @@ PICK = '''([seed, skip]) => { const els = [...document.querySelectorAll('button,
   const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, tag: e.tagName, type: e.type || '', label: (e.textContent || e.name || '').trim().slice(0, 30) }; }'''
 
 async def run(b, ctx, rnd, phone):
-    cx, pg, errs = await open_app(b, ctx)
+    cx, pg, errs = await open_app(b, ctx, EG)
     done = 0
     for _ in range(N):
         try:
@@ -37,7 +38,7 @@ async def run(b, ctx, rnd, phone):
             elif phone: await pg.touchscreen.tap(t["x"], t["y"])
             else: await pg.mouse.click(t["x"], t["y"])
             await pg.wait_for_timeout(120)
-            if not pg.url.startswith(C["app_url"].split("#")[0]):   # followed a link away: come back
+            if not pg.url.startswith(C["app_url"].split("#")[0]):   # a link away (blocked by Egress): come back
                 await pg.goto(C["app_url"]); await pg.wait_for_function(C["ready_js"], timeout=60000)
         except Exception as e:
             if "closed" in str(e) or "Target" in str(e): break
@@ -53,6 +54,6 @@ async def main():
             print(("ok   " if good else "FAIL ") + f"{name}: {done} random actions, page errors {len(errs)}, code executed {xss} (seed {SEED})")
             for e in errs[:5]: print("     ", e.replace("\n", " | ")[:300])
         await b.close()
-    return ok
+    return EG.report() and ok
 
 sys.exit(0 if asyncio.run(main()) else 1)
