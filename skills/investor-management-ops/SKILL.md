@@ -43,7 +43,7 @@ Rules that override everything else:
 
 - **Never use an em dash anywhere.** Comma, colon, parentheses, or two sentences.
 - No bare URLs. Embed every link in descriptive text.
-- **The investor CRM is a working list.** One table per tab, the header in row 1, bold, frozen and filtered, nothing above it; Arial 10, black text, no fill; text wrapped and top-aligned, column widths set; every firm, profile and document a clickable link (with no known profile, a link to a search); a field lives in one tab only, and a type tab pulls name, status and link by formula. The legend, the stage words and the tab descriptions go in one `Notes` tab at the end, never first. Before delivery: three links clicked, one column filtered.
+- **The investor CRM is a working list.** One table per tab, the header in row 1, bold, frozen and filtered, nothing above it; Arial 10, black text, no fill; text wrapped and top-aligned, column widths set; every firm, profile and document a link, blue and underlined, on the name: the raw URL in one column at the end and every visible link built from it with `HYPERLINK` (with no known profile, a link to a search); text with no link stays black; a field lives in one tab only, and a type tab pulls name, status and link by formula. The legend, the stage words and the tab descriptions go in one `Notes` tab at the end, never first. Before delivery: three links clicked, every link blue and on a word, one column filtered.
 - **Board packs and letters are documents**: the brand where one exists, otherwise the default Google style (built-in styles, Arial 11, left aligned), and no kicker, spaced capitals, band or coloured header row either way (`standards/print-and-build.md`). No internal id, names only.
 
 ---

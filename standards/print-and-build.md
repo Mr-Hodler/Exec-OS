@@ -20,7 +20,7 @@ A first teaser at 6 to 7 pt in light grey was rejected on sight: unreadable on p
 
 ## Documents: the default Google style
 
-Where the issuer has no brand tokens, a memo, a dossier, a letter or a report looks like a file made by hand in Google Docs with the default style: **the built-in styles only (Title or Heading 1, Heading 2, Normal text), Arial 11, left aligned.** No serif body, no justified text. With a brand, the brand's fonts and text colours replace those, and nothing else changes.
+Where the issuer has no brand tokens, a memo, a dossier, a letter or a report looks like a file made by hand in Google Docs with the default style: **the built-in styles only (Title or Heading 1, Heading 2, Normal text), Arial 11, left aligned.** No serif body, no justified text. A link is blue (`#1155CC`) and underlined, set on a word (a name, a short label), never a raw URL in a sentence. With a brand, the brand's fonts and text colours replace those, and nothing else changes.
 
 **No AI-style decoration, with or without a brand**, in documents and workbooks alike: no small grey label above a heading (kicker, eyebrow), no spaced capitals, no grey micro title, no coloured section band, no coloured or grey header row, no grey title row above a table, no decorative rule. A table header is bold.
 

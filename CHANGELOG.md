@@ -2,6 +2,10 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.21.1] - 2026-12 - links blue and on a word
+
+A correction from the founder: in documents and working lists a link is blue (`#1155CC`, the Google default) and underlined, set on a word (a name, a short label), never a raw URL in a cell or a sentence. In the investor CRM, the data-room logs and the investor tracker the raw URL sits in one column at the end and every visible link is built from it with `HYPERLINK`. Text with no link stays black. Before delivery: three links clicked, every link blue and on a word. Changed in `standards/print-and-build.md`, `investor-management-ops` and `data-room-ops`.
+
 ## [v0.21.0] - 2026-12 - product-demo after its first real run; the default Google style for documents and workbooks
 
 **`product-demo`, thirteen fixes from a three-variant prototype built for a real decision.** What worked stays (no variant wins every row, a status on every claim, counts measured by the page, walkthroughs dry-run, where each scenario stops). What broke is fixed:
