@@ -22,11 +22,21 @@ A first teaser at 6 to 7 pt in light grey was rejected on sight: unreadable on p
 
 Where the issuer has no brand tokens, a memo, a dossier, a letter or a report looks like a file made by hand in Google Docs with the default style: **the built-in styles only (Title or Heading 1, Heading 2, Normal text), Arial 11, left aligned.** No serif body, no justified text. A link is blue (`#1155CC`) and underlined, set on a word (a name, a short label), never a raw URL in a sentence. With a brand, the brand's fonts and text colours replace those, and nothing else changes.
 
-**No AI-style decoration, with or without a brand**, in documents and workbooks alike: no small grey label above a heading (kicker, eyebrow), no spaced capitals, no grey micro title, no coloured section band, no coloured or grey header row, no grey title row above a table, no decorative rule. A table header is bold.
+**No AI-style decoration, with or without a brand**, in documents and workbooks alike: no small grey label above a heading (kicker, eyebrow), no spaced capitals, no grey micro title, no coloured section band, no title row above a table, no merged header, no decorative rule. **In a document a table header is bold and has no fill.**
+
+## Workbooks: clean, but designed
+
+A working list or a model looks "nice and well made, not exaggerated":
+
+- **Arial 10, black text. Header row bold on a soft grey-blue fill `#E3E8EF`**, frozen, filter on. **Rows banded white and `#F7F9FB`.**
+- **Status and timing columns as soft chips** by conditional format, nothing else coloured: green `#D9EAD3` on `#274E13` (done, answered, now), amber `#FCE8B2` on `#7F6000` (partly, first signal, next), red `#F4CCCC` on `#990000` (late, missed, blocked). No dark band, no coloured tab, no blue text that is not a link.
+- **The first tab is the one people use**: the main list, or the overview the workbook naturally has as a real table (a roadmap, the questions, the counts). Never a summary, legend or read-first tab in front: those go in a `Notes` tab at the end.
+- **File and tab titles say what is inside**; cell and header text as short as the meaning allows.
+- **On a file that already exists natively, the look is applied in place** (conditional format, header fill), never by rebuilding it: people may have edited it since.
 
 **No internal id in a document meant for people**: names only.
 
-**Open the rendered file before delivery** and look for anything a default Google file would not have: a fill, a grey label, an odd font, a merged header. Remove it.
+**Open the rendered file before delivery** and look for anything outside this standard: in a document any fill, in a workbook any colour beyond the header, the banding and the chips, a grey label, an odd font, a merged header. Remove it.
 
 ## Page count is part of the spec
 

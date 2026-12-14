@@ -2,6 +2,12 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.22.0] - 2026-12 - workbooks clean but designed; the roadmap lives in the backlog
+
+**Workbooks: clean, but designed.** The founder looked at the plain workbooks and asked for them to be "nice and well made, not exaggerated". `standards/print-and-build.md` gets a workbook section: header bold on a soft grey-blue fill (`#E3E8EF`), rows banded white and `#F7F9FB`, status and timing columns as soft green, amber and red chips, nothing else coloured; the first tab is the one people use (the main list or a natural overview as a real table), never a summary or legend; titles say what is inside; on a file that already exists natively the look is applied in place, never by rebuilding it. Documents keep the default Google style with no fill. `verification.md` check 11, the investor CRM and the data-room logs follow it.
+
+**`engineering-report`: the roadmap lives in the backlog.** The backlog workbook (Founder OS `product-manager`, "Product Roadmap and Backlog") opens on a `Roadmap` tab: one row per milestone grouped in a few stages anyone would name, progress and status by formula over the issues, each date fixed or target, gates named the way people say them. The skill reads milestone progress from that tab by tab name and key and never restates statuses: status updates, milestone reports, Explain documents and the system model carry at most a short list of dates with a link back. In anything meant for people the keys stay in their own column and the text uses plain words. When asked to sync, it writes only the detail tabs, never the `Roadmap` tab. New in `references/documents.md` §10, with the reading order in `discovery.md`.
+
 ## [v0.21.1] - 2026-12 - links blue and on a word
 
 A correction from the founder: in documents and working lists a link is blue (`#1155CC`, the Google default) and underlined, set on a word (a name, a short label), never a raw URL in a cell or a sentence. In the investor CRM, the data-room logs and the investor tracker the raw URL sits in one column at the end and every visible link is built from it with `HYPERLINK`. Text with no link stays black. Before delivery: three links clicked, every link blue and on a word. Changed in `standards/print-and-build.md`, `investor-management-ops` and `data-room-ops`.

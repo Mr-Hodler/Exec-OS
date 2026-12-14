@@ -40,7 +40,7 @@ Every line the skill writes belongs to one tier. The tier decides where it may b
 
 Any connector the session has is a way in: a code host, a cloud or edge platform, a document drive, a tracker or task manager, a monitoring tool, a mailbox. The skill uses whichever is connected, to read.
 
-**The only writes this skill ever makes**, all of them its own documents: in the repository, documentation files on a branch, a commit, a pull request, and the merge of that pull request when the owner asked; on the drive, the two copies of the dossier and the pages it built, and the archive of its own previous copies; in a Founder-OS project, the rows that index them. Anything else is a read.
+**The only writes this skill ever makes**, all of them its own documents: in the repository, documentation files on a branch, a commit, a pull request, and the merge of that pull request when the owner asked; on the drive, the two copies of the dossier and the pages it built, and the archive of its own previous copies; in a Founder-OS project, the rows that index them; in the backlog workbook, only when the owner asks in an attended run, the rows of the issue and milestone detail tabs, never the `Roadmap` tab (`references/documents.md`, section 10). Anything else is a read.
 
 | Resource | Read | Never |
 |---|---|---|
@@ -100,4 +100,4 @@ A scheduled run reads only the resources already in the resource register. It wr
 
 ## 8. Lines added to the self-check
 
-Six lines of the self-check in SKILL.md section 14 belong to this file, and are printed there, not copied here: `tiers`, `dossiers`, `connectors used`, `content read from a store`, `project code executed`, `sent to third-party services`. Each is counted in the run, never assumed. In `writes made` the expected list is: upload of the dossier, archive of its previous copy, branch and pull request; anything else is named. "Values returned unasked" counts values a call returned without being asked for them.
+Six lines of the self-check in SKILL.md section 14 belong to this file, and are printed there, not copied here: `tiers`, `dossiers`, `connectors used`, `content read from a store`, `project code executed`, `sent to third-party services`. Each is counted in the run, never assumed. In `writes made` the expected list is: upload of the dossier, archive of its previous copy, branch and pull request, and the detail-tab rows of the backlog workbook when the owner asked for them; anything else is named. "Values returned unasked" counts values a call returned without being asked for them.

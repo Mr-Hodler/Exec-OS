@@ -8,12 +8,12 @@ Both live in the repository, both point into the code instead of copying it, and
 
 ## Explain (mode E): `docs/milestones/<id>.md`
 
-A unit of work is whatever the team calls one: a milestone, an epic, a release or tag, a sprint, a phase, a pull request, a range of commits or dates. **Every unit resolves to a commit range and a set of issues and pull requests** before a word is written (`references/discovery.md`, section 2): `scripts/repo_facts.py --since <from> --until <to> --unit` gives the range, its dates and size, the areas touched, the references found in the commit subjects, and the ten commits that weigh most, from which the three to seven that carry the unit are chosen by reading them. The file takes the team's own identifier (`docs/milestones/M1.md`, `M2.md`, `v1.4.md`, `epic-<name>.md`). Header line: unit, state (planned, in progress at <date>, closed on <date>), how it was resolved.
+A unit of work is whatever the team calls one: a milestone, an epic, a release or tag, a sprint, a phase, a pull request, a range of commits or dates. **Every unit resolves to a commit range and a set of issues and pull requests** before a word is written (`references/discovery.md`, section 2): `scripts/repo_facts.py --since <from> --until <to> --unit` gives the range, its dates and size, the areas touched, the references found in the commit subjects, and the ten commits that weigh most, from which the three to seven that carry the unit are chosen by reading them. The file takes the team's own identifier (`docs/milestones/M1.md`, `M2.md`, `v1.4.md`, `epic-<name>.md`). Header line: unit by its name in plain words (the one on the `Roadmap` tab of the backlog workbook where it exists), state (planned, in progress at <date>, closed on <date>) with progress read from that tab (`references/documents.md`, section 10), how it was resolved. The key goes in the table of section 1, not in the title or the sentences.
 
 | # | Section | Content |
 |---|---|---|
-| 1 | In one line | What the product can do after this unit that it could not do before. Then a small table: dates, range, pull requests, commits, files changed, lines added and removed, people |
-| 2 | Why it existed | The goal **quoted from its owner** (tracker milestone, plan, roadmap item) with the link. No stated goal: say so, and label the goal read back from the code as an inference |
+| 1 | In one line | What the product can do after this unit that it could not do before. Then a small table: key, dates (each fixed or target), range, pull requests, commits, files changed, lines added and removed, people |
+| 2 | Why it existed | The goal **quoted from its owner** (the "In plain words" line of the `Roadmap` tab and, for a gate, what must be true to pass it; else the tracker milestone or the plan) with the link. No stated goal: say so, and label the goal read back from the code as an inference |
 | 3 | What changed, by area | Area of the system (the components of the system model or the top-level folders) · what it does now · pull requests. An area untouched is not listed |
 | 4 | The changes that carry it | Three to seven commits or pull requests, each with what it did and why it mattered. **The rest are counted, never listed**: "34 further commits: tests, dependency updates, formatting" |
 | 5 | Decisions taken | The rows of the decisions log dated inside the range, and any decision visible only in a pull request discussion, now written into the log. A product decision recorded by its owner is cited by its identifier, not restated |
@@ -29,7 +29,8 @@ Rules:
 - **Reverts and reworks are part of the story.** Something merged and reverted inside the unit is said in section 4 or 8, not hidden by the net diff.
 - **Tiers.** In a public repository a secret or a variable is named by its role, not its name. A security defect met while writing goes to the security register (SKILL.md section 8); the document says only that one was recorded.
 - **No judgement on people.** The document says what changed, not who was slow.
-- **The index.** `docs/milestones/README.md`: one row per unit, in order, with dates, state, the one line of section 1 and the link.
+- **Words, not codes.** Milestone and issue keys stay in their own column (section 1, the Links table, the index); sentences name the unit and the issues in plain words. "Closed with CORE-07 and CORE-09" becomes the two things they did, with the keys in the table.
+- **The index.** `docs/milestones/README.md`: one row per unit, in order, with key, name in plain words, dates, state (from the `Roadmap` tab where it exists), the one line of section 1 and the link.
 - **A planned unit** has no code section: it says "nothing merged yet" and lists what the plan holds.
 - **A unit still open** (in progress) is rewritten in place at each run, with its date in the header; when it closes, the header changes and nothing else is duplicated.
 - **A batch** ("write M1 to M4") is done oldest first, so each document can link to the one before.
