@@ -2,6 +2,10 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.22.1] - 2026-12 - citations follow the opening tabs of Founder OS v1.93
+
+Founder OS v1.93 names the opening tab of every workbook by what it shows. The Exec skills that read them now cite the new names: the financial plan's `Dashboard` (in `investor-management-ops` reporting, `investor-pitch-ops` for a lender, `standards/pitch-spine.md`), the product-design canvas tabs `Maturity Level` and `Certification Path` and the `Roadmap` tab of "Product Roadmap and Backlog" (pitch spine), and the opening tab's "safe to quote" line in `data-room-ops` sync.
+
 ## [v0.22.0] - 2026-12 - workbooks clean but designed; the roadmap lives in the backlog
 
 **Workbooks: clean, but designed.** The founder looked at the plain workbooks and asked for them to be "nice and well made, not exaggerated". `standards/print-and-build.md` gets a workbook section: header bold on a soft grey-blue fill (`#E3E8EF`), rows banded white and `#F7F9FB`, status and timing columns as soft green, amber and red chips, nothing else coloured; the first tab is the one people use (the main list or a natural overview as a real table), never a summary or legend; titles say what is inside; on a file that already exists natively the look is applied in place, never by rebuilding it. Documents keep the default Google style with no fill. `verification.md` check 11, the investor CRM and the data-room logs follow it.
