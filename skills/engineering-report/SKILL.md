@@ -25,7 +25,7 @@ Two homes, one truth:
 
 It works on any product, stack, host, tracker, cloud, language and team size. **Nothing about the environment is assumed: it is detected** (section 2), and what cannot be read is said.
 
-**What it touches, and what it never touches.** It writes documentation: the docs folder, the README, the changelog where it is the writer (section 6), the decisions log, the version strings and the two copies of the dossier. **It never changes application code, tests, CI configuration, infrastructure or secrets, and it never changes the state of anything it reads**: no alert dismissed, no issue closed, no deploy triggered. One narrow exception, in repo sync only: a version literal that no release tool sets, changed to the number the owner decided and listed in the reply (section 6). Where the code and a document disagree, the code is the fact: the document is corrected and the difference is reported. A defect found while reading is a finding in the report, not a fix.
+**What it touches, and what it never touches.** It writes documentation: the docs folder, the README, the changelog where it is the writer (section 6), the decisions log, the version strings and the two copies of the dossier; in the backlog workbook, only when the owner asks, the issue and milestone detail tabs, never the `Roadmap` tab (`references/documents.md`, section 10). **It never changes application code, tests, CI configuration, infrastructure or secrets, and it never changes the state of anything it reads**: no alert dismissed, no issue closed, no deploy triggered. One narrow exception, in repo sync only: a version literal that no release tool sets, changed to the number the owner decided and listed in the reply (section 6). Where the code and a document disagree, the code is the fact: the document is corrected and the difference is reported. A defect found while reading is a finding in the report, not a fix.
 
 **Safe by construction.** A report that reads the code, the cloud, the tracker and the alerts must not become the place an attacker would look first. Seven rules, detailed in `references/safe-operation.md`, hold in every mode:
 
@@ -67,12 +67,12 @@ Modes combine. B ends with D; C ends with B (the state changed) and D. A include
 Every mode starts with section 2 and ends with sections 14 and 15.
 
 - **A. Full dossier.** Read `references/documents.md` (sections 1, 4, 6 and 7) and `references/security-review.md` before running this. One file per chapter in `docs/`, chapter 1 as the first current state; H in full for chapter 10; the internal dossier to the owner alone; the outside copy on the owner's go; end with D.
-- **B. Status update.** Read `references/documents.md` (sections 2 and 4) and `references/signals.md` before running this. Read the model and the alerts of the period, compute what changed with `--diff`, write Part 0 in place of the current-state part, draft the message (section 4.4), end with D.
-- **C. Milestone report.** Read `references/documents.md` (sections 3 and 4) and `references/discovery.md`, section 2, before running this. Resolve the milestone to its range, write the twelve sections, append the part, then B and D.
+- **B. Status update.** Read `references/documents.md` (sections 2, 4 and 10) and `references/signals.md` before running this. Read the model, the alerts of the period and the `Roadmap` tab, compute what changed with `--diff`, write Part 0 in place of the current-state part, draft the message (section 4.4), end with D. A recap in roadmap style, "readable by everyone", is built from the `Roadmap` tab alone (`references/documents.md`, section 10).
+- **C. Milestone report.** Read `references/documents.md` (sections 3, 4 and 10) and `references/discovery.md`, section 2, before running this. Resolve the milestone to its range, write the twelve sections, append the part, then B and D.
 - **D. Repo sync.** Read `references/documents.md`, section 5, before running this. Find the changelog's writer (section 6), align README, decisions log and version strings, run the consistency check, commit documentation only.
-- **E. Explain.** Read `references/explain-and-vertical.md` and `references/discovery.md`, section 2, before running this. Resolve the unit to a commit range with `scripts/repo_facts.py --since <from> --until <to> --unit`, choose the three to seven changes that carry it, quote the goal from its owner, write `docs/milestones/<id>.md` and its index.
+- **E. Explain.** Read `references/explain-and-vertical.md`, `references/discovery.md`, section 2, and `references/documents.md`, section 10, before running this. Resolve the unit to a commit range with `scripts/repo_facts.py --since <from> --until <to> --unit`, choose the three to seven changes that carry it, quote the goal from its owner, write `docs/milestones/<id>.md` and its index.
 - **F. Vertical.** Read `references/explain-and-vertical.md` before running this. Check that no dossier chapter already covers the topic, follow it through every layer with pointers into the code, write `docs/verticals/<topic>.md` at its tier and update the index.
-- **G. Live view.** Read `references/system-model.md` and `references/views-by-architecture.md` before running this. Merge the skeleton (`repo_facts.py --model`), complete it from the code and the reachable platforms, validate with `build_system_view.py --check`, build what the destination allows (section 7), report each drift row to its owner.
+- **G. Live view.** Read `references/system-model.md`, `references/views-by-architecture.md` and `references/documents.md`, section 10, before running this. Merge the skeleton (`repo_facts.py --model`), complete it from the code and the reachable platforms, validate with `build_system_view.py --check`, build what the destination allows (section 7), report each drift row to its owner.
 - **H. Security review.** Read `references/security-review.md` and `references/signals.md` before running this. Write the candidates outside every repository, place each, account for all ten areas, read the alerts, put each piece where its tier allows (section 8).
 
 ## 2. Read first, ask last
@@ -114,6 +114,7 @@ Ask the owner only for what no file and no resource holds: who reads the report,
 - **Dates are absolute**, in the format the existing documents use (for example 22.11.2026), never "last week". Every part carries the date of its state. The machine files (`docs/facts.json`, the system model) always carry dates as YYYY-MM-DD.
 - **Costs, limits, laws, prices:** verified in this run, with source and date. What cannot be verified is written as "Uncertainty: X / Reduce by: Y".
 - **One source per fact.** A figure lives in one file; other places link to it or are generated from it.
+- **Milestone progress has one home: the `Roadmap` tab of the backlog workbook** kept by Founder-OS `product-manager`, read by tab name and milestone key. Status updates, milestone reports, Explain documents and the page take progress from it and carry at most a short list of dates, each fixed or target, with a link back; never a second set of statuses. No tab yet: computed the same way from the tracker, and the document says so (`references/documents.md`, section 10).
 - **No secrets, no real personal data** in examples, screenshots, logs or the model. A secret is referred to by its name; where it is kept is written in the internal dossier only. **A secret found in the repository is reported to the owner at once as a security finding**: the file path in the reply, the line and the commit in the internal dossier, the value nowhere.
 
 ## 4. Structures
@@ -133,8 +134,8 @@ Every document has a fixed structure, read from its reference before a word is w
 At most 12 lines, plain text, ready to paste in chat or email:
 
 - line 1: the outcome in one sentence, with the date
-- three to five lines: what changed, with numbers
-- what is needed from the reader, with a date
+- three to five lines: what changed, with numbers; milestones by their name in plain words, never by key
+- what is needed from the reader, with a date; the next milestone dates at most as a short list, with the link to the `Roadmap` tab
 - link to the outside copy and to the repository, never to the internal dossier
 - open tier and counts only: no finding detail, no identifier of a resource
 
@@ -208,7 +209,7 @@ The .docx is built in a working folder outside every repository, rendered and lo
 
 ## 11. Language and style
 
-The language of the existing documents and of the repository, written for a reader who was not there, no em dashes: `references/documents.md`, section 8.
+The language of the existing documents and of the repository, written for a reader who was not there, no em dashes: `references/documents.md`, section 8. In anything meant for people, milestone and issue keys stay in their own column and the text says the name in plain words (section 10 of the same file).
 
 ## 12. Works anywhere
 
@@ -232,6 +233,7 @@ figures: <n> rendered, <n> looked at, errors <n>
 README first screen: what, state, diagram, where data lives, access, commands, docs, link
 changelog writer: tool | product-manager | host | this skill, entry <version or date or not written>
 version strings aligned: <list>
+roadmap: read from the Roadmap tab on <date> | computed from the tracker (no tab yet, said in the document) | not read; statuses restated outside the tab: <n> (must be 0); Roadmap tab cells written: <n> (must be 0); keys in the text of documents for people: <n> (must be 0)
 unit explained: <id>, range <a..b>, changes that carry it <n>, goal quoted from <owner or inferred>
 system model: nodes <n>, edges <n>, observed <n>, declared <n>, planned <n>, unknown <n>, oldest verification <date>
 alerts: <n> open | not read, read from <sources>, confirmed at source <n>
@@ -267,8 +269,8 @@ This skill reports **what is built and what runs**. It decides nothing about the
 |---|---|
 | Founder-OS `product-design` | Owns what the product should be: the decisions on licence, data and deployment, the journeys, the product model and its architecture page. This skill is the after. A difference is a drift row reported to it; the two pages link to each other without repeating each other |
 | Founder-OS `brand-system`, `visual-identity` | Own the brand and its measured tokens. The system page reads them as its `theme` once the owner confirms the mapping, and never defines a brand colour |
-| Founder-OS `product-manager` | Owns the feature registry, **the version number**, the changelog, the release notes, sprints and the product roadmap. This skill hands it the evidence (merged changes by unit of work, the state table, the figure `module_status` with its date, `references/discovery.md`, section 4, so its status cell is computed, never typed) and writes a changelog only when nobody else does (section 6). What goes into the next unit, and its date, are decided there: a unit past its date is a drift row addressed to it |
-| Founder-OS `roadmap-ops` | Owns the company timeline. It reads tags, releases and closing dates from here, and the same drift row for a late unit, and reports collisions with the other lanes. This skill moves no date |
+| Founder-OS `product-manager` | Owns the feature registry, **the version number**, the changelog, the release notes, sprints and the product roadmap, which is the `Roadmap` tab of its backlog workbook ("Product Roadmap and Backlog"). This skill reads that tab by tab name and milestone key, never restates it and never writes it; a difference with the tracker is a drift row addressed to it. This skill hands it the evidence (merged changes by unit of work, the state table, the figure `module_status` with its date, `references/discovery.md`, section 4, so its status cell is computed, never typed) and writes a changelog only when nobody else does (section 6). What goes into the next unit, and its date, are decided there: a unit past its date is a drift row addressed to it |
+| Founder-OS `roadmap-ops` | Owns the company timeline. Its product lane is the same `Roadmap` tab. It reads tags, releases and closing dates from here, and the same drift row for a late unit, and reports collisions with the other lanes. This skill moves no date |
 | Founder-OS `metrics-dashboard` | Owns company metrics. Its engineering figures (open defects, deploys, incidents, delivery pace, `references/discovery.md`, section 4) are read from `docs/facts.json` with their date, never counted twice. The engineering dashboard shows code, delivery and alerts only: no revenue, usage or customer metric |
 | Founder-OS `risk-strategy` | Owns the risk register and its scoring. A critical or high finding, and a single person who alone holds something the product needs, are offered as candidate risks (identifier, area, severity, one sentence, never the evidence); whether they enter is decided there. The technical finding and its remedy stay here |
 | Founder-OS `product-legal` · `ip-legal` | The dossier states where personal data lives and flows, which third parties receive it and which licences the dependencies carry. A finding about any of them is offered to them; the legal judgement is theirs |
