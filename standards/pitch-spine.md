@@ -39,7 +39,7 @@ confidence:   {}                    # per block: Validated | Hypothesis | Missin
 |---|---|---|
 | `business-validation` | `idea-scorecard`, Problem and Positioning, Vision and Moonshot, Assumptions, the verdict | problem, vision, validation confidence |
 | `icp-ops` | `icp-register.xlsx`, `value-proposition-by-customer-type.docx` | who has the problem, the customer lens |
-| `market-intel-gap` | `product-position` (Positioning and gaps, Feature matrix, Market and strategic frames), `commercial-position` | market, competitors, position |
+| `market-intel-gap` | `product-position` (Position at a glance, Positioning and gaps, Feature matrix, Market and strategic frames), `commercial-position` (Prices at a glance), `digital-position` (Site at a glance) | market, competitors, position. **The positioning map and the comparison table of each opening tab are the deck's competition slides**: taken as they are (chart and table, same axes, same competitors), never redrawn or re-scored in the deck |
 | `gtm-bd` | `gtm-strategy.docx` (beachhead, distribution model, phases, long-term vision), `pricing-and-conversion.xlsx` | expansion, the go-to-market slide |
 | `revenue-business-model` | `business-model.xlsx` (Packaging, Economics, Inputs, Value-creation roadmap) | business model, ladder, unit economics |
 | `financial-planning` | `financial-plan.xlsx` (Dashboard, P&L, Cash Flow, Use of Funds), the investor pack | financials, projection, use of funds |

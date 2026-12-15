@@ -4,7 +4,7 @@ All notable changes to Exec-OS are documented here. The format is based on [Keep
 
 ## [v0.22.1] - 2026-12 - citations follow the opening tabs of Founder OS v1.93
 
-Founder OS v1.93 names the opening tab of every workbook by what it shows. The Exec skills that read them now cite the new names: the financial plan's `Dashboard` (in `investor-management-ops` reporting, `investor-pitch-ops` for a lender, `standards/pitch-spine.md`), the product-design canvas tabs `Maturity Level` and `Certification Path` and the `Roadmap` tab of "Product Roadmap and Backlog" (pitch spine), and the opening tab's "safe to quote" line in `data-room-ops` sync.
+Founder OS v1.93 names the opening tab of every workbook by what it shows. The Exec skills that read them now cite the new names: the financial plan's `Dashboard` (in `investor-management-ops` reporting, `investor-pitch-ops` for a lender, `standards/pitch-spine.md`), the product-design canvas tabs `Maturity Level` and `Certification Path` and the `Roadmap` tab of "Product Roadmap and Backlog" (pitch spine), and the opening tab's "safe to quote" line in `data-room-ops` sync. **Competition slides come from the opening tabs of `market-intel-gap`**: the positioning map and the comparison table of `Position at a glance`, `Prices at a glance` and `Site at a glance` are taken as they are, never redrawn (`standards/pitch-spine.md`).
 
 ## [v0.22.0] - 2026-12 - workbooks clean but designed; the roadmap lives in the backlog
 
