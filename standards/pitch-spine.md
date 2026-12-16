@@ -39,11 +39,11 @@ confidence:   {}                    # per block: Validated | Hypothesis | Missin
 |---|---|---|
 | `business-validation` | `idea-scorecard`, Problem and Positioning, Vision and Moonshot, Assumptions, the verdict | problem, vision, validation confidence |
 | `icp-ops` | `icp-register.xlsx`, `value-proposition-by-customer-type.docx` | who has the problem, the customer lens |
-| `market-intel-gap` | `product-position` (Positioning and gaps, Feature matrix, Market and strategic frames), `commercial-position` | market, competitors, position |
+| `market-intel-gap` | `product-position` (Position at a glance, Positioning and gaps, Feature matrix, Market and strategic frames), `commercial-position` (Prices at a glance), `digital-position` (Site at a glance) | market, competitors, position. **The positioning map and the comparison table of each opening tab are the deck's competition slides**: taken as they are (chart and table, same axes, same competitors), never redrawn or re-scored in the deck |
 | `gtm-bd` | `gtm-strategy.docx` (beachhead, distribution model, phases, long-term vision), `pricing-and-conversion.xlsx` | expansion, the go-to-market slide |
 | `revenue-business-model` | `business-model.xlsx` (Packaging, Economics, Inputs, Value-creation roadmap) | business model, ladder, unit economics |
-| `financial-planning` | `financial-plan.xlsx` (Summary, P&L, Cash Flow, Use of Funds), the investor pack | financials, projection, use of funds |
-| `product-design` · `product-manager` | the canvas (Feature Catalog, Readiness), the product state, the capability sheet | solution, defensibility, what exists today |
+| `financial-planning` | `financial-plan.xlsx` (Dashboard, P&L, Cash Flow, Use of Funds), the investor pack | financials, projection, use of funds |
+| `product-design` · `product-manager` | the canvas (Feature Catalog, Maturity Level, Certification Path), the product state and "Product Roadmap and Backlog" (its `Roadmap` tab), the capability sheet | solution, defensibility, what exists today |
 | Exec-OS `engineering-report` | the technical dossier's current-state part: the state table (done, partial, missing) | what exists today in the code; a deck never claims beyond it |
 | `roadmap-ops` | `timeline.xlsx` (gates with their exit metric, the round) | milestones, round timing |
 | `brand-system` | the brand book | name, tagline, voice, visual identity |

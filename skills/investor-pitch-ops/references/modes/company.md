@@ -18,4 +18,4 @@ Both paths keep the four non-negotiables: one reader per document, nothing inven
 
 ## A lender for a company
 
-Venture debt, a bank line, a leasing facility: the lender reader (`references/readers.md`) on company data. Repayment capacity from `financial-planning` (Cash Flow, Summary), covenants proposed, collateral (receivables, equipment, guarantees). The credit memo format applies.
+Venture debt, a bank line, a leasing facility: the lender reader (`references/readers.md`) on company data. Repayment capacity from `financial-planning` (Cash Flow, Dashboard), covenants proposed, collateral (receivables, equipment, guarantees). The credit memo format applies.
