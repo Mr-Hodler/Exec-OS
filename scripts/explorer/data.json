@@ -290,6 +290,47 @@
    ]
   },
   {
+   "n": "partnership-ops",
+   "g": "Market",
+   "q": "A partner agreed terms: how do I get it approved, signed, live and paying, without anything leaving unchecked?",
+   "reach": [
+    "A partner said yes in principle and the terms live in emails and calls",
+    "A draft agreement arrived and nobody compared it with what was agreed",
+    "The approvers need a memo, and the numbers need Finance to check them",
+    "The deal is signed: payouts, review and notice dates need someone watching",
+    "A referral deal is becoming a resale deal"
+   ],
+   "nf": [
+    {
+     "w": "choosing partners and the first terms",
+     "o": "Founder-OS gtm-bd"
+    },
+    {
+     "w": "drafting or interpreting the agreement",
+     "o": "Legal, with Founder-OS corporate-legal"
+    },
+    {
+     "w": "prices in the business model",
+     "o": "Founder-OS revenue-business-model"
+    },
+    {
+     "w": "sending anything",
+     "o": "nobody: it drafts and waits"
+    }
+   ],
+   "gives": [
+    "One folder per partner: a one-page terms sheet with a source for every term, the Q&A, the model, the agreements",
+    "The conflicts list for Legal: terms against draft, clause by clause",
+    "The executive memo with the decisions asked, written the moment terms are stable",
+    "The Partner desk: stages, dates, payouts against the model, risks, approvals"
+   ],
+   "rule": "<b>Every term has its source, and nothing leaves unchecked.</b> No revenue figure in a message: the model is linked. A comparison of texts, never legal advice.",
+   "feeds": [
+    "data-room-ops",
+    "collateral-pitch-ops"
+   ]
+  },
+  {
    "n": "engineering-report",
    "g": "Product",
    "q": "What is actually built and running, what did each milestone change, how safe is it, and what are the tools already telling us?",

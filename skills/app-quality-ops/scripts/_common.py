@@ -1,5 +1,5 @@
 """Shared helpers for the browser tests. Config in kit.config.json (path in KIT_CONFIG)."""
-import asyncio, ipaddress, json, os, re, socket, sys, urllib.error, urllib.request
+import asyncio, ipaddress, json, os, re, socket, sys, time, urllib.error, urllib.request
 from collections import Counter
 from urllib.parse import urlsplit
 C = json.load(open(os.environ.get("KIT_CONFIG", "kit.config.json")))
@@ -174,10 +174,75 @@ async def open_app(b, ctx, egress, role=None, route="", bypass_csp=False):
             await r.continue_(headers={**r.request.headers, **hdr})
         await cx.route(C["api_url"].rstrip("/") + "/**", add)
     await egress.attach(cx)
-    pg = await cx.new_page(); errs = []
+    pg = await cx.new_page(); errs = []; watch(pg, C)
     pg.on("pageerror", lambda e: errs.append((getattr(e, "stack", None) or str(e))[:300]))
     pg.on("dialog", lambda d: asyncio.ensure_future(d.dismiss()))
     if C.get("init_js"): await pg.add_init_script(C["init_js"])
     await pg.goto(C["app_url"] + route)
     await pg.wait_for_function(C["ready_js"], timeout=120000)
     return cx, pg, errs
+
+# Waiting. No script sleeps a fixed time to let the app catch up: it waits for a state, with a deadline, and a
+# deadline that passes is a finding line ("did not settle within N ms at <where>"), never a silent pass.
+POLL_MS = 50   # how often a condition is read again; the loop ends the moment the condition holds
+
+def late(ms, where):
+    return f"did not settle within {ms} ms at {where}"
+
+async def until(check, deadline_ms):
+    """Read an async check again and again until it is true or the deadline passes. True when it held."""
+    end = time.monotonic() + deadline_ms / 1000
+    while True:
+        if await check(): return True
+        if time.monotonic() >= end: return False
+        await asyncio.sleep(POLL_MS / 1000)
+
+def watch(pg, C):
+    """Keep the set of the page's requests in flight. Called when the page is created, so nothing is missed.
+    A stream never ends and does not count; settle_ignore is a regex of other URLs that never count (a long poll)."""
+    t = getattr(pg, "_kit_traffic", None)
+    if t is None:
+        skip = re.compile(C["settle_ignore"]) if C.get("settle_ignore") else None
+        t = pg._kit_traffic = {"open": set(), "started": 0}
+        def start(rq):
+            if rq.resource_type in ("eventsource", "websocket") or (skip and skip.search(rq.url)): return
+            t["open"].add(rq); t["started"] += 1
+        def end(rq): t["open"].discard(rq)
+        pg.on("request", start); pg.on("requestfinished", end); pg.on("requestfailed", end)
+    return t
+
+# True once the DOM signature (element count, text length, address) held for `quiet` ms over at least two frames
+# with no finite animation or transition running; False when `limit` ms pass first.
+_STABLE = """async ([quiet, limit]) => {
+  const sig = () => document.getElementsByTagName('*').length + '|' + (document.body ? document.body.textContent.length : 0) + '|' + location.href;
+  const moving = () => document.getAnimations().some(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime));
+  const frame = () => new Promise(r => { const t = setTimeout(r, 100); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
+  const t0 = performance.now(); let last = sig(), since = t0, frames = 0;
+  while (performance.now() - t0 < limit) {
+    await frame(); const s = sig(), now = performance.now();
+    if (s !== last || moving()) { last = s; since = now; frames = 0; continue; }
+    if (++frames >= 2 && now - since >= quiet) return true;
+  }
+  return false; }"""
+
+async def settled(pg, C, deadline_ms=None, where=""):
+    """After a navigation or a route change, wait for the page to be at rest, on state and with a deadline:
+    ready_js true, no request in flight, and the DOM unchanged for quiet_ms (500 if absent) with no request started
+    meanwhile. True when it settled. When the deadline passes (settle_ms, 10000 if absent) it prints the finding
+    line with what was still moving and returns False: the caller counts it as a failure, it never passes in silence.
+    A request still in flight at the deadline is named there once, then no longer counts for the waits after it."""
+    ms = int(C.get("settle_ms", 10000) if deadline_ms is None else deadline_ms); quiet = int(C.get("quiet_ms", 500))
+    net = watch(pg, C); end = time.monotonic() + ms / 1000; why = ""
+    left = lambda: int((end - time.monotonic()) * 1000)
+    while left() > 0:
+        try:
+            why = "ready_js is not true"; await pg.wait_for_function(C["ready_js"], timeout=max(1, left()))   # 0 would mean no deadline
+            why = "requests keep starting"; n = net["started"]
+            if not net["open"] and left() > 0:
+                if not await pg.evaluate(_STABLE, [quiet, left()]): why = "the page keeps changing"
+                elif not net["open"] and net["started"] == n: return True
+        except Exception:
+            if pg.is_closed(): raise   # no page left to wait for: the caller decides
+        await asyncio.sleep(POLL_MS / 1000)   # a request in flight, or the document changed under the check: read again
+    stuck = sorted({f"{rq.method} {urlsplit(rq.url).path[:80]}" for rq in net["open"]}); net["open"].clear()
+    print("FAIL " + late(ms, where or pg.url) + ": " + (", ".join(stuck[:3]) + " still in flight" if stuck else why)); return False
