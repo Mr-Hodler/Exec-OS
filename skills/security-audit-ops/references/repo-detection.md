@@ -14,6 +14,7 @@ La skill madre legge il repository e accende solo i moduli che servono. Nessuna 
 | `wrangler.toml`, `_worker.js`, binding D1/R2/KV | Infra config (Cloudflare) |
 | Un dominio nel README, nel deploy o nel codice | Infra config (dominio e email DNS) |
 | Dipendenze o codice che chiamano un LLM (openai, anthropic, langchain, prompt in stringhe) | AI app (LLM Top 10) |
+| Migrazioni o file di schema, un endpoint o uno script di export o dump, un job di copia | Infra config ("Recupero": schema contro copia, ripristino, copie fuori dal fornitore, finestra) + Secrets (cifratura delle copie) + CI/PR review (credenziali del CI, modifiche che rompono la copia). Un database senza nessuna copia trovata accende lo stesso Recupero: l'assenza è il primo problema |
 | `Dockerfile`, manifesti Kubernetes | Infra config (nota superficie container; l'analisi profonda resta fuori ambito v1) |
 
 ## Ordine di esecuzione

@@ -30,6 +30,22 @@
   "protected_paths": ["/", "/api/me", "/api/items", "/api/export"],
   "query_probes": [{ "path": "/api/sync", "param": "since" }],
   "csrf_expect": 403,
+  "versions": {
+    "owner": "admin",
+    "intruder": "low",
+    "owner_doc": "kit-vers-owner",
+    "intruder_doc": "kit-vers-intruder",
+    "seed": { "method": "PUT", "path": "/api/items/{doc}", "body": { "title": "{{VALUE}}" } },
+    "read_path": "/api/items/{doc}",
+    "list": { "path": "/api/items/{doc}/versions", "items": "versions", "id_field": "id", "newest_first": true },
+    "version_read_path": "/api/items/{doc}/versions/{version}",
+    "restore": { "method": "POST", "path": "/api/items/{doc}/restore", "body": { "version": "{{VERSION}}" } },
+    "protected_fields": ["owner", "assignee"],
+    "protected_change": { "role": "admin", "method": "PATCH", "path": "/api/items/{doc}", "body": { "assignee": "someone-else@example.test" } },
+    "delete": { "role": "low", "method": "DELETE", "path": "/api/items/{doc}/versions/{version}" },
+    "write_limit": 30,
+    "settle_ms": 10000
+  },
   "offline": {
     "role": "admin",
     "action_js": "async () => { /* make one edit through the UI, return its id */ return null; }",
