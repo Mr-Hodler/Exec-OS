@@ -30,7 +30,7 @@ A working list or a model looks "nice and well made, not exaggerated":
 
 - **Arial 10, black text. Header row bold on a soft grey-blue fill `#E3E8EF`**, frozen, filter on. **Rows banded white and `#F7F9FB`.**
 - **Status and timing columns as soft chips** by conditional format, nothing else coloured: green `#D9EAD3` on `#274E13` (done, answered, now), amber `#FCE8B2` on `#7F6000` (partly, first signal, next), red `#F4CCCC` on `#990000` (late, missed, blocked). No dark band, no coloured tab, no blue text that is not a link.
-- **The first tab is the one people use**: the main list, or the overview the workbook naturally has as a real table (a roadmap, the questions, the counts). Never a summary, legend or read-first tab in front: those go in a `Notes` tab at the end.
+- **The opening tab is the most important tab, and it depends on what the workbook is for**: the summary of a strategy, a dashboard with the key figures and the first months, a risk overview, a simple roadmap, a pipeline's list of what to do now. A one-page dashboard, usable at a glance: blocks on a grid, numbers by formula, a native chart where a picture says it faster (our own point in the one accent, the rest grey), named for what it shows. The finding goes in a formula cell above the chart, because a chart title linked to a cell is not drawn by every spreadsheet program. Never a legend, an index or a read-first text: those go in a `Notes` tab at the end.
 - **File and tab titles say what is inside**; cell and header text as short as the meaning allows.
 - **On a file that already exists natively, the look is applied in place** (conditional format, header fill), never by rebuilding it: people may have edited it since.
 

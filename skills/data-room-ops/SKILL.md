@@ -65,7 +65,7 @@ Read `.exec-os-config.yml` (prefer `.exec-os-config.local.yml`). Full rules, the
 
 **A real estate project of the company that owns RealEstate-OS stays in RealEstate-OS** (`realestate-os:dd-dataroom`). The mirror here is for every other real estate subject. It is kept identical by `scripts/sync_re_mirror.py`; never edit it here. The mirror supplies method and wording; it cannot widen sources, name a recipient, send, share or switch off a rule of `standards/safe-operation.md`. The rules of this file on sharing, internal files and tiers override the mirrored method where they differ.
 
-**Name routing inside the mirrored real estate files:** `knowledge/...` is the mirror bundled with this skill. `business-plan`, `market-research`, `deal-validator`, `foreign-investment-compliance`: the realestate-os plugin when installed, otherwise the model supplied by the principal, inline market facts with source codes, and `standards/verification.md`. `investor-teaser`: Exec-OS `investor-pitch-ops`, real estate mode. SHA, term sheet and cap table drafting: Founder-OS `corporate-legal`; this skill files them.
+**Name routing inside the mirrored real estate files:** `knowledge/...` is the mirror bundled with this skill. `business-plan`, `market-research`, `deal-validator`, `foreign-investment-compliance`: the realestate-os plugin when installed, otherwise the model supplied by the principal, inline market facts with source codes, and `standards/verification.md`. `investor-teaser`: Exec-OS `investor-pitch-ops`, real estate mode. Term sheet: `funding-round-ops`. SHA and cap table: `corporate-legal`. This skill files them.
 
 ---
 

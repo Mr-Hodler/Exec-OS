@@ -6,6 +6,10 @@ Un solo documento, qualunque modulo l'abbia prodotto. Due letture: chi decide in
 
 1. **I tre in testa.** I tre problemi che un utente o un attaccante incontra per primi, una riga ciascuno, con gravità. Non i tre più gravi in astratto: i primi che si incontrano davvero.
 2. **Sintesi per chi non è tecnico.** Mezza pagina, niente gergo: cosa può andare storto, per chi, cosa costa non sistemarlo, cosa fare per primo. Verdetto: pronto, pronto con riserva, non pronto.
+   - **Righe fisse del recupero** (`standards/recovery.md`), in fondo alla sintesi, ognuna stampata dalla skill che fa quella parte e assente se nessuna skill dell'esecuzione la fa. Una riga non si sostituisce mai con una domanda ("esistono copie?"): porta la risposta del controllo.
+     - Uso (app-quality-ops), accanto a usabilità e accessibilità: `cosa perde l'utente se sbaglia: <risposta per ruolo>`, dai quattro tempi del tornare indietro.
+     - Codice e configurazione (security-audit-ops): `tabelle nello schema <n> · nella copia <n> · mancanti <lista>`; `ripristino provato: sì (test, ultima riuscita <data>) / no`; `ultima copia riuscita <data> · conservazione <giorni> · fuori dal fornitore sì/no`; `buco tra la finestra del fornitore e le copie: <giorni>`.
+     - Sistema vivo (pentest-ops): `percorsi delle copie richiesti dal sito pubblico <n> · serviti <n>`.
 3. **Problemi, dal peggiore.** Uno per blocco (sotto il formato).
 4. **Copertura e limiti.** Cosa è stato scansionato e cosa no, con quali strumenti e versioni, cosa non è stato verificato e perché. Zero file scansionati è un fallimento dichiarato, non un silenzio.
 5. **Considerati e scartati.** I candidati che non hanno passato la verifica, con il motivo. Dà fiducia nel resto e evita di ridiscuterli.

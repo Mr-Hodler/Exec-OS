@@ -24,7 +24,7 @@ Sei categorie, ognuna con i suoi pattern e file di riferimento (presi da insecur
 - **Segreti di ripiego**: una chiave o un default hardcoded usato quando la variabile d'ambiente manca (`process.env.X || "dev-key"`).
 - **Credenziali di default**: utente/password incorporati, token "DEV-ADMIN".
 - **Fail-open**: controlli che, se la variabile non è impostata, lasciano la sicurezza spenta invece di bloccare.
-- **Crypto debole**: MD5/SHA1 per password, confronto di token con `==` invece che a tempo costante, IV o seed fissi.
+- **Crypto debole**: MD5/SHA1 per password, confronto di token con `==` invece che a tempo costante, IV o seed fissi, cifratura non autenticata (CBC o CTR senza MAC) o fatta in casa. Per la cifratura delle copie dei dati (algoritmo autenticato, dove sta la chiave privata, CI con la sola chiave pubblica, allineamento post-quantistico) vedi `secrets.md`, "Cifratura delle copie e chiavi".
 - **Accesso permissivo**: CORS `*`, cookie senza `HttpOnly`/`Secure`/`SameSite`, bucket pubblici.
 - **Debug acceso**: endpoint di debug, stack trace esposti, sourcemap in produzione.
 

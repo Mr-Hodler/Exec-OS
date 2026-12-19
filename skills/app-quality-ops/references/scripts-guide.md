@@ -57,8 +57,30 @@ La lista in uscita a fine esecuzione è la prima cosa da leggere (`pentest-ops/r
 
 `a11y_axe.py` è di sola lettura e non passa dal blocco sull'host, per scelta: legge le pagine senza scrivere, e può girare contro l'indirizzo vero.
 
+## Le attese
+
+Nessuna prova col browser dorme a tempo fisso per dare all'app il tempo di arrivare: aspetta uno stato, con una scadenza. Una scadenza che passa è un problema riportato, mai un passaggio in silenzio: la prova stampa `FAIL did not settle within N ms at <dove>`, con quello che era ancora in moto, e finisce con un fallimento.
+
+- **Dopo una navigazione o un cambio di vista** (`settled()` in `scripts/_common.py`, usata da tutte le prove col browser): la pagina è ferma quando `ready_js` è vero, nessuna richiesta è in corso, e il DOM (numero di elementi, lunghezza del testo, indirizzo) non cambia per `quiet_ms`, su almeno due fotogrammi, senza animazioni o transizioni finite in corso e senza richieste partite nel frattempo. Le richieste si contano da quando la pagina nasce. Un flusso che non finisce mai (`EventSource`, websocket) non conta; un long polling si toglie dal conto con `settle_ignore`. Una richiesta ancora in corso alla scadenza è nominata nella riga (metodo e percorso) una volta sola, poi non conta più per le attese dopo. Un'animazione che gira all'infinito (un indicatore di caricamento) non blocca.
+- **`offline.py`, dopo la modifica**: aspetta che l'app abbia preso la modifica. Se il config ha `pending_js`, aspetta quello; poi rilegge `local_queue_js` finché contiene il `marker`. Anche l'avviso all'utente si rilegge finché compare. Scadenza: `settle_ms`.
+- **`offline.py`, al ritorno della rete**: aspetta che il server abbia la modifica. Se il config ha `synced_js`, aspetta quello; poi rilegge `server_check_path` finché la risposta contiene il `marker`, e la coda locale finché è vuota. Scadenza: `sync_ms` per il server, `settle_ms` per la coda. Un server lento non dà un falso fallimento; uno che non risponde dà il fallimento alla scadenza.
+- **Senza uno stato da aspettare** (nel blocco `offline` mancano sia il predicato sia la chiave del controllo, `local_queue_js` o `server_check_path`): la prova aspetta che la pagina sia ferma e lo stampa (`the wait was by settle, not by state`). Il controllo che senza quella chiave non si può fare esce come `FAIL` con `not checked`, non come passato.
+- **Il ritmo del monkey non è un'attesa.** Tra un'azione e l'altra `monkey.py` lascia `pace_ms`, come le mani di un utente veloce: è un ritmo, non il tempo dato all'app per arrivare. Dopo un cambio di vista il monkey aspetta la pagina ferma come le altre prove. Prima di ogni azione guarda se è ancora nell'app: se un link lo ha portato fuori torna indietro e aspetta la pagina ferma, con scadenza 60000.
+
+| Chiave | Se manca | Cosa |
+|---|---|---|
+| `settle_ms` | 10000 | La scadenza, in millisecondi, perché una vista sia ferma dopo una navigazione o un cambio di vista, e perché `offline.py` veda la modifica presa e annunciata all'utente. |
+| `quiet_ms` | 500 | Per quanti millisecondi la pagina deve restare ferma, senza richieste e senza cambi nel DOM, per dirla ferma. Si alza per un'app che parte dopo un ritardo suo più lungo (un debounce). |
+| `settle_ignore` | vuoto | Espressione regolare sugli URL delle richieste che non contano come in corso: un long polling, un flusso letto con `fetch`, un controllo periodico più fitto di `quiet_ms`. |
+| `pace_ms` | 120 | Il ritmo di `monkey.py` tra due azioni, in millisecondi. |
+| `offline.pending_js` | vuoto | Facoltativo: predicato eseguito nella pagina, riceve l'id restituito da `action_js`; vero quando l'app mostra la modifica come presa e in attesa di invio. |
+| `offline.synced_js` | vuoto | Facoltativo: predicato come sopra; vero quando l'app mostra la modifica come inviata. |
+| `offline.sync_ms` | 30000 | La scadenza, in millisecondi, perché la modifica arrivi al server dopo il ritorno della rete. |
+
+La chiave `settle_ms` dentro il blocco `versions` è un'altra: vale per le prove su versioni e ritorno di `pentest-ops`.
+
 ## Config
 
-`kit.config.json`: `app_url`, `api_url`, `production_hosts` (gli host di produzione, mai bersaglio delle prove che scrivono, e una chiamata dal browser verso di loro fa fallire la prova), `external_hosts` (facoltativo: host esterni ammessi dal browser in sola `GET`), `ready_js`, `routes` (le viste), `roles` (le intestazioni per ruolo e tipo di utente), il blocco `offline` (la modifica da fare e come controllarla). Le prove che scrivono girano sulla copia locale; su un altro host solo alle condizioni del blocco sopra. Un `FAIL` è un candidato: passa dalla verifica prima di entrare nel report, e porta con sé il seme per rifarlo.
+`kit.config.json`: `app_url`, `api_url`, `production_hosts` (gli host di produzione, mai bersaglio delle prove che scrivono, e una chiamata dal browser verso di loro fa fallire la prova), `external_hosts` (facoltativo: host esterni ammessi dal browser in sola `GET`), `ready_js`, `routes` (le viste), `roles` (le intestazioni per ruolo e tipo di utente), il blocco `offline` (la modifica da fare e come controllarla), le chiavi facoltative delle attese (`settle_ms`, `quiet_ms`, `settle_ignore`, `pace_ms`, e nel blocco `offline` `pending_js`, `synced_js`, `sync_ms`: sopra, "Le attese"). Le prove che scrivono girano sulla copia locale; su un altro host solo alle condizioni del blocco sopra. Un `FAIL` è un candidato: passa dalla verifica prima di entrare nel report, e porta con sé il seme per rifarlo.
 
 Nota: `pentest-ops` usa lo stesso formato di config e alcune delle stesse prove per il lato sicurezza. Qui l'ottica è l'uso del prodotto, là l'attacco: stesso kit, due letture.

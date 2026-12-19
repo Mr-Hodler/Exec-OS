@@ -11,7 +11,7 @@ Both paths keep the four non-negotiables: one reader per document, nothing inven
 
 ## What the company mode adds to the formats
 
-- **The instrument stated plainly**: priced equity (pre-money, share class), convertible (cap, discount, maturity), SAFE, venture debt (rate, tenor, warrants). The legal documents themselves are Founder-OS `corporate-legal`; the deck and memo state the terms and point to them.
+- **The instrument stated plainly**: priced equity (pre-money, share class), convertible (cap, discount, maturity), SAFE, venture debt (rate, tenor, warrants). The valuation, the instrument and the term sheet are `funding-round-ops`, the shareholders agreement and the cap table `corporate-legal`; the deck and memo state the terms and point to them.
 - **Use of funds against milestones**, from `financial-planning` Use of Funds: how much of the round the plan uses, what is left at plan end, the runway after.
 - **Traction with its basis**: every figure from `metrics-dashboard` or a document in the room, with its period; projected and realised never in one headline.
 - **Honest status**: what is built, partial, planned; part-time founders, no entity yet, stated.
