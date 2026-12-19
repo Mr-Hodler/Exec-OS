@@ -2,7 +2,7 @@
 
 **Read this before** the Check mode: when a draft agreement arrives or changes, and before signature.
 
-**This is a comparison of two texts, not legal advice.** It says where the terms sheet and the draft differ and what is missing. Legal decides what each difference means and what to accept. That sentence is printed at the top of every conflicts list.
+**This is a comparison of two texts, not legal advice.** The review of the draft against the company's playbook, clause by clause with GREEN, YELLOW and RED, is `contract-ops` (`standards/legal-desk.md` §7); this check adds the comparison with what was agreed. It says where the terms sheet and the draft differ and what is missing. Legal decides what each difference means and what to accept. That sentence is printed at the top of every conflicts list.
 
 ## 1. KYB: knowing who signs
 
@@ -78,7 +78,7 @@ Every new version is compared with the previous one and with the terms sheet: wh
 
 - The signed copy is filed in `Agreements/Signed/`, with the effective date and both signatures checked against §1.
 - **The terms sheet is rewritten from the signed text**: every source becomes a clause of the signed agreement, and anything that was only in email and did not make it in is struck with a note.
-- With Founder-OS installed, the signed copy goes to `corporate-legal` (executed terms): the terms in force are read from there from then on.
+- The signed copy goes to the contract register of `contract-ops` (`contract-register.xlsx`): the terms in force are read from there from then on.
 - Every dated obligation in the signed text becomes a row of the desk's `Dates` tab (`operate-and-review.md` §3).
 
 ## Checks for this file

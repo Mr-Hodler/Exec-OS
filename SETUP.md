@@ -34,6 +34,10 @@ Path of the RealEstate-OS repo. `scripts/sync_re_mirror.py` copies its investor 
 - `stage_profiles`: which stages you raise/operate at; drives the applicable checklist and folder subset (seed is SICTIC-grade, M&A is acquisition-grade).
 - `sensitivity_tiers`: what is shareable openly, NDA-gated, or principals/counsel-only. data-room-ops uses these for access control during a live process.
 
+### `legal_desk` and `partnership_ops`
+- `legal_desk.profile`: the name of the private skill that holds the legal desk profile (entities, jurisdictions, advisers, signatories, standard positions, templates): see `standards/legal-desk.md` §5. Never a path inside a repository.
+- `partnership_ops.profile`: the same for partner deals (approvers, reviewers, folders).
+
 ### `workspace_ops` (read carefully)
 This section is a **safety boundary**, not a preference.
 - `scope_paths`: the only folders the skill may scan and, in v1.1, reorganize.

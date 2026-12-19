@@ -114,7 +114,7 @@
     },
     {
      "w": "term sheet, SAFE, SHA, cap table",
-     "o": "Founder-OS corporate-legal"
+     "o": "funding-round-ops and corporate-legal"
     }
    ],
    "gives": [
@@ -276,7 +276,7 @@
     },
     {
      "w": "term sheet and SHA",
-     "o": "Founder-OS corporate-legal"
+     "o": "funding-round-ops and corporate-legal"
     }
    ],
    "gives": [
@@ -307,7 +307,7 @@
     },
     {
      "w": "drafting or interpreting the agreement",
-     "o": "Legal, with Founder-OS corporate-legal"
+     "o": "Legal, with contract-ops"
     },
     {
      "w": "prices in the business model",
@@ -328,6 +328,240 @@
    "feeds": [
     "data-room-ops",
     "collateral-pitch-ops"
+   ]
+  },
+  {
+   "n": "corporate-legal",
+   "g": "Legal",
+   "q": "Is the company's own house in order: its bodies, its registers, its group, its insurance, its dates?",
+   "reach": [
+    "A round, a hire or a sale is coming and nobody knows what is missing",
+    "A board or shareholder decision may need someone's consent",
+    "A holding or a second company was added and the agreements between them do not exist",
+    "Insurance was bought once and never read again",
+    "Deadlines live in someone's head"
+   ],
+   "nf": [
+    {
+     "w": "the terms of a round, a valuation",
+     "o": "funding-round-ops"
+    },
+    {
+     "w": "contracts with people and other companies",
+     "o": "contract-ops"
+    },
+    {
+     "w": "tax advice",
+     "o": "the tax adviser: it prepares the map and the questions"
+    }
+   ],
+   "gives": [
+    "A health check by severity, with owners",
+    "Minutes and a resolutions register, with the reserved matters check",
+    "The corporate register: entities, authority, intercompany, tax map, insurance, calendar",
+    "The cap table as the record of who owns what"
+   ],
+   "rule": "<b>Prepared for counsel, never advice.</b> The law is read from the official source and cited with its date; nothing is signed or filed.",
+   "feeds": [
+    "funding-round-ops",
+    "ma-ops",
+    "data-room-ops"
+   ]
+  },
+  {
+   "n": "funding-round-ops",
+   "g": "Legal",
+   "q": "How much do we raise, at what valuation and on what terms, and how do we get from a term sheet to money in the bank?",
+   "reach": [
+    "A round is planned and the valuation is a single number someone said",
+    "A term sheet arrived and must be answered",
+    "Equity, convertible loan or SAFE: which one, and what does each cost",
+    "The round is agreed and the closing has twenty moving parts"
+   ],
+   "nf": [
+    {
+     "w": "the deck and the memo",
+     "o": "investor-pitch-ops"
+    },
+    {
+     "w": "finding and managing investors",
+     "o": "investor-management-ops"
+    },
+    {
+     "w": "the data room and diligence answers",
+     "o": "data-room-ops"
+    },
+    {
+     "w": "resolutions, registers, the cap table as a record",
+     "o": "corporate-legal"
+    }
+   ],
+   "gives": [
+    "A valuation range by method, every input with its source",
+    "The round workbook: dilution and exit waterfall, by formula",
+    "The term sheet, or the review of one received with at most five points",
+    "The closing checklist"
+   ],
+   "rule": "<b>A range, never a point, and every figure by formula.</b> Before it goes out, the round is read as an investor would read it.",
+   "feeds": [
+    "investor-pitch-ops",
+    "corporate-legal",
+    "data-room-ops"
+   ]
+  },
+  {
+   "n": "contract-ops",
+   "g": "Legal",
+   "q": "What are we about to sign, what did we already sign, and when does each thing end?",
+   "reach": [
+    "An NDA or a contract arrived and someone must say yes, negotiate or stop",
+    "A person starts work and the contract must cover confidentiality and IP",
+    "A document is ready to sign and still has an open bracket",
+    "Nobody knows which contracts renew, or by when notice is due"
+   ],
+   "nf": [
+    {
+     "w": "corporate documents and intercompany agreements",
+     "o": "corporate-legal"
+    },
+    {
+     "w": "a round's documents",
+     "o": "funding-round-ops"
+    },
+    {
+     "w": "the product's terms and privacy policy",
+     "o": "Founder-OS product-legal"
+    },
+    {
+     "w": "signing or sending",
+     "o": "nobody: it prepares the packet"
+    }
+   ],
+   "gives": [
+    "Triage in one page: GREEN, YELLOW or RED",
+    "A draft from the company's template, with the missing protections found",
+    "A review against the playbook, with proposed wording",
+    "The contract register: terms in force, notice deadlines, defects"
+   ],
+   "rule": "<b>A signed term is an input, not a decision to reopen.</b> Every contract with someone who creates something is checked for confidentiality and IP assignment.",
+   "feeds": [
+    "corporate-legal",
+    "compliance-ops",
+    "partnership-ops"
+   ]
+  },
+  {
+   "n": "ip-legal",
+   "g": "Legal",
+   "q": "What do we own in ideas, is it really ours, and what is unprotected?",
+   "reach": [
+    "A name is about to be adopted",
+    "File a patent, keep it secret, or publish",
+    "A dependency's licence may bind our code",
+    "An investor or a buyer will ask who created what, and under which agreement"
+   ],
+   "nf": [
+    {
+     "w": "the assignment clause in a contract",
+     "o": "contract-ops"
+    },
+    {
+     "w": "the licensing decision for the product",
+     "o": "Founder-OS product-design"
+    },
+    {
+     "w": "a legal opinion",
+     "o": "IP counsel"
+    }
+   ],
+   "gives": [
+    "The IP register and a two-page IP brief",
+    "A clearance note saying what was searched, where and when",
+    "The dependency audit and the fix list",
+    "The chain of title, with the document that closes each gap"
+   ],
+   "rule": "<b>A search says what it covered and what it did not.</b> Never \"clear\": a screen, dated, with its limits.",
+   "feeds": [
+    "contract-ops",
+    "ma-ops",
+    "data-room-ops"
+   ]
+  },
+  {
+   "n": "ma-ops",
+   "g": "Legal",
+   "q": "We are buying or selling a company: what is it worth, on what terms, and what must be true to close?",
+   "reach": [
+    "An offer arrived, or we want to make one",
+    "A buyer will run diligence and we want to find the problems first",
+    "Price, earn-out, escrow: how the money actually moves",
+    "Signed but not closed: conditions, consents, approvals"
+   ],
+   "nf": [
+    {
+     "w": "a financing round",
+     "o": "funding-round-ops"
+    },
+    {
+     "w": "the room and the answers",
+     "o": "data-room-ops"
+    },
+    {
+     "w": "commercial and financial diligence on a target",
+     "o": "Investor-OS, where installed"
+    },
+    {
+     "w": "drafting the sale agreement",
+     "o": "counsel"
+    }
+   ],
+   "gives": [
+    "The deal file: price and bridge, findings by effect, terms by class, conditions",
+    "A letter of intent, or the review of one",
+    "A two-page deal memo for whoever approves",
+    "Everything after closing, dated and owned"
+   ],
+   "rule": "<b>One transaction per run, restricted tier.</b> Every finding has one effect: price, a protection, a condition, or walk away.",
+   "feeds": [
+    "corporate-legal",
+    "data-room-ops"
+   ]
+  },
+  {
+   "n": "compliance-ops",
+   "g": "Legal",
+   "q": "What must this company comply with, does it, and what changed in the law?",
+   "reach": [
+    "A customer, an investor or an auditor asks whether we comply",
+    "A new feature, campaign or deal may touch a rule",
+    "A person asks for their data, or data leaked",
+    "A formal notice or a threat of a dispute arrived",
+    "Nobody watches the law"
+   ],
+   "nf": [
+    {
+     "w": "the product's public legal texts",
+     "o": "Founder-OS product-legal"
+    },
+    {
+     "w": "technical security",
+     "o": "security-audit-ops"
+    },
+    {
+     "w": "the strategic risk register",
+     "o": "Founder-OS risk-strategy"
+    }
+   ],
+   "gives": [
+    "The compliance register: obligations, evidence, next check",
+    "A one-page check before an action: go, go with conditions, stop",
+    "Requests and breaches handled against deadlines read from the rule",
+    "The legal risk register and the law watch"
+   ],
+   "rule": "<b>An obligation without evidence is not met.</b> Rules are read from the official source, never from memory.",
+   "feeds": [
+    "corporate-legal",
+    "contract-ops"
    ]
   },
   {
@@ -1185,6 +1419,48 @@
    "o": "engineering-report",
    "has": "what a read-only review found, with severity, evidence pointer, remedy and owner, kept beside the internal dossier",
    "not": "the score of a business risk (Founder-OS risk-strategy), the legal judgement (Founder-OS product-legal), the fix"
+  },
+  {
+   "id": "corporate-register.xlsx",
+   "o": "corporate-legal",
+   "has": "entities, resolutions, signing authority, intercompany agreements, tax map, insurance, the calendar of the whole legal desk",
+   "not": "the terms of a round or of a contract"
+  },
+  {
+   "id": "funding-round-<name>.xlsx",
+   "o": "funding-round-ops",
+   "has": "valuation range, dilution, exit waterfall, the term sheet as a table, the closing checklist",
+   "not": "the cap table as a record (corporate-legal)"
+  },
+  {
+   "id": "contract-register.xlsx",
+   "o": "contract-ops",
+   "has": "every signed contract, the terms in force, notice deadlines, defects",
+   "not": "corporate documents"
+  },
+  {
+   "id": "ip-register.xlsx",
+   "o": "ip-legal",
+   "has": "assets, marks, patents, open source, secrets, chain of title",
+   "not": "the assignment clause itself (contract-ops)"
+  },
+  {
+   "id": "deal-file-<name>.xlsx",
+   "o": "ma-ops",
+   "has": "price and bridge, findings, terms, conditions, closing, after closing",
+   "not": "the room (data-room-ops)"
+  },
+  {
+   "id": "compliance-register.xlsx",
+   "o": "compliance-ops",
+   "has": "obligations, evidence, requests, incidents, legal risks, sources watch",
+   "not": "the product's public legal texts (Founder-OS product-legal)"
+  },
+  {
+   "id": "Partner desk",
+   "o": "partnership-ops",
+   "has": "stages, dates, payouts, risks and approvals of every partner deal",
+   "not": "the agreement itself (contract-ops)"
   }
  ],
  "miss": [
@@ -1689,6 +1965,148 @@
     "Grading yourself against another market's list. A US seed fund, a UK EIS angel and a Swiss angel club ask for different documents, and preparing to the wrong one reads as unprepared.",
     "Chasing an item with no local equivalent. Mark it <code>n/a (jurisdiction)</code> with a one-line reason and move on."
    ]
+  },
+  {
+   "id": "round",
+   "t": "Close a financing round",
+   "j": "Money is needed by a date: the valuation, the terms and the closing have to hold together with the pitch, the investors and the room.",
+   "chain": [
+    {
+     "s": "funding-round-ops <span style='color:var(--faint)'>Plan and Valuation</span>",
+     "h": "how much, for which milestones, which instrument; a valuation range by method, every input with its source"
+    },
+    {
+     "s": "investor-pitch-ops",
+     "h": "the teaser, the deck and the memo state the ask and the terms, and point to the round workbook"
+    },
+    {
+     "s": "investor-management-ops",
+     "h": "who to reach and in what order; the pipeline; at the term sheet stage it hands over to funding-round-ops"
+    },
+    {
+     "s": "data-room-ops",
+     "h": "the room, the diligence answers, every disclosure logged"
+    },
+    {
+     "s": "funding-round-ops <span style='color:var(--faint)'>Terms, Review, Closing</span>",
+     "h": "the term sheet or the review of one received, dilution and exit waterfall by formula, the closing checklist"
+    },
+    {
+     "s": "corporate-legal",
+     "h": "the resolutions the round needs, the reserved matters check, the share register and the cap table updated"
+    }
+   ],
+   "rules": [
+    {
+     "h": "A range, never a point",
+     "b": "A valuation is Low, Base and High by method, each input with a source and a status. A single number someone said is an assumption and reads as one."
+    },
+    {
+     "h": "Read your own round as an investor would",
+     "b": "Before it goes out, where Investor-OS is installed, its venture or private equity diligence is run on our own company."
+    },
+    {
+     "h": "Prepared for counsel",
+     "b": "Every legal output closes on what counsel must confirm. Nothing is signed, filed or sent by a skill."
+    }
+   ],
+   "ex": {
+    "t": "A term sheet arrived on Friday",
+    "s": [
+     [
+      "First",
+      "<code>funding-round-ops</code> builds the offer as its own workbook: price, dilution, what each holder gets at three exit values."
+     ],
+     [
+      "Then",
+      "Each clause is classed GREEN, YELLOW or RED against the model documentation of the jurisdiction, read from its publisher's page."
+     ],
+     [
+      "Answer",
+      "At most five negotiation points, ranked by what they move in the model."
+     ],
+     [
+      "Close",
+      "The checklist from signing to the register; dated obligations to the corporate calendar."
+     ]
+    ]
+   },
+   "br": [
+    "Negotiating a valuation without the dilution it implies in front of you.",
+    "Comparing a term sheet with a model from another jurisdiction without saying so.",
+    "Closing without the resolutions and the register entries: the money is in, the shares are not."
+   ]
+  },
+  {
+   "id": "legal",
+   "t": "Keep the company legally in order",
+   "j": "Contracts, registers, obligations and dates, kept current so that nothing surprises a board, an investor or a buyer.",
+   "chain": [
+    {
+     "s": "corporate-legal <span style='color:var(--faint)'>Health check</span>",
+     "h": "what is in place against what the stage and the jurisdiction require, by severity, with owners"
+    },
+    {
+     "s": "contract-ops",
+     "h": "every contract triaged, drafted from the company's template or reviewed against the playbook; the signature packet; the register of what is signed and when it ends"
+    },
+    {
+     "s": "ip-legal",
+     "h": "what the company owns in ideas, and the chain of title from every creator"
+    },
+    {
+     "s": "compliance-ops",
+     "h": "the obligations register with evidence, privacy operations, legal risks, the law watch"
+    },
+    {
+     "s": "corporate-legal <span style='color:var(--faint)'>Calendar</span>",
+     "h": "every dated obligation of the desk in one place, with an owner and a lead time"
+    },
+    {
+     "s": "ma-ops",
+     "h": "when the company buys or sells: readiness, price, terms, closing, and the dated tail after it"
+    }
+   ],
+   "rules": [
+    {
+     "h": "The law is read, not remembered",
+     "b": "Every rule that decides something is read at run time from the official source, cited with its article and the date it was read. No rate, threshold or deadline is written in a skill."
+    },
+    {
+     "h": "Company facts live in a private profile",
+     "b": "Entities, advisers, signatories, standard positions and templates are read from a private skill that never enters a repository."
+    },
+    {
+     "h": "Lean, and measured over time",
+     "b": "One page that can be read alone, then the registers. Every date, risk and decision has an owner and a next check."
+    }
+   ],
+   "ex": {
+    "t": "A consultant starts on Monday",
+    "s": [
+     [
+      "Draft",
+      "<code>contract-ops</code> fills the company's own template."
+     ],
+     [
+      "Check",
+      "The checklist finds what the template lacks: here, no IP assignment and no data protection clause. The annex is produced at once."
+     ],
+     [
+      "Sign",
+      "The signature packet: placeholders scanned, signatory checked against the authority matrix. The user sends it."
+     ],
+     [
+      "After",
+      "The signed copy enters the contract register; the gap closes in the chain of title of <code>ip-legal</code>."
+     ]
+    ]
+   },
+   "br": [
+    "Stating a legal rule from memory. It was true when it was learned.",
+    "A contract with someone who creates something, without an assignment of what they create.",
+    "A notice deadline worked out on the day it expires."
+   ]
   }
  ],
  "readers": [
@@ -1829,7 +2247,7 @@
   {
    "n": "The config",
    "f": ".exec-os-config.yml",
-   "w": "Read first by all seven skills, preferring <code>.exec-os-config.local.yml</code> where it exists. Each reads a different slice, and nothing in here is asked of you twice.",
+   "w": "Read first by every skill, preferring <code>.exec-os-config.local.yml</code> where it exists. Each reads a different slice, and nothing in here is asked of you twice.",
    "k": [
     [
      "workspace_ops.scope_paths",
@@ -1981,6 +2399,48 @@
      "duplicates proven by hash, overlap reported as a figure, manifest completeness per item"
     ]
    ]
+  },
+  {
+   "n": "The legal desk",
+   "f": "standards/legal-desk.md",
+   "w": "Shared by the six legal skills and by partnership-ops.",
+   "k": [
+    [
+     "Prepared for counsel",
+     "every output closes on what counsel must confirm; no invented cost or hours; nothing signed, filed or sent"
+    ],
+    [
+     "The law is read",
+     "from the official source at run time, with article and date; anything unread is marked not verified"
+    ],
+    [
+     "GREEN, YELLOW, RED",
+     "a document from outside is read clause by clause against the playbook and the reference standard"
+    ],
+    [
+     "Lean",
+     "one page that reads alone, limits counted on the export, nothing twice"
+    ],
+    [
+     "Measured over time",
+     "every date, risk and decision has an owner and a next check"
+    ]
+   ]
+  },
+  {
+   "n": "Legal sources",
+   "f": "standards/legal-sources.md",
+   "w": "Where the law and the model documentation are read, by jurisdiction, and the law watch. Addresses, never rules.",
+   "k": [
+    [
+     "Model documentation",
+     "the publisher's own page, with the edition"
+    ],
+    [
+     "Law watch",
+     "each rule the company relies on, with its source, the date read and the next check"
+    ]
+   ]
   }
  ],
  "evidence": {
@@ -1991,7 +2451,7 @@
  "title": "Exec OS: how to use it",
  "h1": "Exec OS",
  "h1sub": "how to actually use it",
- "sub": "Organised by <b>the job you are doing</b>, not by the skill. Seven skills, one config, and the shared standards that cut across every mode of every one of them. Each job shows which skill to run in what order, what it hands to the next, the rules that make it work, and what breaks it. <b>For everything about one skill, open its <code>SKILL.md</code>; for what it will do before you run it, open <code>HANDBOOK.md</code></b>. This page is how the seven fit together.",
+ "sub": "Organised by <b>the job you are doing</b>, not by the skill. Nineteen skills, one config, and the shared standards that cut across every mode of every one of them. Each job shows which skill to run in what order, what it hands to the next, the rules that make it work, and what breaks it. <b>For everything about one skill, open its <code>SKILL.md</code>; for what it will do before you run it, open <code>HANDBOOK.md</code></b>. This page is how the seven fit together.",
  "footer": "Exec OS &middot; everything about one skill lives in its <code>SKILL.md</code> &middot; what a skill needs and returns is in <code>HANDBOOK.md</code> &middot; why each rule exists is in <code>CHANGELOG.md</code> &middot; generated by <code>scripts/explorer/build.py</code>, do not edit by hand",
  "model": [
   {

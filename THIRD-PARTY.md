@@ -41,3 +41,23 @@ security-audit-ops, parità con Claude Security scritta da zero sul metodo noto 
 
 Scritto da zero (nessuna derivazione):
 - gli SKILL.md delle tre skill, `rules-of-engagement.md`, `repo-detection.md`, `secrets.md`, `ai-app.md`, `scope-and-consent.md`, `local-copy-setup.md`, `coverage.md`.
+
+## Desk legale (v0.25.0)
+
+| Fonte | Licenza | Uso |
+|---|---|---|
+| Plugin `legal` di Anthropic (knowledge-work-plugins, v1.1.0) | Apache 2.0 | Metodo adattato e riscritto, senza cifre né testo copiato. Se il repository viene distribuito: attribuzione e copia della licenza |
+| Plugin `operations` (v1.3.0), skill `compliance-tracking` | licenza non trovata nella copia installata: da verificare prima di distribuire | Metodo per la prontezza all'audit, riscritto |
+| Documentazione modello SECA (seca.ch) | copyright SECA, scaricabile gratis | Solo letta per ricavare elenchi di clausole in parole nostre. Nessun testo copiato nel repository |
+| Modelli propri dell'utente (cartella privata) | propri dell'utente | Solo letti. Restano fuori dal repository: le skill li usano dal profilo legale privato |
+| Skill `corporate-legal` e `ip-legal` di Founder OS | proprie | Spostate qui e riscritte |
+
+Derivazione per file, dal plugin `legal`:
+- `corporate-legal/references/meetings-and-resolutions.md` (§1, §5): da `skills/meeting-briefing`.
+- `contract-ops/references/triage.md`, `checklist-nda.md`: da `skills/nda-triage`, `commands/triage-nda`.
+- `contract-ops/references/review-and-redlines.md`, `checklist-commercial.md`, `checklist-dpa.md`, `playbook.md`: da `skills/contract-review`, `commands/review-contract`.
+- `contract-ops/references/signature-packet.md`: da `commands/signature-request`. `counterparty-status.md`: da `commands/vendor-check`.
+- `compliance-ops/references/obligations-map.md`, `processor-agreement-checklist.md`, `record-of-processing.md`, `data-subject-requests.md`, `data-breach.md`, `law-watch.md`: da `skills/compliance`. `pre-action-check.md`: da `commands/compliance-check`.
+- `compliance-ops/references/legal-risks.md`, `disputes-and-notices.md`: da `skills/legal-risk-assessment`. `responses.md`, `no-template-list.md`: da `skills/canned-responses`, `commands/respond`. `briefs.md`: da `commands/brief`.
+- `compliance-ops/references/audit-readiness.md`, `rows-and-evidence.md`: dal plugin `operations`, `skills/compliance-tracking`.
+- `funding-round-ops`, `ip-legal`, `ma-ops`: nessun file del plugin.

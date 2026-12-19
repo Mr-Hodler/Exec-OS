@@ -102,7 +102,7 @@ Generate **one document per request**, never the whole catalogue. **A format not
 - **Customer, partner or press material** (sales deck, one-pager, product deck, ROI calculator, partner deck, press kit): `collateral-pitch-ops`.
 - **Board pack, investor letter, investor list, outreach, the CRM**: `investor-management-ops`.
 - **Data room, DD answers, FAQ, grant eligibility and annexes**: `data-room-ops`.
-- **Strategy, prices, the plan, the model of a company**: Founder-OS. **Term sheet, SAFE, SHA, cap table**: Founder-OS `corporate-legal`.
+- **Strategy, prices, the plan, the model of a company**: Founder-OS. **Valuation, term sheet, SAFE, convertible loan**: `funding-round-ops`. **SHA, cap table**: `corporate-legal`.
 - **Evaluating someone else's deal**: Investor-OS.
 
 ---

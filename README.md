@@ -39,7 +39,7 @@ Both run one company per chat: you never mix two companies in one session. So th
 
 ## The skills
 
-Thirteen skills, split by job and by reader.
+Nineteen skills, split by job and by reader.
 
 | Skill | Role | Job | Reader |
 | --- | --- | --- | --- |
@@ -49,6 +49,12 @@ Thirteen skills, split by job and by reader.
 | **data-room-ops** | The library and the examination counter | The data room for one subject, from any source; gaps against a named checklist; DD answers from evidence; the FAQ; grant annexes; audit evidence; every disclosure logged. Profiles: company, real estate, asset | whoever examines you |
 | **partnership-ops** | The partner deal desk | A partner deal from agreed terms to live and reviewed: one folder per partner (terms sheet with a source for every term, Q&A, model, agreements), the draft checked against the terms clause by clause with the conflicts listed for Legal, KYB, the executive memo and approvals, signature, launch, payouts against the model, dated obligations, the periodic review, amendments. A Partner desk workbook and a verification pass before anything leaves | you, Legal, Finance, the approvers |
 | **investor-management-ops** | The investor relations desk | Investor and lender list, fit scoring, outreach, the raise as a CRM pipeline, prospect updates, board pack and investor letter | investors and lenders, before and after |
+| **corporate-legal** | The company secretary's desk | The company and its bodies: articles, shareholders agreement, board regulations; meetings, minutes and the resolutions register with a reserved matters check; share register, cap table, option plan, signing authority; the group and its holding, intercompany agreements, the corporate tax map prepared for the tax adviser; insurance (directors and officers, cyber, liability); the corporate calendar | you, counsel, the tax adviser, the board |
+| **funding-round-ops** | The round desk | One financing round: how much and which instrument, valuation as a range by method, term sheet, convertible loan and SAFE, dilution and exit waterfall built by a script, review of a term sheet received, long-form brief, closing | you, counsel, investors |
+| **contract-ops** | The contracts desk | Every contract with a person or a company: triage of an NDA, drafting from the company's template (NDA, employment, consultant, advisor, IP assignment, customer, supplier, data processing), review against the playbook with GREEN, YELLOW and RED, the signature packet, the register of signed contracts with terms in force and notice deadlines | you, counsel, whoever signs |
+| **ip-legal** | The IP desk | What the company owns in ideas: strategy, trade mark clearance and filing preparation, patent decision and freedom to operate, open source licence and dependency audit, trade secrets, the chain of title from every creator to the company; the IP register | you, IP counsel, investors in diligence |
+| **ma-ops** | The M&A desk | Buying or selling a company or a business: readiness, approach, price and its mechanisms, letter of intent, diligence on either side, sale agreement terms, signing and closing, the first hundred days and the dated tail (earn-out, claims, escrow); the deal file | you, counsel, the board |
+| **compliance-ops** | The compliance desk | What the company must comply with and whether it does: obligations register with evidence and next check, a check before an action, privacy operations (record of processing, requests, breaches, processor agreements), the legal risk register, routine responses, the law watch on official sources, audit readiness | you, counsel, an auditor |
 | **engineering-report** | The engineering desk | What is built and what runs, read from the repository and the resources around it through whatever connector is there. Eight modes: full technical dossier (architecture, flows, data, roles, security, path to production), dated status update with a message ready to send, milestone report, repo sync (README, changelog, decisions log, version strings), Explain (one document per milestone, epic or release: M1, M2 ...), Vertical (one topic across the stack), Live view (interactive system map, engineering dashboard, release history and roadmap with links back to the code host, in the product's own design system where it has one), Security review (read-only, ten areas, findings with severity and remedy). Read-only and safe by construction: metadata only, nothing sensitive kept in a repository, an internal dossier and an outside copy | developers and non-specialists: owner, partner, a technical due diligence |
 | **workspace-ops** | The substrate | Keep files and workspaces organized across all companies, audit generated deliverables for overlap and stale claims, infer the de-facto org from the file topology. Advice-only in v1.0 | you |
 | **functional-hr-ops** | The team architect | Org design, team operations, workforce planning, hiring, org rollout; the Organization Model workspace-ops mirrors | you |
@@ -57,7 +63,7 @@ Thirteen skills, split by job and by reader.
 | **app-quality-ops** | The CSO desk, the product under real use | Exercise the whole running app like a user, every angle: GUI, onboarding, every feature, formats and import/export, device and browser matrix, online and offline, business rules, performance, accessibility, resilience, customer-feedback scenarios, a prioritised improvements list. On a test copy | you, product, marketing, support, customer success |
 | **test-quality-ops** | The CSO desk, on the tests | Whether the test suite would catch a defect, not just run green: mutation testing, property-based testing for calculations, coverage read honestly | you |
 
-**Who writes, who files, who sends.** The two pitch skills write. data-room-ops files and answers examiners. investor-management-ops sends and keeps the relationship. engineering-report reports what the repository and the platforms hold, security included, and never changes the code, nor the state of anything it reads. None of them decides strategy, the product, prices or terms: that is Founder-OS (term sheet, SAFE, SHA and cap table are Founder-OS `corporate-legal`; what the product should be and its version number are `product-design` and `product-manager`).
+**Who writes, who files, who sends.** The two pitch skills write. data-room-ops files and answers examiners. investor-management-ops sends and keeps the relationship. engineering-report reports what the repository and the platforms hold, security included, and never changes the code, nor the state of anything it reads. None of them decides strategy, the product, prices or terms: that is Founder-OS (the terms of a round are `funding-round-ops` and the SHA and cap table `corporate-legal`, both here in the legal desk; what the product should be and its version number are `product-design` and `product-manager`).
 
 **Which skill for a teaser, a deck, a memo, a term sheet, a DD:**
 
@@ -66,7 +72,11 @@ Thirteen skills, split by job and by reader.
 | Teaser, deck, memo, business plan | investor-pitch-ops | investor-pitch-ops (lender lens) | investor-pitch-ops (mirror) | RealEstate-OS `investor-teaser` |
 | Sales deck, one-pager | collateral-pitch-ops | collateral-pitch-ops | RealEstate-OS `sales-brochure` | RealEstate-OS `sales-brochure` |
 | Data room, DD answers, FAQ | data-room-ops | data-room-ops (asset profile) | data-room-ops (mirror) | RealEstate-OS `dd-dataroom` |
-| Term sheet, SHA, cap table | Founder-OS `corporate-legal` | Founder-OS `corporate-legal` | Founder-OS `corporate-legal` | RealEstate-OS `dd-dataroom` |
+| Valuation, term sheet, SAFE, convertible loan | funding-round-ops | funding-round-ops | funding-round-ops | RealEstate-OS `dd-dataroom` |
+| SHA, board, cap table, holding, insurance | corporate-legal | corporate-legal | corporate-legal | RealEstate-OS `dd-dataroom` |
+| NDA, employment and commercial contracts, signature, contract register | contract-ops | contract-ops | contract-ops | contract-ops |
+| Buying or selling a company | ma-ops | ma-ops | ma-ops | ma-ops |
+| A partner deal from agreed terms to live | partnership-ops | partnership-ops | partnership-ops | partnership-ops |
 | DD on someone else's deal | Investor-OS | Investor-OS | Investor-OS | RealEstate-OS `deal-validator` |
 | Technical dossier, dev status update, a milestone or release explained, system map, security review, README of a software product | engineering-report | engineering-report | engineering-report | engineering-report |
 
@@ -74,9 +84,11 @@ Thirteen skills, split by job and by reader.
 
 workspace-ops and functional-hr-ops form a bidirectional pair: workspace-ops's Architect infers the de-facto org from the file topology and hands it to functional-hr-ops; functional-hr-ops designs the target Organization Model and hands it back, via a shared `Organization-Model.md`.
 
+The six legal skills form the **legal desk**: `corporate-legal`, `funding-round-ops`, `contract-ops`, `ip-legal`, `ma-ops` and `compliance-ops`, under two shared standards. `standards/legal-desk.md`: every output is prepared for counsel and is never advice; the law is read at run time from the official source and cited with its article and date; company facts come from a private legal profile; a document from outside is read clause by clause against the playbook; nothing is signed or sent; outputs are lean; every date, risk and decision has an owner and a next check. `standards/legal-sources.md`: the official sources by jurisdiction, the model documentation, and the law watch. Founder-OS keeps `product-legal` (the product's public legal texts) and `risk-strategy`. No outside legal plugin is needed.
+
 The four security and quality skills form the **CSO desk**: `security-audit-ops` reads code and configuration at rest (safe on any repo, and it subsumes the official Claude Security plugin: threat model, attack surface, scanner triage, PR review), `pentest-ops` attacks a running system you own with your explicit consent, `app-quality-ops` exercises the running app like a user across every angle and serves product, marketing, support and customer success as much as engineering, `test-quality-ops` judges whether the test suite would catch a defect. They share one finding engine (severity with CVSS v4.0, reproducible proof, file and line, a fix and the test that covers it, top three issues first, a non-technical summary) and one set of rules of engagement. Every run leaves an immutable, dated evidence bundle in the `audit_evidence` folder (report, `security-findings.json`, raw output, a `manifest.json` with a sha256 per file and for the bundle, append-only, no secret in clear), so an audit is provable after the fact; `data-room-ops` reads finished audits from there. The skills produce data and reports, not dashboards: the security and quality posture dashboard and the trend between two audits are rendered by `engineering-report` in its Live view from the findings and the evidence bundles. One shared bridge lets them feed `engineering-report` (its mode H delegates to security-audit-ops automatically, read-only, and offers the live skills under consent) or run standalone. They call Anthropic security-guidance and spec-security-review on the code-as-you-write-it ground and cover what those do not; provenance of adapted material is in `THIRD-PARTY.md`.
 
-**Status:** all thirteen skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1). pentest-ops and app-quality-ops never touch a system that is not yours, never write to production, and run full exercises only on a local copy.
+**Status:** all nineteen skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1). pentest-ops and app-quality-ops never touch a system that is not yours, never write to production, and run full exercises only on a local copy.
 
 ### workspace-ops (the substrate) - built, advice-only v1.0
 
@@ -99,16 +111,15 @@ Exec-OS is designed to grow into a full COO operations suite. Skills under consi
 - **sales-ops** - pipeline, CRM hygiene, and sales execution operations.
 - **customer-success-ops** - onboarding, health scoring, and retention operations (consumes the churn signals Founder-OS product-design surfaces).
 - **vendor-ops** - vendor/tooling inventory, contract renewals, spend, TCO across companies.
-- **compliance-ops** - cross-company compliance posture (GDPR, ISO 27001, SOC 2) and audit readiness as a standing capability rather than a one-off prep.
 - **process-ops** - SOPs, RACI, and runbooks for the operations that repeat across companies.
 - **security-ops / iam-ops** - identity and access management, Google Workspace and directory governance (groups, org units, roles, security policies). Consumes the governance signals workspace-ops's Architect surfaces, and owns the IAM decisions workspace-ops deliberately does not.
 - **reporting-ops** - a recurring-reporting engine if board and investor reporting outgrows being a mode inside investor-management-ops.
 
-These are intentionally *not* built yet. The repo ships the thirteen skills above first and earns each addition.
+These are intentionally *not* built yet. The repo ships the nineteen skills above first and earns each addition.
 
 ## Repository layout
 
-This repo is a self-contained Claude plugin (and a one-plugin marketplace), so it installs directly. The thirteen skills ship as one plugin; each also ships as a standalone `.skill` for one-click install.
+This repo is a self-contained Claude plugin (and a one-plugin marketplace), so it installs directly. The nineteen skills ship as one plugin; each also ships as a standalone `.skill` for one-click install.
 
 ```
 Exec-OS/                                 # repo root = the plugin AND the marketplace
@@ -156,7 +167,7 @@ Open the relevant `.skill` file from [`dist/`](./dist) (e.g. `dist/investor-pitc
 /plugin install exec-os@exec-os
 ```
 
-The first command registers this repo as a marketplace; the second installs the plugin with all thirteen skills.
+The first command registers this repo as a marketplace; the second installs the plugin with all nineteen skills.
 
 ### Option C - manual / local
 

@@ -22,7 +22,7 @@ The **partner deal desk** of Exec-OS. It starts where a partner has agreed terms
 2. **Get it approved and signed.** The draft agreement checked against the terms, the executive memo, the approvals, the signature.
 3. **Run it and measure it.** Launch, payouts against the model, dated obligations, the periodic review, amendments.
 
-It does not choose partners or negotiate first terms (Founder-OS `gtm-bd`), set prices in the business model (Founder-OS `revenue-business-model`), draft or interpret the agreement (Legal, with Founder-OS `corporate-legal` for preparation), or send anything.
+It does not choose partners or negotiate first terms (Founder-OS `gtm-bd`), set prices in the business model (Founder-OS `revenue-business-model`), draft or interpret the agreement (Legal, with `contract-ops` for preparation), or send anything.
 
 ---
 
@@ -40,21 +40,21 @@ Rules that override everything else. Each exists because its absence cost someth
 6. **Nothing is deleted** (`standards/safe-operation.md` R5). A superseded version moves to the partner folder's `_OLD/<YYYY-MM>/`, listed first and on a go. A folder is never removed, empty or not.
 7. **The executive memo is written the moment terms are stable**, by this skill, complete, so the approvers only review it.
 8. **Drafts only.** Nothing is sent, shared or signed by this skill. Tone and timing stay with the user.
-9. **A comparison, not legal advice.** The contract check says where two texts differ; Legal decides what it means. Every check carries that line.
+9. **A comparison, not legal advice.** The contract check says where two texts differ; Legal decides what it means. Every check carries that line. The rules of the legal desk hold here too (`standards/legal-desk.md`).
 
 ### Hard formatting bans
 
 - **Never an em dash.** Comma, colon, parentheses, or two sentences.
 - **Documents in the default Google style** unless a brand exists: built-in styles, Arial 11, left aligned, tables with a bold header and column widths set, no kicker, band or decoration (`standards/print-and-build.md`). Plain words, no filler, no tone of a machine: a sentence that does not change what the reader knows or does comes out.
 - **Workbooks in the house look**, opening on a one-page tab named for what it shows. Links blue and underlined on a word, never a bare URL.
-- **Length asked is length delivered**, counted on the exported file. The terms sheet is one to two pages; the memo is one to two pages.
+- **Length asked is length delivered**, counted on the exported file. The terms sheet is one to two pages; the memo is a first page that stands alone plus at most three.
 - **No internal id in a document meant for people**: names only.
 
 ---
 
 ## The profile and the configuration (read first)
 
-**Nothing about the company is written in this skill.** Approvers and their thresholds, the signatory, the contracting entity, who reviews what (Legal, Finance, Corporate Development or whatever they are called), the partner folders' root, the mail and chat tools, standard positions (liability cap, payment terms) and the review cadence come from a **private profile**: `references/profile-schema.md`.
+**Nothing about the company is written in this skill.** Approvers and their thresholds, the signatory, the contracting entity, who reviews what (Legal, Finance, Corporate Development or whatever they are called), the partner folders' root, the mail and chat tools, standard positions (liability cap, payment terms) and the review cadence come from a **private profile**: `references/profile-schema.md`. Where the legal desk profile exists (`standards/legal-desk.md` §5), entity, signatories, approvers and standard positions are read from it and not repeated.
 
 - Found through `.exec-os-config.yml` (prefer `.exec-os-config.local.yml`), key `partnership_ops.profile`, or as the installed private skill whose description declares a partnership-ops profile.
 - None found: ask once for the five facts a run cannot work without (entity, signatory, approvers, folder root, reviewers), work with roles in place of names, and offer to save the profile as a private skill. Never in a repository.
@@ -126,7 +126,9 @@ A reading of `review`, a payout more than the profile's tolerance late, or a dat
 | Founder-OS `gtm-bd` | It owns the choice of partner, the lead pipeline and the counterparty up to `agreed`. This skill starts there, keyed by the same lead id, and **reports** `signed` and `live` back: it never edits the pipeline |
 | Founder-OS `revenue-business-model` | The signed rate replaces the offered one in the stream's row; this skill hands the term and its clause, the model's owner changes the model |
 | Founder-OS `financial-planning` | Reads the partner model's Base by quarter; never a figure from a memo or an email |
-| Founder-OS `corporate-legal` | Prepares what Legal reviews when the company has no counsel in house; after signature its executed-terms reading takes the signed copy, and the terms in force are read from there |
+| `contract-ops` | Drafts the agreement from the company's template and reviews the partner's draft against the playbook; prepares the signature packet. After signature the signed copy goes to its contract register (`contract-register.xlsx`), and the terms in force are read from there |
+| `corporate-legal` | The signing authority matrix and the `Calendar` that receives the deal's dated obligations |
+| `compliance-ops` | The pre-action check when a deal touches regulated activity or personal data; the data processing agreement checklist |
 | Founder-OS `roadmap-ops`, `product-manager`, `marketing-ops` | The launch date and its dependencies go to the shared timeline; the integration work is the product roadmap's; the announcement is marketing's |
 | `collateral-pitch-ops` | The partner deck and the integration brief |
 | `data-room-ops` | Signed agreements are filed as room items; a disclosure of terms is logged there |
@@ -147,7 +149,7 @@ revenue figures in a message: 0 · model linked: yes/no · drafts created <n> ·
 stage: <stage>, <status>, <days> days, waiting on <us | them | approver>
 dates inside their lead time: <list | none> · payouts late: <n> · reading: <on plan | watch | review | no data yet>
 files moved to _OLD: <n> (plan confirmed) · deleted: 0 · folders removed: 0
-length: terms sheet <n> pages · memo <n> pages (counted on the export)
+length: terms sheet <n> pages · memo <n> pages, first page stands alone (counted on the export)
 ```
 
 Followed by the safe-operation counts (`standards/safe-operation.md` R9).

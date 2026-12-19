@@ -1,0 +1,1632 @@
+#!/usr/bin/env python3
+"""Build the corporate register workbook of a company or a group.
+
+    python3 build_corporate_register.py --out corporate-register.xlsx --company "Group A"
+    python3 build_corporate_register.py --out corporate-register.xlsx --data rows.json
+    python3 build_corporate_register.py --update corporate-register.xlsx --data rows.json          # the plan
+    python3 build_corporate_register.py --update corporate-register.xlsx --data rows.json --write
+    python3 build_corporate_register.py --template                    # the JSON of rows to fill, on stdout
+    python3 build_corporate_register.py --dump corporate-register.xlsx   # the typed rows of a register, as JSON
+    python3 build_corporate_register.py --docx-tables old-calendar.docx  # the tables of a document, as JSON
+    python3 build_corporate_register.py --selftest                    # structure checks, no office suite needed
+    python3 build_corporate_register.py --selftest --recalc           # plus a LibreOffice recalculation
+
+Tabs, in this order: Company at a glance, Entities, Resolutions, Authority, Intercompany, Tax map,
+Insurance, Calendar, Notes.
+
+Each register tab is one table: header in row 1, one row per record, room for 300 records. Facts are
+typed; every Timing column, every rank column and the whole opening tab are formulas. The opening tab
+reads the date in Notes (As of), which is TODAY() unless --as-of fixes it.
+
+--data is a JSON object: "notes" (company, jurisdiction, reference_standard, last_health_check, profile)
+and one list of rows per tab, each row an object of header to value. Dates are "YYYY-MM-DD". Formula
+columns are never given. --template prints the headers and the allowed words.
+
+The script builds the register once. After that, rows are written in place with --update, by this
+skill and by the other legal skills that add their dates to Calendar: a row that matches an existing one
+on its key columns is changed in the fields given, any other row goes to the first empty row. Without
+--write it prints the plan and changes nothing. Nothing is ever deleted or blanked. To change the
+structure of a register that people have typed in: --dump it, then build again with --data and --force.
+
+Standard library plus openpyxl. The same arguments and the same --date give the same file, byte for
+byte. Formulas use functions that Excel, Google Sheets and LibreOffice all have. The script refuses to
+overwrite an existing file unless --force. Nothing here is a rule of law: the words and the default of
+one year between two checks are housekeeping conventions.
+"""
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from xml.etree import ElementTree
+
+try:
+    from openpyxl import Workbook, load_workbook
+    from openpyxl.chart import BarChart, Reference
+    from openpyxl.chart.text import RichText
+    from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, TwoCellAnchor
+    from openpyxl.drawing.text import (CharacterProperties, Font as DrawingFont, Paragraph,
+                                       ParagraphProperties)
+    from openpyxl.formatting.rule import CellIsRule, FormulaRule
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter as L
+    from openpyxl.worksheet.datavalidation import DataValidation
+    from openpyxl.worksheet.hyperlink import Hyperlink
+    from openpyxl.worksheet.properties import PageSetupProperties
+except ImportError:  # pragma: no cover
+    sys.stderr.write("build_corporate_register.py needs openpyxl: pip install openpyxl\n")
+    sys.exit(2)
+
+VERSION = "1.0.0"
+NAME = "build_corporate_register.py"
+
+TAB_DASH, TAB_ENT, TAB_RES, TAB_AUTH = "Company at a glance", "Entities", "Resolutions", "Authority"
+TAB_IC, TAB_TAX, TAB_INS, TAB_CAL, TAB_NOTES = "Intercompany", "Tax map", "Insurance", "Calendar", "Notes"
+TABS = (TAB_DASH, TAB_ENT, TAB_RES, TAB_AUTH, TAB_IC, TAB_TAX, TAB_INS, TAB_CAL, TAB_NOTES)
+DATA_TABS = TABS[1:-1]
+
+CAP = 300                       # records a tab holds; rows 2 to CAP + 1
+FIRST, LAST = 2, CAP + 1
+RECHECK_DAYS = 365              # default distance between two checks (standards/legal-desk.md, section 3)
+NEXT_DAYS = 90                  # horizon of the Next dates block
+CLOSING = "Prepared for review by counsel. Not legal or tax advice."
+
+# House look (standards/print-and-build.md, workbooks).
+FONT_NAME, FONT_SIZE = "Arial", 10
+C_TEXT, C_HEADER, C_BAND, C_LINK = "000000", "E3E8EF", "F7F9FB", "1155CC"
+C_ACCENT, C_GREY = "1F2933", "B8C2CC"
+CHIPS = {"green": ("D9EAD3", "274E13"), "amber": ("FCE8B2", "7F6000"), "red": ("F4CCCC", "990000")}
+FMT_DATE, FMT_INT, FMT_NUM, FMT_PCT = "yyyy-mm-dd", "0", "#,##0", "0.0%"
+FORBIDDEN_FUNCTIONS = ("FILTER", "LET", "XLOOKUP", "XMATCH", "SEQUENCE", "UNIQUE", "SORT", "SORTBY",
+                       "LAMBDA", "TEXTJOIN", "IFS", "SWITCH", "ARRAYFORMULA", "QUERY", "TEXT")
+
+SLOTS = {"needs": 9, "res": 6, "group": 8, "next": 6, "ins": 6, "months": 12}
+
+
+class RegisterError(Exception):
+    """A problem with the arguments or the data file, reported without a traceback."""
+
+
+# --------------------------------------------------------------------------------------------------
+# The tabs: columns, allowed words, formulas
+# --------------------------------------------------------------------------------------------------
+# In a formula: [Header] is the cell of that column in the same row, [[Header]] the whole column,
+# [[Tab|Header]] a column of another tab, ASOF the date every Timing reads.
+
+def col(header, width, kind="text", **extra):
+    return dict(h=header, w=width, kind=kind, **extra)
+
+
+def recheck(next_check, last):
+    """The date a check falls due: the typed next check, else one year after the last one."""
+    return f'IF({next_check}="",{last}+{RECHECK_DAYS},{next_check})'
+
+
+SPECS = {
+    TAB_ENT: dict(
+        what="One row per company of the group: what it is for, who holds it, who signs, where it is "
+             "resident, and when the official register was last read.",
+        cols=[
+            col("Entity", 26), col("Role", 13, "list", words=(
+                "holding", "operating", "IP holder", "financing", "services", "dormant", "other")),
+            col("Form", 12), col("Seat", 14), col("Jurisdiction", 14), col("Reg. no.", 16),
+            col("Held by", 20), col("% held", 9, "pct"), col("Purpose", 32, "long"),
+            col("Directors", 22), col("Signs", 18), col("Tax residence", 14), col("Substance", 32, "long"),
+            col("Register read", 13, "date"), col("Next check", 12, "date"),
+            col("Timing", 11, "formula", f='=IF([Entity]="","",IF([Register read]="","not read",IF('
+                + recheck("[Next check]", "[Register read]") + '<ASOF,"check","read")))',
+                chips={"read": "green", "check": "amber", "not read": "amber"}),
+            col("Register", 10, "link", label="register"), col("URL", 30, "url"),
+        ]),
+    TAB_RES: dict(
+        what="One row per decision of the board or the shareholders: what was decided, whether a consent "
+             "was needed and under which clause, who carries it out, by when, and whether it is done.",
+        cols=[
+            col("Decision", 40, "long"), col("Entity", 18),
+            col("Body", 13, "list", words=("board", "shareholders")),
+            col("Form", 12, "list", words=("meeting", "circular", "universal")),
+            col("Date", 12, "date"), col("Consent needed", 24, "long"), col("Basis", 24, "long"),
+            col("Vote", 14), col("Owner", 14), col("Due", 12, "date"),
+            col("Status", 10, "list", words=("open", "done", "dropped")), col("Done on", 12, "date"),
+            col("Timing", 12, "formula", f='=IF([Decision]="","",IF([Status]="done","done",IF([Status]='
+                '"dropped","dropped",IF([Due]="","no due date",IF([Due]<ASOF,"late","open")))))',
+                chips={"done": "green", "no due date": "amber", "late": "red"}),
+            col("Needs you no.", 9, "formula", fmt=FMT_INT,
+                f='=IF([Needs key]="","",COUNTIF([[Needs key]],"<"&[Needs key])'
+                  '+COUNTIF([[Calendar|Needs key]],"<"&[Needs key])+1)'),
+            col("Open no.", 8, "formula", fmt=FMT_INT,
+                f='=IF([Open key]="","",COUNTIF([[Open key]],"<"&[Open key])+1)'),
+            col("Needs key", 11, "formula", fmt=FMT_INT,
+                f='=IF([Timing]="late",[Due]*1000+500+ROW(),"")'),
+            col("Open key", 11, "formula", fmt=FMT_INT,
+                f='=IF(OR([Timing]="open",[Timing]="late",[Timing]="no due date"),'
+                  'IF([Due]="",99999,[Due])*1000+ROW(),"")'),
+            col("Minutes", 10, "link", label="minutes"), col("URL", 30, "url"),
+        ]),
+    TAB_AUTH: dict(
+        what="The signing authority matrix: who may sign what for which entity, alone or jointly, up to "
+             "what amount, after which approval, and where that power comes from.",
+        cols=[
+            col("Act", 32, "long"), col("Entity", 18), col("Up to", 12, "num"), col("Currency", 9),
+            col("Who", 20), col("Mode", 10, "list", words=("alone", "jointly")), col("With", 18),
+            col("Prior approval", 14, "list", words=("none", "board", "shareholders", "other")),
+            col("Basis", 30, "long"), col("Since", 12, "date"), col("Checked", 12, "date"),
+            col("Next check", 12, "date"),
+            col("Timing", 12, "formula", f='=IF([Act]="","",IF([Basis]="","no basis",IF([Checked]="",'
+                '"not checked",IF(' + recheck("[Next check]", "[Checked]") + '<ASOF,"check","checked"))))',
+                chips={"checked": "green", "check": "amber", "not checked": "amber", "no basis": "red"}),
+        ]),
+    TAB_IC: dict(
+        what="One row per agreement between two companies of the group: what is supplied, at what "
+             "price, what supports that price, and when it was last reviewed.",
+        cols=[
+            col("Agreement", 28), col("Type", 14, "list", words=(
+                "services", "IP licence", "loan", "cash pooling", "cost sharing", "secondment",
+                "guarantee", "other")),
+            col("Provider", 18), col("Recipient", 18), col("Price", 24, "long"), col("Method", 18),
+            col("Support", 30, "long"), col("Signed", 12, "date"), col("Term", 14),
+            col("Last review", 12, "date"), col("Next review", 12, "date"), col("Owner", 14),
+            col("Status", 10, "list", words=("draft", "signed", "ended")),
+            col("Timing", 12, "formula", f='=IF([Agreement]="","",IF([Status]="ended","ended",IF([Signed]'
+                '="","not signed",IF([Support]="","no support",IF('
+                + recheck("[Next review]", 'IF([Last review]="",[Signed],[Last review])')
+                + '<ASOF,"review","reviewed")))))',
+                chips={"reviewed": "green", "review": "amber", "no support": "amber", "not signed": "red"}),
+            col("File", 10, "link", label="file"), col("URL", 30, "url"),
+        ]),
+    TAB_TAX: dict(
+        what="The corporate tax map, prepared for the tax adviser: which tax arises where and on what, "
+             "the question, the rule as read from the official source with the date, and the answer.",
+        cols=[
+            col("Tax", 24), col("Entity", 18), col("Jurisdiction", 14), col("On what", 26, "long"),
+            col("Question", 34, "long"), col("Rule read", 34, "long"), col("Source", 24, "long"),
+            col("Read on", 12, "date"),
+            col("Status", 16, "list", words=("open question", "read", "not verified", "adviser confirmed")),
+            col("Adviser answer", 30, "long"), col("Next check", 12, "date"), col("Owner", 14),
+            col("Timing", 16, "formula", f='=IF([Tax]="","",IF(OR([Status]="",[Status]="open question"),'
+                '"open question",IF([Status]="not verified","not verified",IF([Read on]="","no date",IF('
+                + recheck("[Next check]", "[Read on]") + '<ASOF,"check",[Status])))))',
+                chips={"read": "green", "adviser confirmed": "green", "check": "amber",
+                       "open question": "amber", "not verified": "amber", "no date": "amber"}),
+            col("Link", 10, "link", label="source"), col("URL", 30, "url"),
+        ]),
+    TAB_INS: dict(
+        what="One row per insurance policy: who is insured, what is covered and up to what, what is "
+             "excluded, the period, the date to decide the renewal, and what must be notified and when.",
+        cols=[
+            col("Policy", 26), col("Entity", 18), col("Insurer", 18), col("Broker", 16),
+            col("Covers", 30, "long"), col("Limit", 13, "num"), col("Deductible", 12, "num"),
+            col("Currency", 9), col("Exclusions", 30, "long"), col("From", 12, "date"),
+            col("To", 12, "date"), col("Renew by", 12, "date"), col("Lead (days)", 9, "int"),
+            col("Notify", 30, "long"), col("Status", 12, "list", words=("in force", "quote asked", "ended")),
+            col("Timing", 12, "formula", f='=IF([Policy]="","",IF([Status]="ended","ended",IF([To]="",'
+                '"no end date",IF([To]<ASOF,"expired",IF(IF([Renew by]="",[To],[Renew by])-N([Lead (days)])'
+                '<=ASOF,"renew","in force")))))',
+                chips={"in force": "green", "renew": "amber", "no end date": "amber", "expired": "red"}),
+            col("Renewal no.", 9, "formula", fmt=FMT_INT,
+                f='=IF([Renewal key]="","",COUNTIF([[Renewal key]],"<"&[Renewal key])+1)'),
+            col("Renewal key", 11, "formula", fmt=FMT_INT,
+                f='=IF(OR([Policy]="",[Status]="ended"),"",IF([Renew by]<>"",[Renew by],IF([To]="",99999,'
+                  '[To]))*1000+ROW())'),
+            col("File", 10, "link", label="policy"), col("URL", 30, "url"),
+        ]),
+    TAB_CAL: dict(
+        what="Every dated obligation of the legal desk, whichever skill wrote it: what, when, how long "
+             "before it must be on the table, who owns it, and what has to be done or decided.",
+        cols=[
+            col("What", 36, "long"), col("Kind", 16, "list", words=(
+                "meeting", "filing", "renewal", "notice deadline", "vesting", "insurance", "tax",
+                "intercompany review", "gap", "other")),
+            col("Entity", 18), col("Date", 12, "date"), col("Lead (days)", 9, "int"), col("Owner", 14),
+            col("Action", 34, "long"), col("Basis", 24, "long"), col("From", 18),
+            col("Repeats", 10, "list", words=("none", "monthly", "quarterly", "yearly")),
+            col("Status", 10, "list", words=("open", "done", "dropped")), col("Done on", 12, "date"),
+            col("Timing", 10, "formula", f='=IF([What]="","",IF([Status]="done","done",IF([Status]="dropped",'
+                '"dropped",IF([Date]="","no date",IF([Date]<ASOF,"late",IF([Date]-N([Lead (days)])<=ASOF,'
+                '"due","later"))))))',
+                chips={"done": "green", "due": "amber", "no date": "amber", "late": "red"}),
+            col("Needs you no.", 9, "formula", fmt=FMT_INT,
+                f='=IF([Needs key]="","",COUNTIF([[Needs key]],"<"&[Needs key])'
+                  '+COUNTIF([[Resolutions|Needs key]],"<"&[Needs key])+1)'),
+            col("Next no.", 8, "formula", fmt=FMT_INT,
+                f='=IF([Next key]="","",COUNTIF([[Next key]],"<"&[Next key])+1)'),
+            col("Needs key", 11, "formula", fmt=FMT_INT,
+                f='=IF(OR([Timing]="late",[Timing]="due"),[Date]*1000+ROW(),"")'),
+            col("Next key", 11, "formula", fmt=FMT_INT,
+                f=f'=IF(AND(OR([Timing]="due",[Timing]="later"),[Date]<=ASOF+{NEXT_DAYS}),'
+                  '[Date]*1000+ROW(),"")'),
+        ]),
+}
+assert CAP + 1 < 500, "the rank keys of Calendar and Resolutions would collide"
+
+# What makes two rows the same record, for --update. On Calendar a closed row is never matched, so the
+# next occurrence of a yearly date is a new row and the history stays.
+KEYS = {TAB_ENT: ("Entity",), TAB_RES: ("Decision", "Entity", "Date"), TAB_AUTH: ("Act", "Entity", "Who"),
+        TAB_IC: ("Agreement",), TAB_TAX: ("Tax", "Entity", "On what"), TAB_INS: ("Policy", "Entity"),
+        TAB_CAL: ("What", "Entity", "From")}
+
+NOTE_KEYS = ("company", "jurisdiction", "reference_standard", "last_health_check", "profile")
+NOTE_LABELS = {"company": "Company or group", "jurisdiction": "Main jurisdiction",
+               "reference_standard": "Reference standard", "last_health_check": "Last health check",
+               "profile": "Legal profile"}
+NOTE_DEFAULTS = {"company": "Company A", "jurisdiction": "not set", "reference_standard": "not set",
+                 "last_health_check": None, "profile": "none, roles used"}
+
+WORDS = [
+    ("in order", "green", "Housekeeping: nothing to act on and nothing to watch in the area."),
+    ("watch", "amber", "Housekeeping: something is due soon or incomplete."),
+    ("act", "red", "Housekeeping: something is late, missing or without a basis."),
+    ("no data yet", None, "Housekeeping: the tab has no row."),
+    ("late", "red", "The date has passed and the row is still open."),
+    ("due", "amber", "Calendar: today is inside the lead time of the date."),
+    ("later", None, "Calendar: open, and not yet inside its lead time."),
+    ("done", "green", "Closed, with the date it was done."),
+    ("dropped", None, "No longer applies. The row stays, nothing is deleted."),
+    ("open", None, "Resolutions: decided, to carry out, not yet due."),
+    ("no due date", "amber", "Resolutions: decided, with no date to carry it out by."),
+    ("no date", "amber", "Calendar and Tax map: the row has no date to compute from."),
+    ("read", "green", "Entities and Tax map: read from the official source, inside its check date."),
+    ("not read", "amber", "Entities: the official register was never read for this company."),
+    ("check", "amber", "The last reading or check is older than its next check date, one year by default."),
+    ("no basis", "red", "Authority: nobody recorded where this power to sign comes from."),
+    ("not checked", "amber", "Authority: never compared with the official register."),
+    ("checked", "green", "Authority: compared with the official register, inside its check date."),
+    ("not signed", "red", "Intercompany: the companies act on an agreement nobody signed."),
+    ("no support", "amber", "Intercompany: nothing on file supports the price."),
+    ("review", "amber", "Intercompany: the yearly review of the agreement and its price is due."),
+    ("reviewed", "green", "Intercompany: signed, supported and reviewed inside the year."),
+    ("ended", None, "Intercompany and Insurance: no longer in force. The row stays."),
+    ("open question", "amber", "Tax map: a question for the tax adviser with no answer yet."),
+    ("not verified", "amber", "Tax map: the rule could not be read from the official source."),
+    ("adviser confirmed", "green", "Tax map: answered by the tax adviser, with the date."),
+    ("expired", "red", "Insurance: the period has ended and the policy is not marked ended."),
+    ("renew", "amber", "Insurance: the date to decide the renewal is inside its lead time."),
+    ("in force", "green", "Insurance: inside its period, renewal not yet due."),
+    ("no end date", "amber", "Insurance: the end of the period was not recorded."),
+]
+
+
+def letters(tab):
+    return {c["h"]: L(i + 1) for i, c in enumerate(SPECS[tab]["cols"])}
+
+
+def q(sheet):
+    """A sheet name as it is written in a formula."""
+    return f"'{sheet}'" if " " in sheet else sheet
+
+
+def rng(tab, header):
+    return f"{q(tab)}!${letters(tab)[header]}${FIRST}:${letters(tab)[header]}${LAST}"
+
+
+def resolve(formula, tab, row, asof):
+    """Turn the [Header] notation of SPECS into cell references for one row."""
+    own = letters(tab)
+    out = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", lambda m: rng(m.group(1), m.group(2)), formula)
+    out = re.sub(r"\[\[([^\]]+)\]\]", lambda m: f"${own[m.group(1)]}${FIRST}:${own[m.group(1)]}${LAST}", out)
+    out = re.sub(r"\[([^\]]+)\]", lambda m: f"${own[m.group(1)]}{row}", out)
+    return out.replace("ASOF", asof)
+
+
+def typed_headers(tab):
+    return [c["h"] for c in SPECS[tab]["cols"] if c["kind"] not in ("formula", "link")]
+
+
+# --------------------------------------------------------------------------------------------------
+# Data: reading and checking
+# --------------------------------------------------------------------------------------------------
+
+def _date(value, what):
+    if isinstance(value, dt.datetime):
+        return value.date()
+    if isinstance(value, dt.date):
+        return value
+    try:
+        return dt.date.fromisoformat(str(value))
+    except ValueError:
+        raise RegisterError(f"{what} must be a date written YYYY-MM-DD, got {value!r}")
+
+
+def _clean(tab, spec, value, where):
+    kind = spec["kind"]
+    if value is None or value == "":
+        return None
+    if kind == "date":
+        return _date(value, where)
+    if kind in ("int", "num", "pct"):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise RegisterError(f"{where} must be a number, got {value!r}")
+        if kind == "pct" and not 0 <= value <= 1:
+            raise RegisterError(f"{where} is a fraction between 0 and 1 (0.6 for 60%), got {value!r}")
+        if kind == "int" and (value < 0 or int(value) != value):
+            raise RegisterError(f"{where} is a whole number of days, got {value!r}")
+        return value
+    if kind == "list":
+        if value not in spec["words"]:
+            raise RegisterError(f"{where} is one of: {', '.join(spec['words'])}; got {value!r}")
+        return value
+    if kind == "url":
+        text = str(value).strip()
+        if not re.match(r"^https?://[^\s\"]+$", text):
+            raise RegisterError(f"{where} must start with http:// or https://, got {value!r}")
+        return text
+    if not isinstance(value, (str, int, float)) or isinstance(value, bool):
+        raise RegisterError(f"{where} must be text, got {value!r}")
+    text = str(value).strip()
+    if "\u2014" in text or "\u2013" in text:
+        raise RegisterError(f"{where} holds an em or en dash: write a comma, a colon or two sentences")
+    return text or None
+
+
+def resolve_data(data=None):
+    """Return (notes, rows per tab), checked. Unknown keys are refused: nothing is dropped in silence."""
+    data = dict(data or {})
+    notes = dict(NOTE_DEFAULTS)
+    given = data.pop("notes", {}) or {}
+    if not isinstance(given, dict):
+        raise RegisterError('"notes" is an object')
+    for key, value in given.items():
+        if key not in NOTE_KEYS:
+            raise RegisterError(f'unknown key in "notes": {key!r}. Known: {", ".join(NOTE_KEYS)}')
+        if value in (None, ""):
+            continue
+        notes[key] = _date(value, "notes.last_health_check") if key == "last_health_check" \
+            else _clean(None, dict(kind="text"), value, f"notes.{key}")
+    rows = {}
+    for tab in DATA_TABS:
+        given = data.pop(tab, []) or []
+        if not isinstance(given, list):
+            raise RegisterError(f'"{tab}" is a list of rows')
+        if len(given) > CAP:
+            raise RegisterError(f"{tab} holds {CAP} rows at most, got {len(given)}")
+        specs = {c["h"]: c for c in SPECS[tab]["cols"]}
+        first = SPECS[tab]["cols"][0]["h"]
+        out = []
+        for i, row in enumerate(given, 1):
+            if not isinstance(row, dict):
+                raise RegisterError(f"{tab}, row {i}: a row is an object of header to value")
+            clean = {}
+            for header, value in row.items():
+                where = f"{tab}, row {i}, {header}"
+                if header not in specs:
+                    raise RegisterError(f"{where}: unknown column. Known: {', '.join(typed_headers(tab))}")
+                if specs[header]["kind"] in ("formula", "link"):
+                    raise RegisterError(f"{where}: this column is a formula and is never given")
+                value = _clean(tab, specs[header], value, where)
+                if value is not None:
+                    clean[header] = value
+            if not clean.get(first):
+                raise RegisterError(f"{tab}, row {i}: {first} cannot be empty")
+            out.append(clean)
+        rows[tab] = out
+    if data:
+        raise RegisterError(f"unknown key: {sorted(data)[0]!r}. Known: notes, {', '.join(DATA_TABS)}")
+    return notes, rows
+
+
+def _plain(value):
+    return value.date() if isinstance(value, dt.datetime) else "" if value is None else value
+
+
+def update(path, data, write=False, date=None):
+    """Write rows into an existing register, in place. Returns the plan; saves only when `write`."""
+    if not os.path.exists(path):
+        raise RegisterError(f"{path} does not exist: build it first with --out")
+    given_notes = dict((data or {}).get("notes") or {})
+    notes, rows = resolve_data(data)
+    try:
+        wb = load_workbook(path)
+    except Exception as exc:
+        raise RegisterError(f"cannot read {path}: {exc}")
+    missing = [t for t in TABS if t not in wb.sheetnames]
+    if missing:
+        raise RegisterError(f"{path} is not a corporate register: no tab {missing[0]}")
+    plan = []
+    for tab in DATA_TABS:
+        ws, cols = wb[tab], SPECS[tab]["cols"]
+        heads = [c["h"] for c in cols]
+        if [c.value for c in ws[1]][:len(heads)] != heads:
+            raise RegisterError(f"{tab}: the header row was changed, the rows cannot be placed. "
+                                "Carry the register over with --dump and --data.")
+        at = {h: i + 1 for i, h in enumerate(heads)}
+        index, free = {}, []
+        for r in range(FIRST, LAST + 1):
+            if ws.cell(row=r, column=1).value in (None, ""):
+                free.append(r)
+                continue
+            if tab == TAB_CAL and ws.cell(row=r, column=at["Status"]).value in ("done", "dropped"):
+                continue
+            index.setdefault(tuple(_plain(ws.cell(row=r, column=at[k]).value) for k in KEYS[tab]), r)
+        for row in rows[tab]:
+            key = tuple(row.get(k, "") for k in KEYS[tab])
+            label = ", ".join(str(k) for k in key if k != "")
+            new = key not in index
+            if new:
+                if not free:
+                    raise RegisterError(f"{tab}: no empty row left of {CAP}")
+                index[key] = free.pop(0)
+                plan.append((tab, label, "new row", None, None))
+            for header, value in row.items():
+                cell = ws.cell(row=index[key], column=at[header])
+                old = _plain(cell.value)
+                if old == value:
+                    continue
+                if not new:
+                    plan.append((tab, label, header, old, value))
+                cell.value = value
+                if isinstance(value, str):
+                    cell.data_type = "s"
+    for key in NOTE_KEYS:
+        if given_notes.get(key) in (None, ""):
+            continue
+        for a, b in wb[TAB_NOTES].iter_rows(min_col=1, max_col=2):
+            if a.value == NOTE_LABELS[key] and _plain(b.value) != notes[key]:
+                plan.append((TAB_NOTES, NOTE_LABELS[key], "Value", _plain(b.value), notes[key]))
+                b.value = notes[key]
+                if isinstance(notes[key], str):
+                    b.data_type = "s"
+    if write and plan:
+        save(wb, path, dt.datetime.combine(date or dt.date.today(), dt.time(0, 0)))
+    return plan
+
+
+def plan_lines(plan):
+    out = []
+    for tab, label, what, old, value in plan:
+        if what == "new row":
+            out.append(f"{tab}: new row: {label}")
+        else:
+            out.append(f"{tab}: {label}: {what} from {old if old != '' else 'empty'} to {value}")
+    return out
+
+
+def merged(data, patch):
+    """The rows after an update, for the reference figures of the self-test."""
+    out = json.loads(json.dumps(data))
+    out.setdefault("notes", {}).update({k: v for k, v in (patch.get("notes") or {}).items() if v})
+    for tab in DATA_TABS:
+        rows = out.setdefault(tab, [])
+        for row in patch.get(tab) or []:
+            key = tuple(row.get(k, "") for k in KEYS[tab])
+            hit = [r for r in rows if tuple(r.get(k, "") for k in KEYS[tab]) == key
+                   and not (tab == TAB_CAL and r.get("Status") in ("done", "dropped"))]
+            (hit[0] if hit else rows.append({}) or rows[-1]).update(row)
+    return out
+
+
+def template():
+    out = {"notes": {k: "" for k in NOTE_KEYS}}
+    for tab in DATA_TABS:
+        row = {}
+        for c in SPECS[tab]["cols"]:
+            if c["kind"] in ("formula", "link"):
+                continue
+            row[c["h"]] = {"date": "YYYY-MM-DD", "int": 0, "num": 0, "pct": 0.0, "url": "https://",
+                           "list": " | ".join(c.get("words", ()))}.get(c["kind"], "")
+        out[tab] = [row]
+    return out
+
+
+def dump(path):
+    """The typed rows of an existing register, by header, so a rebuild loses nothing."""
+    try:
+        wb = load_workbook(path)
+    except Exception as exc:
+        raise RegisterError(f"cannot read {path}: {exc}")
+    out, unknown = {"notes": {}}, {}
+    if TAB_NOTES in wb.sheetnames:
+        labels = {v: k for k, v in NOTE_LABELS.items()}
+        for a, b in wb[TAB_NOTES].iter_rows(min_col=1, max_col=2, values_only=True):
+            if a in labels and b not in (None, "") and not str(b).startswith("="):
+                out["notes"][labels[a]] = b.date().isoformat() if isinstance(b, dt.datetime) else b
+    for tab in DATA_TABS:
+        if tab not in wb.sheetnames:
+            continue
+        ws = wb[tab]
+        heads = [c.value for c in ws[1]]
+        known = set(typed_headers(tab))
+        skip = {c["h"] for c in SPECS[tab]["cols"]} - known
+        rows = []
+        for values in ws.iter_rows(min_row=2, values_only=True):
+            row = {}
+            for header, value in zip(heads, values):
+                if header is None or header in skip or value in (None, ""):
+                    continue
+                if isinstance(value, str) and value.startswith("="):
+                    continue
+                if isinstance(value, (dt.datetime, dt.date)):
+                    value = (value.date() if isinstance(value, dt.datetime) else value).isoformat()
+                if header in known:
+                    row[header] = value
+                else:
+                    unknown.setdefault(tab, {}).setdefault(header, []).append(value)
+            if row:
+                rows.append(row)
+        out[tab] = rows
+    for name in wb.sheetnames:
+        if name not in TABS:
+            unknown.setdefault("_tabs", []).append(name)
+    if unknown:
+        out["_not_carried"] = unknown
+    return out
+
+
+def docx_tables(path):
+    """The tables of a .docx as lists of rows of cell text. Used to carry an old calendar document over."""
+    ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    try:
+        with zipfile.ZipFile(path) as z:
+            root = ElementTree.fromstring(z.read("word/document.xml"))
+    except Exception as exc:
+        raise RegisterError(f"cannot read {path}: {exc}")
+    tables = []
+    for tbl in root.iter(ns + "tbl"):
+        rows = []
+        for tr in tbl.findall(ns + "tr"):
+            cells = []
+            for tc in tr.findall(ns + "tc"):
+                paras = ["".join(t.text or "" for t in p.iter(ns + "t")) for p in tc.iter(ns + "p")]
+                cells.append(" ".join(x.strip() for x in paras if x.strip()))
+            rows.append(cells)
+        if rows:
+            head, body = rows[0], rows[1:]
+            tables.append([dict(zip(head, r)) for r in body] if len(set(head)) == len(head) and all(head)
+                          else rows)
+    return tables
+
+
+# --------------------------------------------------------------------------------------------------
+# Writing: the house look
+# --------------------------------------------------------------------------------------------------
+
+def _fill(colour):
+    return PatternFill("solid", start_color=colour, end_color=colour)
+
+
+def put(ws, row, column, value=None, *, bold=False, fill=None, fmt=None, wrap=False, link=False,
+        right=False, text=False):
+    """Write one cell in the house look. A date sits on the left, so it never touches the next column."""
+    c = ws.cell(row=row, column=column)
+    if value is not None:
+        c.value = value
+        if text and isinstance(value, str):
+            c.data_type = "s"
+    c.font = Font(name=FONT_NAME, size=FONT_SIZE, bold=bold, color=C_LINK if link else C_TEXT,
+                  underline="single" if link else None)
+    if fill:
+        c.fill = _fill(fill)
+    side = "right" if right else "left" if fmt == FMT_DATE else None
+    c.alignment = Alignment(vertical="top", wrap_text=wrap, horizontal=side, indent=1 if right else 0)
+    if fmt:
+        c.number_format = fmt
+    return c
+
+
+def header(ws, row, column, labels, right=()):
+    for i, label in enumerate(labels):
+        put(ws, row, column + i, label, bold=True, fill=C_HEADER, right=i in right)
+
+
+def band_rows(ws, first, last, c1, c2):
+    """Band the filled rows of a block whose length changes: the fill follows the content."""
+    key = L(c1)
+    ws.conditional_formatting.add(
+        f"{L(c1)}{first}:{L(c2)}{last}",
+        FormulaRule(formula=[f'AND(${key}{first}<>"",MOD(ROW()-{first},2)=1)'], fill=_fill(C_BAND)))
+
+
+def chips(ws, cells, words):
+    for word, tone in words.items():
+        bg, fg = CHIPS[tone]
+        ws.conditional_formatting.add(cells, CellIsRule(operator="equal", formula=[f'"{word}"'],
+                                                        fill=_fill(bg), font=Font(color=fg)))
+
+
+def page(ws, one_page=False):
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 1 if one_page else 0
+    ws.page_margins.left = ws.page_margins.right = 0.4
+    ws.page_margins.top = ws.page_margins.bottom = 0.5
+
+
+FORMATS = {"date": FMT_DATE, "int": FMT_INT, "num": FMT_NUM, "pct": FMT_PCT}
+
+
+def write_table(ws, tab, rows, asof):
+    cols = SPECS[tab]["cols"]
+    own = letters(tab)
+    numeric = [i for i, c in enumerate(cols) if c["kind"] in ("int", "num", "pct") or c.get("fmt")]
+    header(ws, 1, 1, [c["h"] for c in cols], right=numeric)
+    for r in range(FIRST, LAST + 1):
+        record = rows[r - FIRST] if r - FIRST < len(rows) else {}
+        for i, c in enumerate(cols, 1):
+            kind = c["kind"]
+            if kind == "formula":
+                put(ws, r, i, resolve(c["f"], tab, r, asof), fmt=c.get("fmt"), right=bool(c.get("fmt")))
+            elif kind == "link":
+                u = own["URL"]
+                put(ws, r, i, f'=IF(${u}{r}="","",HYPERLINK(${u}{r},"{c["label"]}"))', link=True)
+            else:
+                value = record.get(c["h"])
+                put(ws, r, i, value, fmt=FORMATS.get(kind), wrap=kind == "long",
+                    right=kind in ("int", "num", "pct"), text=isinstance(value, str))
+    for i, c in enumerate(cols, 1):
+        ws.column_dimensions[L(i)].width = max(c["w"], len(c["h"]) + 3)
+        cells = f"{L(i)}{FIRST}:{L(i)}{LAST}"
+        if c.get("chips"):
+            chips(ws, cells, c["chips"])
+        if kind_words := c.get("words"):
+            dv = DataValidation(type="list", formula1='"' + ",".join(kind_words) + '"', allow_blank=True,
+                                showErrorMessage=False)
+            dv.add(cells)
+            ws.add_data_validation(dv)
+    last_col = L(len(cols))
+    band_rows(ws, FIRST, LAST, 1, len(cols))
+    ws.print_title_rows = "1:1"
+    ws.freeze_panes = "B2"
+    ws.auto_filter.ref = f"A1:{last_col}{LAST}"
+    page(ws)
+
+
+def write_notes(ws, book, cfg, notes):
+    header(ws, 1, 1, ["Item", "Value", "Note"])
+    asof = cfg["as_of"] if cfg["as_of"] else "=TODAY()"
+    rows = [
+        (NOTE_LABELS["company"], notes["company"], "Shown on the opening tab."),
+        ("As of", asof, "Every Timing column reads this date. TODAY() unless a date was fixed to test."),
+        (NOTE_LABELS["jurisdiction"], notes["jurisdiction"], "Per entity on Entities."),
+        (NOTE_LABELS["reference_standard"], notes["reference_standard"],
+         "The model documentation drafts and reviews are measured against: name, edition, date read."),
+        (NOTE_LABELS["last_health_check"], notes["last_health_check"], "Date of the last health check."),
+        (NOTE_LABELS["profile"], notes["profile"], "The private legal profile used, or roles."),
+        ("Closing line", CLOSING, "Shown on the opening tab."),
+        ("Built with", f"{NAME} {VERSION}", ""),
+        ("Built on", cfg["date"], ""),
+        ("Rows per tab", CAP, "Formulas are filled down to this many records."),
+    ]
+    for i, (item, value, note) in enumerate(rows):
+        r = 2 + i
+        put(ws, r, 1, item, fill=C_BAND if i % 2 else None)
+        put(ws, r, 2, value, fill=C_BAND if i % 2 else None, wrap=True,
+            fmt=FMT_DATE if isinstance(value, dt.date) or value == "=TODAY()" else None,
+            text=isinstance(value, str) and value != "=TODAY()")
+        ws.cell(row=r, column=2).alignment = Alignment(vertical="top", wrap_text=True, horizontal="left")
+        put(ws, r, 3, note, fill=C_BAND if i % 2 else None, wrap=True, text=True)
+        book["notes"][item] = f"{TAB_NOTES}!$B${r}"
+    r = 2 + len(rows)
+    tabs = [(TAB_DASH, "The one page to read: the state of the housekeeping by area, what needs you, the "
+                       "open resolutions, the group, the next dates, the insurance renewals. Every value "
+                       "is a formula: nothing is typed on it.")]
+    tabs += [(tab, SPECS[tab]["what"]) for tab in DATA_TABS]
+    tabs += [("Rank and key columns", "Needs you no., Open no., Next no., Renewal no. and the key columns "
+                                      "order the rows for the opening tab. Do not type in them."),
+             ("Links", "Paste the address in URL, the last column. The link column beside it shows a word.")]
+    for i, (name, what) in enumerate(tabs):
+        fill = C_BAND if (len(rows) + i) % 2 else None
+        c = put(ws, r + i, 1, name, fill=fill, link=name in TABS)
+        if name in TABS:
+            c.hyperlink = Hyperlink(ref=c.coordinate, location=f"{q(name)}!A1", display=name)
+        put(ws, r + i, 2, "Tab" if name in TABS else "How to", fill=fill)
+        put(ws, r + i, 3, what, fill=fill, wrap=True, text=True)
+    r += len(tabs)
+    first_word = r
+    for i, (word, tone, meaning) in enumerate(WORDS):
+        fill = C_BAND if (len(rows) + len(tabs) + i) % 2 else None
+        put(ws, r + i, 1, word, fill=fill)
+        put(ws, r + i, 2, "Status word", fill=fill)
+        put(ws, r + i, 3, meaning, fill=fill, wrap=True, text=True)
+    chips(ws, f"A{first_word}:A{first_word + len(WORDS) - 1}", {w: t for w, t, _ in WORDS if t})
+    for letter, width in zip("ABC", (26, 40, 100)):
+        ws.column_dimensions[letter].width = width
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = f"A1:C{r + len(WORDS) - 1}"
+    page(ws)
+
+
+def chart_text(size=900, bold=False):
+    return CharacterProperties(latin=DrawingFont(typeface=FONT_NAME), sz=size, b=bold, solidFill=C_TEXT)
+
+
+def write_dashboard(ws, book):
+    """The opening tab: blocks on a grid, a blank row and a blank column between them."""
+    asof = book["notes"]["As of"]
+    d = book["dash"] = {}
+    blocks = book["blocks"] = []
+    LEFT, RIGHT = 1, 8                                   # columns A and H
+
+    def count(tab, word, header="Timing"):
+        return f'COUNTIF({rng(tab, header)},"{word}")'
+
+    def records(tab):
+        return f"COUNTA({rng(tab, SPECS[tab]['cols'][0]['h'])})"
+
+    def title(row, column, formula):
+        put(ws, row, column, formula, bold=True)
+
+    def ymd(x):
+        return f'YEAR({x})&"-"&RIGHT("0"&MONTH({x}),2)&"-"&RIGHT("0"&DAY({x}),2)'
+
+    def pick(tab, header, rank, k, date=False):
+        got = f"INDEX({rng(tab, header)},MATCH({k},{rng(tab, rank)},0))"
+        return f'IF({got}="","",{got})' if date else f'{got}&""'
+
+    cal_open = f'({records(TAB_CAL)}-{count(TAB_CAL, "done")}-{count(TAB_CAL, "dropped")})'
+    res_open = f"COUNT({rng(TAB_RES, 'Open key')})"
+    needs = f"(COUNT({rng(TAB_CAL, 'Needs key')})+COUNT({rng(TAB_RES, 'Needs key')}))"
+    gap = f'{rng(TAB_CAL, "Kind")},"gap",{rng(TAB_CAL, "Timing")}'
+
+    # Housekeeping: one row per area.
+    hk = 3
+    areas = [
+        ("Entities and registers", "watch: register not read, check due", records(TAB_ENT), "0",
+         f'{count(TAB_ENT, "not read")}+{count(TAB_ENT, "check")}'),
+        ("Resolutions", "act: late. watch: no due date", res_open, count(TAB_RES, "late"),
+         count(TAB_RES, "no due date")),
+        ("Signing authority", "act: no basis. watch: check due", records(TAB_AUTH),
+         count(TAB_AUTH, "no basis"), f'{count(TAB_AUTH, "not checked")}+{count(TAB_AUTH, "check")}'),
+        ("Intercompany agreements", "act: unsigned. watch: support, review",
+         f'{records(TAB_IC)}-{count(TAB_IC, "ended")}', count(TAB_IC, "not signed"),
+         f'{count(TAB_IC, "no support")}+{count(TAB_IC, "review")}'),
+        ("Tax map", "watch: open, not verified, check due", records(TAB_TAX), "0",
+         f'{count(TAB_TAX, "open question")}+{count(TAB_TAX, "not verified")}+{count(TAB_TAX, "check")}'
+         f'+{count(TAB_TAX, "no date")}'),
+        ("Insurance", "act: expired. watch: renewal due",
+         f'{records(TAB_INS)}-{count(TAB_INS, "ended")}', count(TAB_INS, "expired"),
+         f'{count(TAB_INS, "renew")}+{count(TAB_INS, "no end date")}'),
+        ("Dated obligations", "act: late. watch: inside lead time", cal_open,
+         count(TAB_CAL, "late"), f'{count(TAB_CAL, "due")}+{count(TAB_CAL, "no date")}'),
+        ("Health check gaps", "act: late. watch: open",
+         f'COUNTIFS({gap},"late")+COUNTIFS({gap},"due")+COUNTIFS({gap},"later")+COUNTIFS({gap},"no date")',
+         f'COUNTIFS({gap},"late")',
+         f'COUNTIFS({gap},"due")+COUNTIFS({gap},"later")+COUNTIFS({gap},"no date")'),
+    ]
+    header(ws, hk + 1, LEFT, ["Area", "Counted as", "Records", "Act", "Watch", "Status"], right=(2, 3, 4))
+    for i, (area, meaning, n, act, watch) in enumerate(areas):
+        r, b = hk + 2 + i, C_BAND if i % 2 else None
+        put(ws, r, 1, area, fill=b)
+        put(ws, r, 2, meaning, fill=b)
+        put(ws, r, 3, "=" + n, fill=b, fmt=FMT_INT, right=True)
+        put(ws, r, 4, "=" + act, fill=b, fmt=FMT_INT, right=True)
+        put(ws, r, 5, "=" + watch, fill=b, fmt=FMT_INT, right=True)
+        put(ws, r, 6, f'=IF(C{r}=0,"no data yet",IF(D{r}>0,"act",IF(E{r}>0,"watch","in order")))', fill=b)
+        d[area] = dict(records=f"C{r}", act=f"D{r}", watch=f"E{r}", status=f"F{r}")
+    hk_end = hk + 1 + len(areas)
+    chips(ws, f"F{hk + 2}:F{hk_end}", {"in order": "green", "watch": "amber", "act": "red"})
+    title(hk, LEFT, f'="Housekeeping. Areas to act on: "&COUNTIF(F{hk + 2}:F{hk_end},"act")&". To watch: "'
+                    f'&COUNTIF(F{hk + 2}:F{hk_end},"watch")&". Last health check: "'
+                    f'&IF({book["notes"][NOTE_LABELS["last_health_check"]]}="","not run",'
+                    f'{ymd(book["notes"][NOTE_LABELS["last_health_check"]])})')
+    d["housekeeping_title"] = f"A{hk}"
+    blocks.append(("Housekeeping", hk, 1, hk_end, 6))
+
+    # The group.
+    n_ent = records(TAB_ENT)
+    juris = rng(TAB_ENT, "Jurisdiction")
+    title(hk, RIGHT, f'="The group. Entities: "&{n_ent}&". Jurisdictions: "&SUMPRODUCT(({juris}<>"")/COUNTIF('
+                     f'{juris},{juris}&""))&IF({n_ent}>{SLOTS["group"]}," (first {SLOTS["group"]} shown)","")')
+    d["group_title"] = f"{L(RIGHT)}{hk}"
+    header(ws, hk + 1, RIGHT, ["Entity", "Role", "Seat", "Held by", "% held", "Signs"], right=(4,))
+    ent = letters(TAB_ENT)
+    for k in range(SLOTS["group"]):
+        r, b, src = hk + 2 + k, None, FIRST + k
+        for j, head in enumerate(("Entity", "Role", "Seat", "Held by", "% held", "Signs")):
+            ref = f"{TAB_ENT}!${ent[head]}${src}"
+            if head == "% held":
+                put(ws, r, RIGHT + j, f'=IF({ref}="","",{ref})', fill=b, fmt=FMT_PCT, right=True)
+            else:
+                put(ws, r, RIGHT + j, f'={ref}&""', fill=b)
+    band_rows(ws, hk + 2, hk + 1 + SLOTS["group"], RIGHT, RIGHT + 5)
+    d["group"] = (hk + 2, hk + 1 + SLOTS["group"])
+    blocks.append(("Group", hk, RIGHT, hk + 1 + SLOTS["group"], RIGHT + 5))
+
+    # Needs you: the dated obligations that are late or inside their lead time, and the late resolutions,
+    # in one list, soonest first.
+    ny = hk_end + 2
+    title(ny, LEFT, f'="Needs you: "&{needs}&IF({needs}>{SLOTS["needs"]}," (first {SLOTS["needs"]} shown)","")')
+    d["needs_title"] = f"A{ny}"
+    header(ws, ny + 1, LEFT, ["What", "Do", "Owner", "Due", "Timing", "Where"])
+    for k in range(1, SLOTS["needs"] + 1):
+        r, b = ny + 1 + k, None
+
+        def both(cal_head, res_head, date=False, empty='""'):
+            return (f'=IFERROR({pick(TAB_CAL, cal_head, "Needs you no.", k, date)},'
+                    f'IFERROR({pick(TAB_RES, res_head, "Needs you no.", k, date)},{empty}))')
+
+        put(ws, r, 1, both("What", "Decision", empty='"Nothing needs you"' if k == 1 else '""'), fill=b)
+        put(ws, r, 2, f'=IFERROR({pick(TAB_CAL, "Action", "Needs you no.", k)},IF(ISNUMBER(MATCH({k},'
+                      f'{rng(TAB_RES, "Needs you no.")},0)),"Carry out, or record as done",""))', fill=b)
+        put(ws, r, 3, both("Owner", "Owner"), fill=b)
+        put(ws, r, 4, both("Date", "Due", date=True), fill=b, fmt=FMT_DATE)
+        put(ws, r, 5, both("Timing", "Timing"), fill=b)
+        put(ws, r, 6, f'=IF(ISNUMBER(MATCH({k},{rng(TAB_CAL, "Needs you no.")},0)),"{TAB_CAL}",'
+                      f'IF(ISNUMBER(MATCH({k},{rng(TAB_RES, "Needs you no.")},0)),"{TAB_RES}",""))', fill=b)
+    ny_end = ny + 1 + SLOTS["needs"]
+    chips(ws, f"E{ny + 2}:E{ny_end}", {"due": "amber", "late": "red"})
+    band_rows(ws, ny + 2, ny_end, 1, 6)
+    d["needs"] = (ny + 2, ny_end)
+    blocks.append(("Needs you", ny, 1, ny_end, 6))
+
+    # Open resolutions, by due date.
+    orr = ny_end + 2
+    title(orr, LEFT, f'="Open resolutions: "&{res_open}&". Late: "&{count(TAB_RES, "late")}'
+                     f'&IF({res_open}>{SLOTS["res"]}," (first {SLOTS["res"]} shown)","")')
+    d["res_title"] = f"A{orr}"
+    header(ws, orr + 1, LEFT, ["Decision", "Body and entity", "Owner", "Due", "Timing", "Decided"])
+    for k in range(1, SLOTS["res"] + 1):
+        r, b = orr + 1 + k, None
+
+        def res(head, date=False):
+            return f'=IFERROR({pick(TAB_RES, head, "Open no.", k, date)},"")'
+
+        put(ws, r, 1, res("Decision"), fill=b)
+        put(ws, r, 2, f'=IFERROR({pick(TAB_RES, "Body", "Open no.", k)}&", "'
+                      f'&{pick(TAB_RES, "Entity", "Open no.", k)},"")', fill=b)
+        put(ws, r, 3, res("Owner"), fill=b)
+        put(ws, r, 4, res("Due", True), fill=b, fmt=FMT_DATE)
+        put(ws, r, 5, res("Timing"), fill=b)
+        put(ws, r, 6, res("Date", True), fill=b, fmt=FMT_DATE)
+    orr_end = orr + 1 + SLOTS["res"]
+    chips(ws, f"E{orr + 2}:E{orr_end}", {"no due date": "amber", "late": "red"})
+    band_rows(ws, orr + 2, orr_end, 1, 6)
+    d["res"] = (orr + 2, orr_end)
+    blocks.append(("Open resolutions", orr, 1, orr_end, 6))
+
+    # Dates by month: the source of the chart.
+    ms = orr_end + 2
+    header(ws, ms + 1, LEFT, ["Month", "Inside lead time", "Later", "Total"], right=(1, 2, 3))
+    dates, timing = rng(TAB_CAL, "Date"), rng(TAB_CAL, "Timing")
+    for k in range(SLOTS["months"]):
+        r, b = ms + 2 + k, C_BAND if k % 2 else None
+        start = f"DATE(YEAR({asof}),MONTH({asof})+{k},1)"
+        end = f"DATE(YEAR({asof}),MONTH({asof})+{k + 1},1)"
+        put(ws, r, 1, f'=YEAR({start})&"-"&RIGHT("0"&MONTH({start}),2)', fill=b)
+        for j, word in enumerate(("due", "later")):
+            put(ws, r, 2 + j, f'=COUNTIFS({dates},">="&{start},{dates},"<"&{end},{timing},"{word}")',
+                fill=b, fmt=FMT_INT, right=True)
+        put(ws, r, 4, f"=B{r}+C{r}", fill=b, fmt=FMT_INT, right=True)
+    ms_end = ms + 1 + SLOTS["months"]
+    total = f"SUM(D{ms + 2}:D{ms_end})"
+    busiest = f"INDEX(A{ms + 2}:A{ms_end},MATCH(MAX(D{ms + 2}:D{ms_end}),D{ms + 2}:D{ms_end},0))"
+    finding = (f'="Dates by month: "&{total}&" open in the next 12 months"&IF({total}=0,"",", busiest "'
+               f'&{busiest}&" with "&MAX(D{ms + 2}:D{ms_end}))')
+    title(ms, LEFT, '="Dates by month (chart source)"')
+    d["months"] = (ms + 2, ms_end)
+    blocks.append(("Dates by month", ms, 1, ms_end, 4))
+
+    # The chart, beside Needs you, under a title that states the finding.
+    title(ny, RIGHT, finding)
+    d["chart_title"] = f"{L(RIGHT)}{ny}"
+    chart = BarChart()
+    chart.type, chart.grouping, chart.overlap = "col", "stacked", 100
+    chart.add_data(Reference(ws, min_col=2, max_col=3, min_row=ms + 1, max_row=ms_end), titles_from_data=True)
+    chart.set_categories(Reference(ws, min_col=1, min_row=ms + 2, max_row=ms_end))
+    chart.anchor = TwoCellAnchor(editAs="twoCell")
+    chart.anchor._from = AnchorMarker(col=RIGHT - 1, row=ny)
+    chart.anchor.to = AnchorMarker(col=RIGHT + 5, row=ny_end)
+    chart.title = None
+    chart.gapWidth = 60
+    for axis in (chart.x_axis, chart.y_axis):
+        axis.delete = False
+        axis.txPr = RichText(p=[Paragraph(pPr=ParagraphProperties(defRPr=chart_text()),
+                                          endParaRPr=chart_text())])
+    chart.y_axis.number_format = "0"
+    chart.y_axis.majorUnit = 1
+    chart.legend.position = "b"
+    chart.legend.txPr = RichText(p=[Paragraph(pPr=ParagraphProperties(defRPr=chart_text()),
+                                              endParaRPr=chart_text())])
+    for series, colour in zip(chart.series, (C_ACCENT, C_GREY)):
+        series.graphicalProperties.solidFill = colour
+        series.graphicalProperties.line.solidFill = colour
+    ws.add_chart(chart)
+    blocks.append(("Chart", ny, RIGHT, ny_end, RIGHT + 5))
+
+    # Next dates.
+    nd = orr
+    n_next = f"COUNT({rng(TAB_CAL, 'Next key')})"
+    title(nd, RIGHT, f'="Next dates, {NEXT_DAYS} days: "&{n_next}'
+                     f'&IF({n_next}>{SLOTS["next"]}," (first {SLOTS["next"]} shown)","")')
+    d["next_title"] = f"{L(RIGHT)}{nd}"
+    header(ws, nd + 1, RIGHT, ["What", "Kind", "Owner", "Date", "Lead days", "Timing"], right=(4,))
+    for k in range(1, SLOTS["next"] + 1):
+        r, b = nd + 1 + k, None
+
+        def cal(head, date=False):
+            return f'=IFERROR({pick(TAB_CAL, head, "Next no.", k, date)},"")'
+
+        put(ws, r, RIGHT, cal("What"), fill=b)
+        put(ws, r, RIGHT + 1, cal("Kind"), fill=b)
+        put(ws, r, RIGHT + 2, cal("Owner"), fill=b)
+        put(ws, r, RIGHT + 3, cal("Date", True), fill=b, fmt=FMT_DATE)
+        put(ws, r, RIGHT + 4, cal("Lead (days)", True), fill=b, fmt=FMT_INT, right=True)
+        put(ws, r, RIGHT + 5, cal("Timing"), fill=b)
+    nd_end = nd + 1 + SLOTS["next"]
+    chips(ws, f"{L(RIGHT + 5)}{nd + 2}:{L(RIGHT + 5)}{nd_end}", {"due": "amber"})
+    band_rows(ws, nd + 2, nd_end, RIGHT, RIGHT + 5)
+    d["next"] = (nd + 2, nd_end)
+    blocks.append(("Next dates", nd, RIGHT, nd_end, RIGHT + 5))
+
+    # Insurance renewals.
+    ir = ms
+    n_ins = f"COUNT({rng(TAB_INS, 'Renewal key')})"
+    title(ir, RIGHT, f'="Insurance renewals. Policies: "&{n_ins}&". Expired: "&{count(TAB_INS, "expired")}'
+                     f'&". To renew: "&{count(TAB_INS, "renew")}')
+    d["ins_title"] = f"{L(RIGHT)}{ir}"
+    header(ws, ir + 1, RIGHT, ["Policy", "Insurer", "Limit", "Ends", "Renew by", "Timing"], right=(2,))
+    for k in range(1, SLOTS["ins"] + 1):
+        r, b = ir + 1 + k, None
+
+        def ins(head, date=False):
+            return f'=IFERROR({pick(TAB_INS, head, "Renewal no.", k, date)},"")'
+
+        put(ws, r, RIGHT, ins("Policy"), fill=b)
+        put(ws, r, RIGHT + 1, ins("Insurer"), fill=b)
+        put(ws, r, RIGHT + 2, ins("Limit", True), fill=b, fmt=FMT_NUM, right=True)
+        put(ws, r, RIGHT + 3, ins("To", True), fill=b, fmt=FMT_DATE)
+        put(ws, r, RIGHT + 4, ins("Renew by", True), fill=b, fmt=FMT_DATE)
+        put(ws, r, RIGHT + 5, ins("Timing"), fill=b)
+    ir_end = ir + 1 + SLOTS["ins"]
+    chips(ws, f"{L(RIGHT + 5)}{ir + 2}:{L(RIGHT + 5)}{ir_end}",
+          {"in force": "green", "renew": "amber", "no end date": "amber", "expired": "red"})
+    band_rows(ws, ir + 2, ir_end, RIGHT, RIGHT + 5)
+    d["ins"] = (ir + 2, ir_end)
+    blocks.append(("Insurance renewals", ir, RIGHT, ir_end, RIGHT + 5))
+
+    # State line and closing line.
+    areas_rng = f"F{hk + 2}:F{hk_end}"
+    put(ws, 1, 1, f'={book["notes"][NOTE_LABELS["company"]]}&", as of "&{ymd(asof)}&". Needs you: "&{needs}'
+                  f'&". Open resolutions: "&{res_open}&". Areas to act on: "&COUNTIF({areas_rng},"act")'
+                  f'&". Dates in the next {NEXT_DAYS} days: "&{n_next}&"."', bold=True)
+    d["state"] = "A1"
+    close = ir_end + 2
+    put(ws, close, RIGHT, f'={book["notes"]["Closing line"]}')
+    d["closing"] = f"{L(RIGHT)}{close}"
+    blocks.append(("State", 1, 1, 1, 13))
+    blocks.append(("Closing line", close, RIGHT, close, RIGHT + 5))
+
+    for i, w in enumerate((40, 34, 14, 11, 12, 12, 3, 32, 14, 12, 14, 12, 14), 1):
+        ws.column_dimensions[L(i)].width = w
+    last = max(ms_end, close)
+    for r in range(1, last + 1):
+        ws.row_dimensions[r].height = 15
+    ws.print_area = f"A1:M{last}"
+    ws.sheet_view.showGridLines = False
+    ws.print_options.gridLines = False
+    page(ws, one_page=True)
+    book["last_row"] = last
+
+
+# --------------------------------------------------------------------------------------------------
+# Build and save
+# --------------------------------------------------------------------------------------------------
+
+def build(cfg, data=None):
+    """Return (workbook, book). `book` holds the addresses the checks read."""
+    notes, rows = resolve_data(data)
+    if cfg.get("company"):
+        notes["company"] = _clean(None, dict(kind="text"), cfg["company"], "--company")
+    book = dict(notes={}, rows=rows, note_values=notes)
+    wb = Workbook()
+    wb._fonts[0] = Font(name=FONT_NAME, size=FONT_SIZE, family=2, color=C_TEXT)  # the default cell font
+    sheets = {}
+    for i, name in enumerate(TABS):
+        sheets[name] = wb.active if i == 0 else wb.create_sheet()
+        sheets[name].title = name
+    write_notes(sheets[TAB_NOTES], book, cfg, notes)
+    for tab in DATA_TABS:
+        write_table(sheets[tab], tab, rows[tab], book["notes"]["As of"])
+    write_dashboard(sheets[TAB_DASH], book)
+    stamp = dt.datetime.combine(cfg["date"], dt.time(0, 0))
+    wb.properties.creator = NAME
+    wb.properties.title = f"Corporate register: {notes['company']}"
+    wb.properties.created = wb.properties.modified = stamp
+    wb.active = 0
+    return wb, book
+
+
+def save(wb, path, stamp):
+    """Write the workbook, then rewrite the archive with fixed dates so the same build gives the same bytes."""
+    tmp = f"{path}.tmp"
+    wb.save(tmp)
+    iso = stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
+    with zipfile.ZipFile(tmp) as src:
+        items = [(info.filename, src.read(info.filename)) for info in src.infolist()]
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as dst:
+        for name, payload in items:
+            if name == "docProps/core.xml":
+                payload = re.sub(rb"(<dcterms:(created|modified)[^>]*>)[^<]*(</dcterms:\2>)",
+                                 lambda m: m.group(1) + iso.encode() + m.group(3), payload)
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            dst.writestr(info, payload)
+    os.remove(tmp)
+
+
+def make(out, company=None, data=None, date=None, as_of=None, force=False):
+    """Build one workbook on disk. Returns `book`, the addresses the checks read."""
+    if not out.lower().endswith(".xlsx"):
+        raise RegisterError("--out must end in .xlsx")
+    if os.path.exists(out) and not force:
+        raise RegisterError(f"{out} already exists. Rows typed in it would be lost: add rows in place, or "
+                            "carry them over with --dump and --data, then pass --force.")
+    cfg = dict(company=company, date=date or dt.date.today(), as_of=as_of)
+    wb, book = build(cfg, data)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    save(wb, out, dt.datetime.combine(cfg["date"], dt.time(0, 0)))
+    book["cfg"] = cfg
+    return book
+
+
+# --------------------------------------------------------------------------------------------------
+# Checks
+# --------------------------------------------------------------------------------------------------
+
+ERRORS = ("#REF!", "#NAME?", "#DIV/0!", "#VALUE!", "#N/A", "#NUM!", "#NULL!", "Err:")
+AS_OF = dt.date(2027, 1, 15)
+SAMPLE = {
+    "notes": {"company": "Group A", "jurisdiction": "Country A", "last_health_check": "2026-11-30",
+              "reference_standard": "Model documentation A, edition and date read"},
+    TAB_ENT: [
+        {"Entity": "Holding A", "Role": "holding", "Form": "company limited by shares", "Seat": "City A",
+         "Jurisdiction": "Country A", "Held by": "shareholders", "Purpose": "Holds the shares "
+         "of the group companies and the intellectual property.", "Signs": "two jointly",
+         "Tax residence": "Country A", "Register read": "2026-11-30", "URL": "https://example.com/register/a"},
+        {"Entity": "Operating B", "Role": "operating", "Seat": "City B", "Jurisdiction": "Country B",
+         "Held by": "Holding A", "% held": 1.0, "Purpose": "Sells and supports the product.",
+         "Signs": "one alone", "Register read": "2025-10-01"},
+        {"Entity": "Services C", "Role": "services", "Seat": "City A", "Jurisdiction": "Country A",
+         "Held by": "Holding A", "% held": 0.6, "Purpose": "Employs the shared team."},
+    ],
+    TAB_RES: [
+        {"Decision": "Approve the option grants of the fourth quarter", "Entity": "Holding A",
+         "Body": "board", "Form": "circular", "Date": "2026-12-10", "Consent needed": "investor director",
+         "Basis": "Shareholders agreement, clause on important board matters", "Vote": "unanimous",
+         "Owner": "CFO", "Due": "2027-01-05", "Status": "open"},
+        {"Decision": "Approve the annual accounts", "Entity": "Holding A", "Body": "shareholders",
+         "Form": "meeting", "Date": "2026-06-20", "Owner": "Chair", "Due": "2026-07-15", "Status": "done",
+         "Done on": "2026-07-10", "URL": "https://example.com/minutes/1"},
+        {"Decision": "Open a bank account for Operating B", "Entity": "Operating B", "Body": "board",
+         "Form": "meeting", "Date": "2027-01-08", "Owner": "CEO", "Due": "2027-02-28", "Status": "open"},
+        {"Decision": "Adopt the travel policy", "Entity": "Holding A", "Body": "board", "Form": "meeting",
+         "Date": "2027-01-08", "Owner": "COO", "Status": "open"},
+    ],
+    TAB_AUTH: [
+        {"Act": "Customer contracts", "Entity": "Operating B", "Up to": 50000, "Currency": "EUR",
+         "Who": "CEO", "Mode": "alone", "Prior approval": "none", "Basis": "Board regulations, signing "
+         "authority clause", "Since": "2026-01-01", "Checked": "2026-11-30"},
+        {"Act": "Borrowing and guarantees", "Entity": "Holding A", "Who": "two directors", "Mode": "jointly",
+         "Prior approval": "board", "Since": "2026-01-01"},
+        {"Act": "Bank payments", "Entity": "Holding A", "Up to": 10000, "Currency": "EUR", "Who": "CFO",
+         "Mode": "jointly", "With": "CEO", "Basis": "Bank mandate", "Checked": "2025-06-01"},
+    ],
+    TAB_IC: [
+        {"Agreement": "Management services", "Type": "services", "Provider": "Holding A",
+         "Recipient": "Operating B", "Price": "cost plus a markup", "Method": "cost plus",
+         "Support": "Benchmark study on file", "Signed": "2026-03-01", "Last review": "2026-03-01",
+         "Owner": "CFO", "Status": "signed"},
+        {"Agreement": "Loan to Operating B", "Type": "loan", "Provider": "Holding A",
+         "Recipient": "Operating B", "Price": "interest at the published safe-haven rate", "Owner": "CFO",
+         "Status": "draft"},
+        {"Agreement": "IP licence", "Type": "IP licence", "Provider": "Holding A", "Recipient": "Operating B",
+         "Price": "royalty on net sales", "Signed": "2025-09-01", "Support": "Comparable licences on file",
+         "Owner": "CFO", "Status": "signed"},
+    ],
+    TAB_TAX: [
+        {"Tax": "Withholding on dividends", "Entity": "Operating B", "Jurisdiction": "Country B",
+         "On what": "Dividends from Operating B to Holding A", "Question": "Is relief available at source?",
+         "Status": "open question", "Owner": "Tax adviser"},
+        {"Tax": "Profit tax", "Entity": "Holding A", "Jurisdiction": "Country A", "On what": "Net profit",
+         "Rule read": "Relief on qualifying participations, as read", "Source": "Tax act, article read",
+         "Read on": "2026-12-01", "Status": "read", "Owner": "CFO"},
+        {"Tax": "Interest on the group loan", "Entity": "Holding A", "Jurisdiction": "Country A",
+         "On what": "Loan to Operating B", "Status": "not verified", "Owner": "CFO"},
+    ],
+    TAB_INS: [
+        {"Policy": "Directors and officers", "Entity": "Holding A", "Insurer": "Insurer A",
+         "Covers": "Directors and officers of every group company", "Limit": 2000000, "Deductible": 10000,
+         "Currency": "EUR", "From": "2026-03-01", "To": "2027-02-28", "Renew by": "2027-01-31",
+         "Lead (days)": 30, "Notify": "Any claim or circumstance, as soon as known", "Status": "in force"},
+        {"Policy": "Cyber", "Entity": "Operating B", "Insurer": "Insurer B", "Limit": 1000000,
+         "Currency": "EUR", "From": "2026-07-01", "To": "2027-06-30", "Lead (days)": 60, "Status": "in force"},
+        {"Policy": "General liability", "Entity": "Operating B", "Insurer": "Insurer A", "Limit": 5000000,
+         "Currency": "EUR", "From": "2026-01-01", "To": "2026-12-31", "Status": "in force"},
+    ],
+    TAB_CAL: [
+        {"What": "Ordinary shareholders meeting", "Kind": "meeting", "Entity": "Holding A",
+         "Date": "2027-06-15", "Lead (days)": 60, "Owner": "Chair", "Action": "Send the notice and the agenda",
+         "Basis": "Articles, read from the official source", "From": "corporate-legal", "Repeats": "yearly",
+         "Status": "open"},
+        {"What": "Decide the renewal of the directors and officers policy", "Kind": "insurance",
+         "Entity": "Holding A", "Date": "2027-01-31", "Lead (days)": 30, "Owner": "CFO",
+         "Action": "Ask the broker for terms, decide", "From": "corporate-legal", "Status": "open"},
+        {"What": "Notice deadline of the office lease", "Kind": "notice deadline", "Entity": "Operating B",
+         "Date": "2027-01-10", "Lead (days)": 30, "Owner": "COO", "Action": "Give notice or let it renew",
+         "Basis": "Lease, notice clause", "From": "contract-ops", "Status": "open"},
+        {"What": "Trade mark renewal", "Kind": "renewal", "Entity": "Holding A", "Date": "2027-03-20",
+         "Lead (days)": 90, "Owner": "CEO", "Action": "Instruct the agent", "From": "ip-legal",
+         "Status": "open"},
+        {"What": "Vesting cliff of two grants", "Kind": "vesting", "Entity": "Holding A",
+         "Date": "2027-04-01", "Lead (days)": 14, "Owner": "CFO", "Action": "Update the option register",
+         "From": "corporate-legal", "Status": "open"},
+        {"What": "Adopt board regulations", "Kind": "gap", "Entity": "Holding A", "Date": "2027-02-15",
+         "Lead (days)": 14, "Owner": "Chair", "Action": "Draft from the checklist, send to counsel",
+         "From": "corporate-legal", "Status": "open"},
+        {"What": "File the annual return", "Kind": "filing", "Entity": "Operating B", "Date": "2026-12-20",
+         "Lead (days)": 30, "Owner": "CFO", "From": "corporate-legal", "Status": "done",
+         "Done on": "2026-12-18"},
+        {"What": "Yearly review of the management services price", "Kind": "intercompany review",
+         "Entity": "Holding A", "Date": "2027-09-01", "Lead (days)": 30, "Owner": "CFO",
+         "From": "corporate-legal", "Status": "open"},
+    ],
+}
+
+
+class Checks:
+    def __init__(self):
+        self.passed, self.failed = 0, []
+
+    def ok(self, condition, message):
+        if condition:
+            self.passed += 1
+        else:
+            self.failed.append(message)
+
+    def same(self, got, expected, message):
+        self.ok(got == expected, f"{message}: workbook {got!r}, expected {expected!r}")
+
+
+def reference(rows, notes, as_of):
+    """The opening tab computed in Python from the same rows, to compare with the recalculated workbook."""
+    def day(row, key):
+        return _date(row[key], key) if row.get(key) else None
+
+    def due_check(last, nxt):
+        return (nxt or last + dt.timedelta(days=RECHECK_DAYS)) < as_of
+
+    t = {}
+    t[TAB_ENT] = ["not read" if not day(r, "Register read") else
+                  "check" if due_check(day(r, "Register read"), day(r, "Next check")) else "read"
+                  for r in rows[TAB_ENT]]
+    t[TAB_RES] = [r["Status"] if r.get("Status") in ("done", "dropped") else
+                  "no due date" if not day(r, "Due") else "late" if day(r, "Due") < as_of else "open"
+                  for r in rows[TAB_RES]]
+    t[TAB_AUTH] = ["no basis" if not r.get("Basis") else "not checked" if not day(r, "Checked") else
+                   "check" if due_check(day(r, "Checked"), day(r, "Next check")) else "checked"
+                   for r in rows[TAB_AUTH]]
+    t[TAB_IC] = []
+    for r in rows[TAB_IC]:
+        if r.get("Status") == "ended":
+            t[TAB_IC].append("ended")
+        elif not day(r, "Signed"):
+            t[TAB_IC].append("not signed")
+        elif not r.get("Support"):
+            t[TAB_IC].append("no support")
+        else:
+            last = day(r, "Last review") or day(r, "Signed")
+            t[TAB_IC].append("review" if due_check(last, day(r, "Next review")) else "reviewed")
+    t[TAB_TAX] = []
+    for r in rows[TAB_TAX]:
+        s = r.get("Status") or "open question"
+        if s in ("open question", "not verified"):
+            t[TAB_TAX].append(s)
+        elif not day(r, "Read on"):
+            t[TAB_TAX].append("no date")
+        else:
+            t[TAB_TAX].append("check" if due_check(day(r, "Read on"), day(r, "Next check")) else s)
+    t[TAB_INS] = []
+    for r in rows[TAB_INS]:
+        if r.get("Status") == "ended":
+            t[TAB_INS].append("ended")
+        elif not day(r, "To"):
+            t[TAB_INS].append("no end date")
+        elif day(r, "To") < as_of:
+            t[TAB_INS].append("expired")
+        else:
+            decide = (day(r, "Renew by") or day(r, "To")) - dt.timedelta(days=r.get("Lead (days)", 0))
+            t[TAB_INS].append("renew" if decide <= as_of else "in force")
+    t[TAB_CAL] = []
+    for r in rows[TAB_CAL]:
+        if r.get("Status") in ("done", "dropped"):
+            t[TAB_CAL].append(r["Status"])
+        elif not day(r, "Date"):
+            t[TAB_CAL].append("no date")
+        elif day(r, "Date") < as_of:
+            t[TAB_CAL].append("late")
+        else:
+            lead = dt.timedelta(days=r.get("Lead (days)", 0))
+            t[TAB_CAL].append("due" if day(r, "Date") - lead <= as_of else "later")
+
+    def n(tab, *words):
+        return sum(1 for x in t[tab] if x in words)
+
+    cal, res = rows[TAB_CAL], rows[TAB_RES]
+    needs = sorted(
+        [(day(r, "Date"), 0, i, r["What"], r.get("Action", ""), r.get("Owner", ""), t[TAB_CAL][i], TAB_CAL)
+         for i, r in enumerate(cal) if t[TAB_CAL][i] in ("late", "due")] +
+        [(day(r, "Due"), 1, i, r["Decision"], "Carry out, or record as done", r.get("Owner", ""), "late",
+          TAB_RES) for i, r in enumerate(res) if t[TAB_RES][i] == "late"])
+    open_res = sorted([(day(r, "Due") or dt.date.max, i, r["Decision"]) for i, r in enumerate(res)
+                       if t[TAB_RES][i] in ("open", "late", "no due date")])
+    horizon = as_of + dt.timedelta(days=NEXT_DAYS)
+    nxt = sorted([(day(r, "Date"), i, r["What"]) for i, r in enumerate(cal)
+                  if t[TAB_CAL][i] in ("due", "later") and day(r, "Date") <= horizon])
+    ins = sorted([(day(r, "Renew by") or day(r, "To") or dt.date.max, i, r["Policy"])
+                  for i, r in enumerate(rows[TAB_INS]) if r.get("Status") != "ended"])
+    months = []
+    for k in range(SLOTS["months"]):
+        y, m = divmod(as_of.month - 1 + k, 12)
+        y += as_of.year
+        inside = [i for i, r in enumerate(cal) if day(r, "Date") and (day(r, "Date").year, day(r, "Date").month)
+                  == (y, m + 1)]
+        months.append((f"{y}-{m + 1:02d}", sum(1 for i in inside if t[TAB_CAL][i] == "due"),
+                       sum(1 for i in inside if t[TAB_CAL][i] == "later")))
+    gaps = [t[TAB_CAL][i] for i, r in enumerate(cal) if r.get("Kind") == "gap"]
+    areas = {
+        "Entities and registers": (len(rows[TAB_ENT]), 0, n(TAB_ENT, "not read", "check")),
+        "Resolutions": (len(open_res), n(TAB_RES, "late"), n(TAB_RES, "no due date")),
+        "Signing authority": (len(rows[TAB_AUTH]), n(TAB_AUTH, "no basis"), n(TAB_AUTH, "not checked", "check")),
+        "Intercompany agreements": (len(rows[TAB_IC]) - n(TAB_IC, "ended"), n(TAB_IC, "not signed"),
+                                    n(TAB_IC, "no support", "review")),
+        "Tax map": (len(rows[TAB_TAX]), 0, n(TAB_TAX, "open question", "not verified", "check", "no date")),
+        "Insurance": (len(rows[TAB_INS]) - n(TAB_INS, "ended"), n(TAB_INS, "expired"),
+                      n(TAB_INS, "renew", "no end date")),
+        "Dated obligations": (len(cal) - n(TAB_CAL, "done", "dropped"), n(TAB_CAL, "late"),
+                              n(TAB_CAL, "due", "no date")),
+        "Health check gaps": (sum(1 for g in gaps if g in ("late", "due", "later", "no date")),
+                              sum(1 for g in gaps if g == "late"),
+                              sum(1 for g in gaps if g in ("due", "later", "no date"))),
+    }
+    status = {a: "no data yet" if v[0] == 0 else "act" if v[1] else "watch" if v[2] else "in order"
+              for a, v in areas.items()}
+    return dict(timing=t, needs=needs, open_res=open_res, next=nxt, ins=ins, months=months, areas=areas,
+                status=status, jurisdictions=len({r.get("Jurisdiction") for r in rows[TAB_ENT]
+                                                 if r.get("Jurisdiction")}))
+
+
+def check_structure(path, book, ck, tag):
+    wb = load_workbook(path)
+    ck.same(tuple(wb.sheetnames), TABS, f"{tag}: tabs in order")
+    ck.ok(wb.active.title == TAB_DASH, f"{tag}: opens on {TAB_DASH}")
+    for tab in DATA_TABS:
+        ws = wb[tab]
+        heads = [c.value for c in ws[1]]
+        ck.same(heads, [c["h"] for c in SPECS[tab]["cols"]], f"{tag}: {tab} header")
+        ck.ok(all(c.font.bold and (c.fill.start_color.rgb or "")[-6:] == C_HEADER for c in ws[1]),
+              f"{tag}: {tab} header is bold on the house fill")
+        ck.ok(ws.freeze_panes == "B2" and ws.auto_filter.ref, f"{tag}: {tab} frozen and filtered")
+        ck.ok(not ws.merged_cells.ranges, f"{tag}: {tab} has no merged cell")
+        ck.ok(max(len(h) for h in heads) <= 15, f"{tag}: {tab} headers are short")
+        for c in SPECS[tab]["cols"]:
+            if c["kind"] == "formula":
+                cell = ws[f"{letters(tab)[c['h']]}{LAST}"]
+                ck.ok(isinstance(cell.value, str) and cell.value.startswith("="),
+                      f"{tag}: {tab}, {c['h']} is a formula down to row {LAST}")
+        typed = len(book["rows"][tab])
+        ck.same(sum(1 for r in range(FIRST, LAST + 1) if ws.cell(row=r, column=1).value), typed,
+                f"{tag}: {tab} rows written")
+    dash = wb[TAB_DASH]
+    typed_numbers = [c.coordinate for row in dash.iter_rows() for c in row
+                     if isinstance(c.value, (int, float)) and not isinstance(c.value, bool)]
+    ck.ok(not typed_numbers, f"{tag}: a number is typed on the opening tab: {typed_numbers[:5]}")
+    ck.ok(not dash.merged_cells.ranges and dash.sheet_view.showGridLines is False,
+          f"{tag}: opening tab has no merged cell and no gridlines")
+    ck.ok(dash.page_setup.fitToHeight == 1 and dash.page_setup.orientation == "landscape",
+          f"{tag}: opening tab prints on one landscape page")
+    spans = [(name, r1, c1, r2, c2) for name, r1, c1, r2, c2 in book["blocks"]]
+    for i, a in enumerate(spans):
+        for b in spans[i + 1:]:
+            apart = a[3] < b[1] or b[3] < a[1] or a[4] < b[2] or b[4] < a[2]
+            ck.ok(apart, f"{tag}: blocks {a[0]} and {b[0]} overlap")
+    known = "|".join(re.escape(q(t)) for t in TABS)
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                v = c.value
+                if not isinstance(v, str):
+                    continue
+                ck.ok("\u2014" not in v and "\u2013" not in v, f"{tag}: a dash in {ws.title}!{c.coordinate}")
+                if v.startswith("="):
+                    bare = re.sub(r'"[^"]*"', '""', v)
+                    used = set(re.findall(r"([A-Z][A-Z0-9.]+)\(", bare))
+                    ck.ok(not used & set(FORBIDDEN_FUNCTIONS),
+                          f"{tag}: {ws.title}!{c.coordinate} uses {sorted(used & set(FORBIDDEN_FUNCTIONS))}")
+                    for sheet in re.findall(r"('[^']+'|[A-Za-z_]+)!", bare):
+                        ck.ok(re.fullmatch(known, sheet) is not None,
+                              f"{tag}: {ws.title}!{c.coordinate} points at an unknown tab {sheet}")
+    with zipfile.ZipFile(path) as z:
+        charts = [n for n in z.namelist() if n.startswith("xl/charts/chart")]
+        ck.same(len(charts), 1, f"{tag}: one chart")
+        if charts:
+            xml = z.read(charts[0]).decode("utf8")
+            ck.ok(xml.count("<ser>") == 2 and "barChart" in xml and 'val="stacked"' in xml,
+                  f"{tag}: a stacked column chart of two series")
+        styles = z.read("xl/styles.xml").decode("utf8")
+        ck.ok('val="Arial"' in styles.split("<fonts", 1)[1].split("</font>", 1)[0],
+              f"{tag}: default font is Arial")
+        ck.ok(all(i.date_time == (1980, 1, 1, 0, 0, 0) for i in z.infolist()), f"{tag}: archive dates fixed")
+
+
+def find_office():
+    return shutil.which("soffice") or shutil.which("libreoffice")
+
+
+def recalculate(path, outdir, fmt="xlsx"):
+    """Let LibreOffice open, compute and convert the file. Returns the converted path."""
+    exe = find_office()
+    if not exe:
+        raise RegisterError("LibreOffice is not installed: soffice or libreoffice is not on the path")
+    os.makedirs(outdir, exist_ok=True)
+    profile = tempfile.mkdtemp(prefix="lo-profile-")
+    try:
+        subprocess.run([exe, f"-env:UserInstallation=file://{profile}", "--headless", "--calc",
+                        "--convert-to", fmt, "--outdir", outdir, path],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
+    out = os.path.join(outdir, os.path.splitext(os.path.basename(path))[0] + "." + fmt)
+    if not os.path.exists(out):
+        raise RegisterError(f"LibreOffice did not write {out}")
+    return out
+
+
+def check_values(path, book, ck, tag, work, as_of):
+    """Recalculate with LibreOffice and compare the opening tab with the Python reference."""
+    out = recalculate(path, os.path.join(work, "recalc"))
+    wb = load_workbook(out, data_only=True)
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if isinstance(c.value, str):
+                    ck.ok(not any(c.value.startswith(e) for e in ERRORS),
+                          f"{tag}: error value in {ws.title}!{c.coordinate}: {c.value}")
+    ref = reference(book["rows"], book["note_values"], as_of)
+    for tab in DATA_TABS:
+        col_letter = letters(tab)["Timing"]
+        got = [wb[tab][f"{col_letter}{FIRST + i}"].value for i in range(len(book["rows"][tab]))]
+        ck.same(got, ref["timing"][tab], f"{tag}: {tab} Timing")
+        ck.ok(wb[tab][f"{col_letter}{LAST}"].value in (None, ""), f"{tag}: {tab} Timing empty on an empty row")
+    ws, d = wb[TAB_DASH], book["dash"]
+
+    def v(addr):
+        x = ws[addr].value
+        return x.date() if isinstance(x, dt.datetime) else ("" if x is None else x)
+
+    for area, (n, act, watch) in ref["areas"].items():
+        ck.same((v(d[area]["records"]), v(d[area]["act"]), v(d[area]["watch"]), v(d[area]["status"])),
+                (n, act, watch, ref["status"][area]), f"{tag}: housekeeping, {area}")
+    first, last = d["needs"]
+    for k in range(last - first + 1):
+        r = first + k
+        if k < len(ref["needs"]):
+            date, _, _, what, action, owner, timing, where = ref["needs"][k]
+            ck.same((v(f"A{r}"), v(f"B{r}"), v(f"C{r}"), v(f"D{r}"), v(f"E{r}"), v(f"F{r}")),
+                    (what, action, owner, date, timing, where), f"{tag}: needs you, line {k + 1}")
+        else:
+            ck.same(v(f"A{r}"), "Nothing needs you" if k == 0 else "", f"{tag}: needs you, line {k + 1}")
+    for key, col_letter, expect in (("res", "A", [x[2] for x in ref["open_res"]]),
+                                    ("next", "H", [x[2] for x in ref["next"]]),
+                                    ("ins", "H", [x[2] for x in ref["ins"]])):
+        first, last = d[key]
+        got = [v(f"{col_letter}{r}") for r in range(first, last + 1)]
+        want = (expect + [""] * SLOTS[key])[:SLOTS[key]]
+        ck.same(got, want, f"{tag}: block {key}")
+    first, last = d["months"]
+    got = [(v(f"A{r}"), v(f"B{r}"), v(f"C{r}")) for r in range(first, last + 1)]
+    ck.same(got, ref["months"], f"{tag}: dates by month")
+    first, last = d["group"]
+    got = [v(f"H{r}") for r in range(first, last + 1)]
+    names = [r["Entity"] for r in book["rows"][TAB_ENT]]
+    ck.same(got, (names + [""] * SLOTS["group"])[:SLOTS["group"]], f"{tag}: the group")
+    n_needs, n_res = len(ref["needs"]), len(ref["open_res"])
+    acts = sum(1 for s in ref["status"].values() if s == "act")
+    state = v(d["state"])
+    want = (f"{book['note_values']['company']}, as of {as_of.isoformat()}. Needs you: {n_needs}. "
+            f"Open resolutions: {n_res}. Areas to act on: {acts}. Dates in the next {NEXT_DAYS} days: "
+            f"{len(ref['next'])}.")
+    ck.same(state, want, f"{tag}: state line")
+    ck.ok(str(v(d["group_title"])).startswith(f"The group. Entities: {len(names)}. Jurisdictions: "
+                                              f"{ref['jurisdictions']}"),
+          f"{tag}: group title reads {v(d['group_title'])!r}")
+    ck.ok(str(v(d["needs_title"])).startswith(f"Needs you: {n_needs}"), f"{tag}: needs title")
+    ck.same(v(d["closing"]), CLOSING, f"{tag}: closing line")
+    total = sum(m[1] + m[2] for m in ref["months"])
+    ck.ok(str(v(d["chart_title"])).startswith(f"Dates by month: {total} open"),
+          f"{tag}: chart title reads {v(d['chart_title'])!r}")
+    return dict(state=state, housekeeping=v(d["housekeeping_title"]), chart=v(d["chart_title"]))
+
+
+def selftest(with_recalc=False, keep=None):
+    ck = Checks()
+    work = keep or tempfile.mkdtemp(prefix="corporate-register-selftest-")
+    os.makedirs(work, exist_ok=True)
+    date = dt.date(2027, 1, 15)
+    report = []
+    if with_recalc and not find_office():
+        print("LibreOffice is not installed: the recalculation is skipped, structure checks only.")
+        with_recalc = False
+    try:
+        for tag, data in (("empty", None), ("sample", SAMPLE)):
+            path = os.path.join(work, f"{tag}.xlsx")
+            book = make(path, data=json.loads(json.dumps(data)) if data else None, date=date,
+                        as_of=AS_OF, force=True)
+            check_structure(path, book, ck, tag)
+            if with_recalc:
+                got = check_values(path, book, ck, tag, work, AS_OF)
+                report += [f"{tag}: {got['state']}", f"{tag}: {got['housekeeping']}", f"{tag}: {got['chart']}"]
+        # A live build reads TODAY(); the same arguments give the same bytes; no silent overwrite.
+        a, b = os.path.join(work, "same-a.xlsx"), os.path.join(work, "same-b.xlsx")
+        book = make(a, data=json.loads(json.dumps(SAMPLE)), date=date, force=True)
+        make(b, data=json.loads(json.dumps(SAMPLE)), date=date, force=True)
+        ck.ok(load_workbook(a)[TAB_NOTES]["B3"].value == "=TODAY()", "a live build does not read TODAY()")
+        digest = [hashlib.sha256(open(p, "rb").read()).hexdigest() for p in (a, b)]
+        ck.ok(digest[0] == digest[1], "two builds with the same arguments differ")
+        try:
+            make(a, date=date)
+            ck.ok(False, "an existing file was replaced without --force")
+        except RegisterError:
+            ck.ok(True, "")
+        # Carry over: what --dump reads back is what was given.
+        back = dump(a)
+        want = json.loads(json.dumps(SAMPLE))
+        ck.ok("_not_carried" not in back, "dump reports columns it could not carry")
+        for tab in DATA_TABS:
+            ck.same(back.get(tab), want[tab], f"dump of {tab}")
+        ck.same(back["notes"].get("company"), "Group A", "dump of the company name")
+        make(os.path.join(work, "carried.xlsx"), data=back, date=date, force=True)
+        # Update in place: the plan first, then the write; the chart, the look and the formulas survive.
+        patch = {"notes": {"last_health_check": "2027-01-14"},
+                 TAB_CAL: [{"What": "Trade mark renewal", "Entity": "Holding A", "From": "ip-legal",
+                            "Date": "2027-03-25"},
+                           {"What": "File the annual return", "Entity": "Operating B", "From": "corporate-legal",
+                            "Date": "2027-12-20", "Lead (days)": 30, "Owner": "CFO", "Kind": "filing",
+                            "Status": "open"},
+                           {"What": "Renewal of the supplier agreement", "Entity": "Operating B",
+                            "From": "contract-ops", "Kind": "notice deadline", "Date": "2027-02-01",
+                            "Lead (days)": 30, "Owner": "COO", "Action": "Renew or give notice",
+                            "Status": "open"}],
+                 TAB_RES: [{"Decision": "Adopt the travel policy", "Entity": "Holding A", "Date": "2027-01-08",
+                            "Due": "2027-01-12"}],
+                 TAB_INS: [{"Policy": "Key person", "Entity": "Holding A", "Insurer": "Insurer C",
+                            "To": "2027-12-31", "Status": "in force"}]}
+        upd = os.path.join(work, "updated.xlsx")
+        book = make(upd, data=json.loads(json.dumps(SAMPLE)), date=date, as_of=AS_OF, force=True)
+        before = hashlib.sha256(open(upd, "rb").read()).hexdigest()
+        plan = update(upd, json.loads(json.dumps(patch)))
+        ck.same(len(plan), 6, "update plan: three new rows and three changed cells")
+        ck.ok(before == hashlib.sha256(open(upd, "rb").read()).hexdigest(), "a plan without --write wrote")
+        update(upd, json.loads(json.dumps(patch)), write=True, date=date)
+        ck.same(update(upd, json.loads(json.dumps(patch))), [], "a second update finds nothing to change")
+        after = merged(SAMPLE, patch)
+        book["note_values"], book["rows"] = resolve_data(json.loads(json.dumps(after)))
+        check_structure(upd, book, ck, "updated")
+        ck.same(dump(upd).get(TAB_CAL), after[TAB_CAL], "dump after update, Calendar")
+        if with_recalc:
+            got = check_values(upd, book, ck, "updated", work, AS_OF)
+            report.append(f"updated: {got['state']}")
+        try:
+            update(a, {TAB_CAL: [{"What": "x", "Timing": "late"}]})
+            ck.ok(False, "update accepted a formula column")
+        except RegisterError:
+            ck.ok(True, "")
+        shape = template()
+        ck.same([k for k in shape if k != "notes"], list(DATA_TABS), "template lists every register tab")
+        for tab in DATA_TABS:
+            ck.same(list(shape[tab][0]), typed_headers(tab), f"template of {tab}")
+        for bad in ({"Nope": []}, {TAB_CAL: [{"What": "x", "Kind": "party"}]},
+                    {TAB_CAL: [{"What": "x", "Date": "15.01.2027"}]}, {TAB_CAL: [{"Kind": "gap"}]},
+                    {TAB_CAL: [{"What": "x", "Timing": "late"}]}, {TAB_ENT: [{"Entity": "x", "% held": 60}]},
+                    {TAB_INS: [{"Policy": "x", "URL": "example.com"}]}, {"notes": {"owner": "x"}},
+                    {TAB_RES: [{"Decision": "a \u2014 b"}]}):
+            try:
+                resolve_data(bad)
+                ck.ok(False, f"bad data accepted: {bad}")
+            except RegisterError:
+                ck.ok(True, "")
+        source = open(os.path.abspath(__file__), encoding="utf8").read()
+        ck.ok(chr(0x2014) not in source and chr(0x2013) not in source, "a dash in the script")
+    finally:
+        if not keep:
+            shutil.rmtree(work, ignore_errors=True)
+    for line in report:
+        print(line)
+    mode = "structure and LibreOffice values" if with_recalc else "structure"
+    if ck.failed:
+        print(f"SELFTEST FAILED ({mode}): {len(ck.failed)} of {ck.passed + len(ck.failed)} checks")
+        for message in ck.failed[:40]:
+            print("  - " + message)
+        return 1
+    print(f"selftest ok ({mode}): {ck.passed} checks")
+    return 0
+
+
+# --------------------------------------------------------------------------------------------------
+# Command line
+# --------------------------------------------------------------------------------------------------
+
+def parser():
+    p = argparse.ArgumentParser(
+        prog=NAME,
+        description="Build the corporate register workbook: Company at a glance, Entities, Resolutions, "
+                    "Authority, Intercompany, Tax map, Insurance, Calendar, Notes. Facts are typed on the "
+                    "register tabs; every Timing and the whole opening tab are formulas.",
+        epilog="A register that exists is edited in place. To rebuild one, --dump it and pass the JSON "
+               "back with --data and --force.")
+    p.add_argument("--out", metavar="PATH.xlsx", help="the workbook to write")
+    p.add_argument("--company", help="name of the company or group shown on the opening tab")
+    p.add_argument("--data", metavar="FILE.json", help="rows per tab and notes; see --template")
+    p.add_argument("--date", metavar="YYYY-MM-DD", help="build date written in Notes (default today)")
+    p.add_argument("--as-of", metavar="YYYY-MM-DD",
+                   help="fix the date every Timing reads, to test; by default the workbook reads TODAY()")
+    p.add_argument("--force", action="store_true", help="replace --out if it exists")
+    p.add_argument("--update", metavar="REGISTER.xlsx",
+                   help="write the rows of --data into this existing register, in place: prints the plan, "
+                        "writes only with --write")
+    p.add_argument("--write", action="store_true", help="with --update: write the plan")
+    p.add_argument("--template", action="store_true", help="print the JSON of rows to fill")
+    p.add_argument("--dump", metavar="REGISTER.xlsx", help="print the typed rows of a register as JSON")
+    p.add_argument("--docx-tables", metavar="FILE.docx", help="print the tables of a document as JSON")
+    p.add_argument("--selftest", action="store_true", help="build in a temporary folder and check the structure")
+    p.add_argument("--recalc", action="store_true",
+                   help="with --selftest: also recalculate with LibreOffice and check the values")
+    p.add_argument("--keep", metavar="DIR", help="with --selftest: keep the built files in DIR")
+    p.add_argument("--version", action="version", version=f"{NAME} {VERSION}")
+    return p
+
+
+def main(argv=None):
+    p = parser()
+    args = p.parse_args(argv)
+    try:
+        if args.selftest:
+            return selftest(with_recalc=args.recalc, keep=args.keep)
+        for flag, fn in ((args.template, template), (args.dump, dump), (args.docx_tables, docx_tables)):
+            if flag:
+                json.dump(fn() if flag is True else fn(flag), sys.stdout, indent=2, ensure_ascii=False)
+                sys.stdout.write("\n")
+                return 0
+        if not args.out and not args.update:
+            p.error("--out or --update is required")
+        data = None
+        if args.data:
+            try:
+                with open(args.data, encoding="utf8") as fh:
+                    data = json.load(fh)
+            except (OSError, ValueError) as exc:
+                raise RegisterError(f"cannot read --data {args.data}: {exc}")
+            if isinstance(data, dict) and data.get("_not_carried"):
+                sys.stderr.write(f"{NAME}: not carried over, place by hand: "
+                                 f"{json.dumps(data.pop('_not_carried'), ensure_ascii=False)}\n")
+        if args.update:
+            if data is None:
+                raise RegisterError("--update needs --data")
+            plan = update(args.update, data, write=args.write,
+                          date=_date(args.date, "--date") if args.date else None)
+            for line in plan_lines(plan):
+                print(line)
+            print(f"{len(plan)} changes for {args.update}: "
+                  + ("written" if args.write and plan else "nothing to write" if not plan
+                     else "nothing written, add --write after the go"))
+            return 0
+        book = make(args.out, company=args.company, data=data,
+                    date=_date(args.date, "--date") if args.date else None,
+                    as_of=_date(args.as_of, "--as-of") if args.as_of else None, force=args.force)
+        counts = ", ".join(f"{tab} {len(book['rows'][tab])}" for tab in DATA_TABS)
+        print(f"wrote {args.out}: {book['note_values']['company']}; rows: {counts}")
+        return 0
+    except RegisterError as exc:
+        sys.stderr.write(f"{NAME}: {exc}\n")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
