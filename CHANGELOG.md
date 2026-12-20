@@ -2,6 +2,12 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.25.1] - 2026-12 - a cover, and the README caught up with the legal desk
+
+- **A generated cover.** `scripts/build_hero.py` writes `assets/exec-os-hero.svg` (now at the top of the README) and a social preview from the skills on disk: six desks (Capital, Market, Legal, Engineering, Security and quality, Company), every skill by name. `--check` runs in CI and fails when a skill is added, removed or renamed without regenerating.
+- **README.** The opening, the who-does-what table, the repository layout and the sources now include the legal desk, partnership-ops and the CSO desk; the manual's counts are current (10 jobs, 19 skills, 90 terms).
+- **Explorer.** Twelve glossary terms for the legal desk; a stale "seven skills" removed.
+
 ## [v0.25.0] - 2026-12 - the legal desk: six skills, two standards, no outside plugin
 
 The legal work moves here from Founder OS and is completed. Founder OS keeps `product-legal` and `risk-strategy`. The reason: it is operating machinery (capital, contracts, people), and its readers were already mostly Exec OS skills. The old `corporate-legal` had one reference file and `ip-legal` none; both carried invented cost ranges, named firms and long dashes. The methods of the outside `legal:` plugin are absorbed, so it can be uninstalled.

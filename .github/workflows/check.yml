@@ -20,3 +20,5 @@ jobs:
           persist-credentials: false
       - name: Packages match their sources, nothing untracked, no drifted copies
         run: python3 -B scripts/build.py --check
+      - name: The cover lists the skills on disk
+        run: python3 -B scripts/build_hero.py --check

@@ -1319,6 +1319,90 @@
    "e": "",
    "d": "A mechanical hit of the facts script: a secret-like file, the shape of a key, a movable reference, a risky code pattern. Not a finding until placed, and a secret candidate is placed without ever opening the line.",
    "o": "engineering-report"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Legal profile",
+   "e": "legal_desk.profile",
+   "d": "A private skill holding the company's entities, advisers, signatories, standard positions and templates. Never in a repository.",
+   "o": "every legal skill"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Playbook",
+   "e": "standard_positions",
+   "d": "Per clause: our standard, what we accept, what we never accept, and who may deviate. A contract is reviewed against it.",
+   "o": "contract-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "GREEN, YELLOW, RED",
+   "e": "",
+   "d": "One class per clause of an outside document: accept, negotiate, or counsel before any reply.",
+   "o": "every legal skill"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Signature packet",
+   "e": "",
+   "d": "What is checked before a document is signed: final form, placeholders, parties, signatories, annexes. Prepared, never sent.",
+   "o": "contract-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Contract register",
+   "e": "contract-register.xlsx",
+   "d": "Every signed contract, the terms in force and the notice deadlines, computed.",
+   "o": "contract-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Reserved matters check",
+   "e": "",
+   "d": "Before a decision: does the shareholders agreement, the articles or the board regulations require a consent, and from whom.",
+   "o": "corporate-legal"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Corporate register",
+   "e": "corporate-register.xlsx",
+   "d": "Entities, resolutions, signing authority, intercompany agreements, tax map, insurance and the calendar of the whole legal desk.",
+   "o": "corporate-legal"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Round workbook",
+   "e": "funding-round-<name>.xlsx",
+   "d": "Valuation range, dilution and exit waterfall by formula, the term sheet as a table, the closing checklist.",
+   "o": "funding-round-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Chain of title",
+   "e": "",
+   "d": "For every person who created something the company uses, the signed assignment that covers it.",
+   "o": "ip-legal"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Deal file",
+   "e": "deal-file-<name>.xlsx",
+   "d": "One transaction: price and bridge, findings by effect, terms by class, conditions, closing and what survives it.",
+   "o": "ma-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Obligations register",
+   "e": "compliance-register.xlsx",
+   "d": "What the company must comply with: the rule with its source, owner, evidence, status and next check.",
+   "o": "compliance-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Law watch",
+   "e": "Sources watch",
+   "d": "Each rule the company relies on, with its official source, the date read and the next check. Reports changes, changes nothing.",
+   "o": "compliance-ops"
   }
  ],
  "own": [
@@ -2235,7 +2319,7 @@
   }
  ],
  "lean": [
-  "<b>Fill in <code>.exec-os-config.yml</code> first.</b> Scope and blacklist, the jurisdiction, the linked Founder-OS repos, the target company. All seven skills read it before doing anything, and one of them refuses to start without its safety boundary.",
+  "<b>Fill in <code>.exec-os-config.yml</code> first.</b> Scope and blacklist, the jurisdiction, the linked Founder-OS repos, the target company. Every skill reads it before doing anything, and one of them refuses to start without its safety boundary.",
   "<b>Run Scan, then Advise, before you touch anything.</b> Nothing changes on disk, and you get both the report and the plan that v1.1 will replay.",
   "<b>Write the Organization Model even if it is one page.</b> Units with what they own, roles with an explicit <i>not responsible for</i>, and one Accountable per decision. It is the contract the file placement is derived from.",
   "<b>Bootstrap the room once, then let Sync keep it current.</b> Bootstrap is idempotent, so re-running is safe when you are unsure.",
