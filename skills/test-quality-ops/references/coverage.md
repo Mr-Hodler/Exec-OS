@@ -21,6 +21,18 @@ La copertura dice quali righe le prove toccano. Non dice se se ne accorgerebbero
 - **Guarda cosa manca, non la percentuale.** La domanda utile non è "quanto", è "quali percorsi importanti sono a zero": un gestore d'errore mai eseguito, un ramo di autorizzazione mai preso. Quelli sono i buchi da riempire.
 - **Nel tempo, non in assoluto.** Un numero da solo non dice nulla; la direzione sì. Un file critico la cui copertura scende tra due versioni è un segnale, anche se il totale sale.
 
+## Copertura delle rotte, non solo delle righe
+
+Per le prove e2e la domanda non è quante righe eseguono, è **quante pagine dell'app aprono, e con quali ruoli**. Una suite e2e con molte prove sulle stesse dieci pagine lascia scoperte le altre, e nessuna copertura di righe lo dice: il codice di una pagina mai aperta può risultare coperto dalle prove unitarie dei suoi pezzi.
+
+- **Il denominatore** sono le rotte per ruolo: per ogni ruolo del prodotto, le rotte che quel ruolo raggiunge. Stanno nel config del kit (`roles.<nome>.routes`), e la loro completezza si controlla contro le rotte reali, elencate dai file del framework con una regola dal config: rotte mancanti dalla mappa documentata, superate, mai provate.
+- **Il numeratore** sono le rotte toccate davvero. Le prove e2e scrivono un registro, una riga JSON per pagina aperta: `{"role": "<ruolo>", "route": "<rotta>"}`. In Playwright sono poche righe nella fixture della pagina, sull'evento di navigazione.
+- **Il conto** lo fa `route_coverage.py` del kit col browser di `app-quality-ops`: `KIT_CONFIG=kit.config.json python3 <kit>/route_coverage.py <registro> --record`. Stampa `routes per role: covered N of M`, le rotte scoperte per ruolo, i ruoli senza nessuna rotta toccata, e con `--record` aggiunge una riga datata alla storia e la confronta con la precedente.
+- **Nel tempo**: come per le righe, conta la direzione. Rotte nuove senza prove fanno scendere il rapporto anche se nessuna prova è stata tolta: è il segnale giusto.
+- **Toccata non è protetta.** Una pagina aperta senza un'asserzione è coperta e non protetta, esattamente come una riga: il passo dopo è la mutation visiva (`visual-mutation.md`).
+
+La riga fissa nel report: `rotte toccate dalle e2e: N su M · ruoli senza prove <elenco>`.
+
 ## Il tranello
 
 Una riga coperta senza un'asserzione che controlli il risultato è coperta e non protetta: la prova la esegue e non guarda cosa è successo. Per questo la copertura alta non basta e il passo dopo è il mutation testing: la copertura dice dove guardare, il mutante dice se la prova vede.

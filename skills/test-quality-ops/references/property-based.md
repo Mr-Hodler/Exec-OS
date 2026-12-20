@@ -24,6 +24,7 @@ La parte difficile non è lo strumento, è la proprietà. Le forme ricorrenti:
 - **Idempotenza**: `f(f(x)) == f(x)` (normalizzazione, deduplica).
 - **Invariante**: qualcosa che non cambia mai (il totale di un carrello non è mai negativo, la somma delle quote fa 100).
 - **Commutatività**: l'ordine non conta dove non dovrebbe.
+- **Azioni ammesse per stato**: la funzione che decide quali azioni l'interfaccia mostra per un oggetto. Per ogni stato generato (e ogni ruolo), le azioni restituite sono un sottoinsieme di quelle che la macchina a stati ammette: l'oracolo è la tabella delle transizioni. È il lato codice del controllo che `app-quality-ops` fa sulla pagina resa.
 
 ## Forza della proprietà
 

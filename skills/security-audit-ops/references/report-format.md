@@ -10,8 +10,11 @@ Un solo documento, qualunque modulo l'abbia prodotto. Due letture: chi decide in
      - Uso (app-quality-ops), accanto a usabilità e accessibilità: `cosa perde l'utente se sbaglia: <risposta per ruolo>`, dai quattro tempi del tornare indietro.
      - Codice e configurazione (security-audit-ops): `tabelle nello schema <n> · nella copia <n> · mancanti <lista>`; `ripristino provato: sì (test, ultima riuscita <data>) / no`; `ultima copia riuscita <data> · conservazione <giorni> · fuori dal fornitore sì/no`; `buco tra la finestra del fornitore e le copie: <giorni>`.
      - Sistema vivo (pentest-ops): `percorsi delle copie richiesti dal sito pubblico <n> · serviti <n>`.
+   - **Righe fisse del giro di qualità**, in fondo alla sintesi, ognuna stampata dalla skill che fa quella parte e assente se nessuna skill dell'esecuzione la fa. Portano un numero o un elenco, mai una stima.
+     - Uso (app-quality-ops): `rotte per ruolo: coperte N su M · scoperte <elenco, o nessuna>`; `revisione visiva: schermate N · voci risposte N su M · no K`; `da guardare: N · con risposta N`; `da decidere dal proprietario: <elenco, o niente>`; `giro <n> del <data>: Critico <n> · Alto <n> · Medio <n> · Basso <n> · rispetto al giro precedente: <differenze>`; `chiuso: sì (giri <a> e <b> completi, nessun Alto, nessun Critico) / no (<motivo>)`.
+     - Prove (test-quality-ops): `mutanti visivi: <n> · uccisi <n> · sopravvissuti <elenco> · non applicati <n>`; `rotte toccate dalle e2e: N su M · ruoli senza prove <elenco>`.
 3. **Problemi, dal peggiore.** Uno per blocco (sotto il formato).
-4. **Copertura e limiti.** Cosa è stato scansionato e cosa no, con quali strumenti e versioni, cosa non è stato verificato e perché. Zero file scansionati è un fallimento dichiarato, non un silenzio.
+4. **Copertura e limiti.** Cosa è stato scansionato e cosa no, con quali strumenti e versioni, cosa non è stato verificato e perché. Zero file scansionati è un fallimento dichiarato, non un silenzio. Di ogni strumento la versione letta in quella esecuzione e cosa lo strumento non vede; mai una versione, una data o un prezzo scritti a memoria. Ogni controllo non eseguito (un ruolo senza sessione, uno stato non producibile, un controllo senza il suo blocco di configurazione) è elencato qui.
 5. **Considerati e scartati.** I candidati che non hanno passato la verifica, con il motivo. Dà fiducia nel resto e evita di ridiscuterli.
 6. **Appendici.** Tabelle, output grezzi, SARIF, comandi esatti per rifare.
 
@@ -33,6 +36,8 @@ Ogni problema porta, sempre:
 - Un segreto non si stampa mai col valore, nemmeno in appendice.
 - I link stanno dentro le parole, niente URL nudi. Niente trattini lunghi.
 - Un numero (quante viste, quante dipendenze) va messo solo se l'hai misurato; altrimenti descrivilo a parole.
+- `chiuso: sì` si scrive solo con due giri completi consecutivi (passata automatica, revisione visiva di ogni schermata, ogni ruolo coperto) senza difetti Alti né Critici. Un giro parziale si riporta come parziale e non conta.
+- Una riga "da guardare" o "da decidere" non sparisce tra un giro e l'altro: o porta la sua risposta, o resta elencata. Una divergenza che sta nel design system si elenca, non si corregge.
 
 ## Formati di uscita
 

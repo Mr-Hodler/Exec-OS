@@ -20,9 +20,25 @@ npm i axe-core@<versione>                                # per a11y_axe.py
 | --- | --- | --- |
 | `monkey.py [azioni] [seme]` | Centinaia di azioni a caso su desktop e telefono, raccoglie gli errori di pagina | Resilience |
 | `offline.py` | Rete che cade durante una modifica sul telefono: la modifica non deve perdersi | Resilience, Devices & offline |
-| `a11y_axe.py` | Accessibilità WCAG 2.2 AA su ogni rotta, desktop e telefono | Accessibility |
+| `a11y_axe.py` | Accessibilità WCAG 2.2 AA su ogni rotta, desktop e telefono; gli esiti che il motore non sa decidere escono come `look`, contati | Accessibility |
+| `overlap.py` | Testo coperto, controllo non cliccabile, testo tagliato o accorciato senza modo di leggerlo | Visual checks |
+| `contrast_on_image.py` | Contrasto del testo su immagini e gradienti, sui pixel, per tema e lingua | Visual checks, Accessibility |
+| `layout.py [fold] [reflow] [focus] [images]` | Pixel sopra la piega sul telefono; scorrimento orizzontale a 320 px; focus visibile e non nascosto; immagini rotte e sfondi con significato senza nome | Visual checks, Devices & offline |
+| `computed_tokens.py` | Stile calcolato di testi e controlli contro i token e le regole di contesto del progetto | Design system |
+| `state_pairs.py` | Coppie di stati: differenza di colore, anche con i deficit della visione simulati, e non solo colore | Design system |
+| `token_sources.py` | Due fonti di token in forma comune: solo da una parte, valore diverso, nome diverso stesso valore | Source comparison |
+| `shown_logic.py` | Azioni mostrate contro la tabella stato e azioni; contatori contro il seme; albero di accessibilità fissato | Coverage & states |
+| `route_coverage.py [registro] [--record]` | Rotte reali contro mappa documentata e config; `routes per role: covered N of M`; storia | Coverage & states |
+| `i18n_keys.py` | File dei messaggi: chiavi mancanti, vuote, non tradotte, segnaposto diversi, glossario | Texts & languages |
+| `visual_review.py shots / check` | Ogni schermata fotografata, e la prova che ogni voce della checklist ha il suo esito | Visual review |
+| `design_parity.py shots / check` | Disegno e rotta affiancati in una immagine, e le quattro domande per coppia | Design parity |
+| `round_close.py [add ...]` | Il record di ogni giro e il verdetto del criterio di chiusura | Closing criterion |
+
+`_visual.py` è il modulo comune degli script visivi (le viste, il registro, il lettore PNG, i calcoli di colore); non si lancia.
 
 Oltre a questi, i modi Usability, Onboarding, Features & formats, Devices, Business rules e Performance si guidano con Playwright direttamente (navigazione, clic, tocchi, misure dei tempi e dei Core Web Vitals, viewport diversi), seguendo i rispettivi reference. Il config dà URL, rotte, ruoli e tipi di utente che servono a tutti.
+
+**Esiti.** `ok` passato, con la misura. `FAIL` un candidato: passa dalla verifica. `look` un caso da guardare: contato, mai scartato, con la sua risposta nella revisione visiva. `DECIDE` una divergenza che sta nel design system: la decide il proprietario. Un controllo che il config non rende eseguibile esce come `FAIL not checked`, non come passato. Ogni script esce con 1 se ha un `FAIL` o un `DECIDE`.
 
 ## Lanciare
 
@@ -31,6 +47,22 @@ KIT_CONFIG=kit.config.json python3 monkey.py 300 21
 KIT_CONFIG=kit.config.json python3 offline.py
 KIT_CONFIG=kit.config.json python3 a11y_axe.py
 ```
+
+Un giro visivo completo, nell'ordine (`closing-criterion.md`):
+
+```
+rm -f kit-ledger.jsonl                                   # il registro delle viste, nuovo a ogni giro
+for s in overlap.py contrast_on_image.py layout.py computed_tokens.py state_pairs.py shown_logic.py; do
+  KIT_CONFIG=kit.config.json python3 $s; done
+KIT_CONFIG=kit.config.json python3 i18n_keys.py
+KIT_CONFIG=kit.config.json python3 token_sources.py
+KIT_CONFIG=kit.config.json python3 design_parity.py shots     # poi le risposte, poi: design_parity.py check
+KIT_CONFIG=kit.config.json python3 visual_review.py shots     # poi le risposte, poi: visual_review.py check
+KIT_CONFIG=kit.config.json python3 route_coverage.py --record
+KIT_CONFIG=kit.config.json python3 round_close.py add --date <AAAA-MM-GG> --automatic complete --review complete --coverage <N>/<M> --findings security-findings.json --env "<sistema, browser>"
+```
+
+`KIT_ROUTES=/a,/b` limita gli script visivi a quelle rotte (una corsa parziale resta parziale nella copertura). `KIT_LEDGER=<file>` sposta il registro.
 
 ## Il blocco sul bersaglio
 
@@ -51,11 +83,11 @@ Il controllo sull'indirizzo di partenza non basta: una copia locale il cui front
 
 - **Col browser** (`monkey.py`, `offline.py`): passano le richieste agli host di `app_url` e `api_url`, e le sole `GET` verso gli host elencati in `external_hosts` nel config (font, una CDN, i file statici di un fornitore di identità). Ogni altra richiesta, websocket compresi, è bloccata, contata ed elencata a fine esecuzione per host e metodo. La navigazione della pagina principale verso un host che non è un bersaglio è bloccata qualunque sia il metodo. Una richiesta bloccata verso un host di `production_hosts` si stampa come `the test copy calls production: <host>` e fa finire la prova con un fallimento: è un problema da riportare, non rumore.
 - **HTTP da Python** (`offline.py`, attraverso `http()` di `_common.py`): solo verso un host bersaglio. Un redirect verso un altro host, e qualunque redirect su una richiesta che non è `GET` o `HEAD`, è rifiutato e stampato con lo stato e l'host di destinazione.
-- **Sola lettura** (`a11y_axe.py`): carica solo pagine, quindi blocca soltanto la navigazione principale verso un altro host, e la elenca.
+- **Sola lettura** (`a11y_axe.py` e tutti gli script visivi): caricano solo pagine, quindi bloccano soltanto la navigazione principale verso un altro host, e la elencano.
 
 La lista in uscita a fine esecuzione è la prima cosa da leggere (`pentest-ops/references/local-copy-setup.md`, "Dopo ogni esecuzione").
 
-`a11y_axe.py` è di sola lettura e non passa dal blocco sull'host, per scelta: legge le pagine senza scrivere, e può girare contro l'indirizzo vero.
+`a11y_axe.py` e gli script visivi sono di sola lettura e non passano dal blocco sull'host, per scelta: leggono le pagine senza scrivere. Quello che iniettano (uno stile che nasconde il testo per la misura, due campioni di colore) resta nella pagina aperta dal kit e sparisce con lei. `i18n_keys.py`, `token_sources.py`, `route_coverage.py` e `round_close.py` non aprono nemmeno il browser: leggono file.
 
 ## Le attese
 
@@ -78,6 +110,43 @@ Nessuna prova col browser dorme a tempo fisso per dare all'app il tempo di arriv
 | `offline.sync_ms` | 30000 | La scadenza, in millisecondi, perché la modifica arrivi al server dopo il ritorno della rete. |
 
 La chiave `settle_ms` dentro il blocco `versions` è un'altra: vale per le prove su versioni e ritorno di `pentest-ops`.
+
+## Config degli script visivi
+
+Tutte facoltative, con il valore usato se mancano. Le rotte: `"#nome"` cambia l'hash (un'app a pagina singola), ogni altra è un percorso sotto `app_url` (`go()` in `_common.py`).
+
+| Chiave | Se manca | Cosa |
+|---|---|---|
+| `viewports` | desktop 1440x900, telefono 390x844 | Nome e misure di ogni viewport: `width`, `height`, `mobile`, `scale`. |
+| `themes` | nessuno | Elenco: `name`, `color_scheme` (`light` o `dark`), `init_js`. Li ripetono `contrast_on_image.py`, `computed_tokens.py`, `state_pairs.py`, `visual_review.py`. |
+| `languages` | nessuna | Elenco: `code`, `locale`, `route` (come `"/de{route}"`), `init_js`. Le ripetono `overlap.py`, `contrast_on_image.py`, `layout.py reflow`, `visual_review.py`. |
+| `roles.<nome>.routes` | `routes` | Le rotte di quel ruolo: sono la M di `routes per role`. |
+| `roles.<nome>.storage_state` | vuoto | Il file di sessione del ruolo (lo stato salvato da Playwright). Se il file manca, il ruolo esce come `FAIL` e resta scoperto. Un ruolo senza `headers` e senza sessione è il visitatore. |
+| `fixtures` | nessuna | Per rotta, le fixture di stato: `name`, `route` (l'indirizzo di quello stato), oppure `setup_js` e `teardown_js`. Ogni script visivo gira su ognuna. |
+| `page_types` | tutto `default` | Rotta o modello (`"/unit/*"`) verso il tipo di pagina, per le soglie della piega. |
+| `overlap` | | `ignore`, `allow_cover`, `ellipsis_ok`, `clip_ok` (elenchi di selettori, vuoti), `clip_tolerance_px` (2). |
+| `contrast` | | `normal` (4.5), `large` (3.0), `worst_share` (0.02), `selector`, `ignore`. |
+| `layout` | | `main` (`main, [role=main]`), `content` (il primo titolo), `fold_px` (`{"default": 120}`), `fold_max_width` (480), `reflow_width` (320), `reflow_ok`, `focus_max` (60), `focus_ms` (400), `focus_ok`, `meaningful_bg`, `decorative_bg`, `bg_min_px` (48). |
+| `tokens` | non eseguito | `font_families`, `font_sizes`, `colors`, `spacing`, `radii` (un insieme assente non è controllato), `px_tolerance` (0.5), `selector`, `ignore`, `rules` (`only_in`, `never_in`, `must_match`: `design-system-conformance.md`). |
+| `states` | non eseguito | `pairs` (`a` e `b` selettori, o `a_color` e `b_color`; `route`, `role`, `prop`), `route`, `min_delta_e` (20), `min_delta_e_cvd` (10), `deficiencies` (protanopia, deuteranopia, tritanopia), `design_tokens` (`tokens.colors`). |
+| `shown_logic` | non eseguito | `states`, `views`, `counters`, `action_selector` (`button, [role=button], a[data-action]`), `action_attr` (`data-action`), `actions`, `aria_dir`. |
+| `i18n` | non eseguito | `files` (`messages/{lang}.json`), `base` (la prima lingua), `languages` (i codici di `languages`), `same_ok`, `risk_routes` (tutte), `glossary`, `glossary_globs`. |
+| `route_map` | mappa non confrontata | `glob`, `base`, `strip`, `drop_segment`, `param`, `regex`, `ignore`, `documented`, `documented_regex`, `roles_expected`, `history`. |
+| `design` | non eseguito | `map` (il file del progetto con le coppie disegno e rotta), `map_regex`, `out` (`design-parity`), `max_height` (6000), `role` (il primo). |
+| `token_sources` | non eseguito | `a`, `b` (`name`, `files`, `format`, `regex`, `strip_prefix`), `wins`, `ignore`. |
+| `visual_review` | | `out` (`visual-review`), `design_system` (il file del design system del progetto), `zoom` (sì). |
+| `rounds` | | `dir` (`rounds`). |
+| `visual_mutation` | | Letto da `test-quality-ops` (`visual_mutation.py`): `checks`, `command`, `mutants`, `timeout_s`. |
+
+**La mappa delle rotte, per un router a file system.** Con le pagine in `src/app/<segmenti>/page.tsx`:
+
+```json
+"route_map": { "glob": "src/app/**/page.tsx", "base": "src/app", "documented": "docs/route-map.md" }
+```
+
+`src/app/(public)/projects/[id]/page.tsx` diventa `/projects/*`: `strip` toglie `/page.tsx`, `drop_segment` toglie il gruppo `(public)`, `param` riconosce `[id]`. Nella mappa documentata la stessa rotta può essere scritta `/projects/:id` o `/projects/[id]`: è la stessa. Per un router dichiarato nel codice si dà `regex`, con l'indirizzo nel primo gruppo, al posto della regola sul percorso.
+
+**Il registro delle viste.** Ogni vista aperta da uno script visivo è una riga JSON in `kit-ledger.jsonl`: script, ruolo, rotta, fixture, viewport, tema, lingua, ferma sì o no. Anche le prove e2e del progetto possono scriverne uno (`{"role": "...", "route": "..."}` per riga): `route_coverage.py` legge i file che riceve.
 
 ## Config
 

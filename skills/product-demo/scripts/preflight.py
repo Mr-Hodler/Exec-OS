@@ -7,8 +7,8 @@
 Checks, in order: Python; the package `playwright`; a Chromium it installed (the headless shell first); on Linux,
 the shared libraries that browser needs, read with ldd, each missing one named with the Debian or Ubuntu package that
 carries it; whether libraries are found only through LD_LIBRARY_PATH (which must then be exported for every run); a
-real launch of the browser on a blank page with the network off; the encoder (ffmpeg, ffprobe) and the three
-encoders the renderer uses (H.264, VP9, GIF). Each line is ok or missing, with the exact command the operator runs.
+real launch of the browser on a blank page with the network off; the encoder (ffmpeg, ffprobe), the encoders the
+renderers use (H.264, VP9, GIF, AAC) and the two loudness filters of a film. Each line is ok or missing, with the exact command the operator runs.
 Exit 0 when everything is there, 1 otherwise.
 """
 from __future__ import annotations
@@ -108,15 +108,21 @@ def main() -> None:
             fine, why = False, "the launch did not answer in 90 s"
         say(fine, "the browser starts headless, with the network off" + ("" if fine else f": {why}"), "fix the lines above, then run this again")
     ff, fp = shutil.which("ffmpeg"), shutil.which("ffprobe")
-    say(bool(ff), "ffmpeg (the encoder of render_clip.py)", "install ffmpeg from the system's packages (apt-get install ffmpeg, brew install ffmpeg); without it render_clip.py leaves the frames and prints the commands")
+    say(bool(ff), "ffmpeg (the encoder of render_clip.py and render_film.py)", "install ffmpeg from the system's packages (apt-get install ffmpeg, brew install ffmpeg); without it render_clip.py leaves the frames and prints the commands, and render_film.py stops")
     say(bool(fp), "ffprobe (reads what was rendered)", "it comes with ffmpeg")
     if ff:
         try:
             enc = subprocess.run([ff, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=30).stdout
         except (OSError, subprocess.TimeoutExpired):
             enc = ""
-        for name, what in (("libx264", "H.264 for the MP4"), ("libvpx-vp9", "VP9 for the WebM"), (" gif ", "GIF")):
+        for name, what in (("libx264", "H.264 for the MP4"), ("libvpx-vp9", "VP9 for the WebM, and for the all-intra ambient video of a film"), (" gif ", "GIF"), (" aac ", "AAC for the sound of a film")):
             say(name in enc, f"the encoder {name.strip()} ({what})", "an ffmpeg build with it (the system's full ffmpeg package)")
+        try:
+            flt = subprocess.run([ff, "-hide_banner", "-filters"], capture_output=True, text=True, timeout=30).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            flt = ""
+        for name, what in ((" loudnorm ", "normalises the music of a film to -16 LUFS"), (" ebur128 ", "measures the loudness of what was rendered")):
+            say(name in flt, f"the filter {name.strip()} ({what})", "an ffmpeg build with it (the system's full ffmpeg package)")
     print(f"\n{'everything is here' if not bad else f'{bad} thing(s) missing'}: nothing was installed by this script")
     sys.exit(1 if bad else 0)
 

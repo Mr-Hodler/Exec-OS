@@ -164,11 +164,12 @@
   {
    "n": "product-demo",
    "g": "Market",
-   "q": "How do I show the product in use, or the choice about it, before or beside the real thing?",
+   "q": "How do I show the product in use, or the choice about it, before or beside the real thing, as a page, a clip or a film?",
    "reach": [
     "A customer, a partner or an investor has to see the product do something, and it is not ready to be shown live",
     "Two ways of building the same thing have to be tried side by side by the people who decide, on the real design",
     "Marketing needs a ten-second clip of a new feature for a post, in the right aspect, without waiting for a video team",
+    "One audience has to understand in a minute why the product serves it: a film for a direct send, a site or an ad",
     "A team has to decide which product to build, and slides of text do not settle it",
     "You need scenarios a person can play, pause and scrub, not a recorded video",
     "Someone asks what exists today and what is still the target",
@@ -206,7 +207,8 @@
     "A switch between the target product and what is built today, with a status per scenario",
     "Clip: one feature in six to twenty seconds, rendered to MP4, GIF and poster, stamped with the feature's state, with the facts sheet marketing writes from",
     "Direction: a paged decision deck, one question, chapters that each end in a decision, objections with their answers, wireframes of patterns with sources",
-    "One data file and one self-contained page, in the product's own design system"
+    "One data file and one self-contained page, in the product's own design system",
+    "Film: one audience, one sentence to leave, 30 to 90 seconds, from an outline approved before any render; a clip per USP, only the formats and languages the brief names"
    ],
    "rule": "<b>Everything simulated says so, and a feature that is not released is never shown as released.</b> The stamp follows the state read at the code host and cannot be switched off; what is built today is never left out for an outside audience.",
    "feeds": [
@@ -708,7 +710,8 @@
    "reach": [
     "Coverage is high and bugs still reach production",
     "A calculation or a transformation is tested with a handful of examples",
-    "You need to know which parts of the code no test would defend"
+    "You need to know which parts of the code no test would defend",
+    "The visual tests are pixel diffs that would approve a wrong baseline forever"
    ],
    "nf": [
     {
@@ -727,7 +730,9 @@
    "gives": [
     "Surviving mutants: the defects no test noticed",
     "Properties that should hold over generated inputs",
-    "Coverage read honestly, with the test that would close each weakness"
+    "Coverage read honestly, with the test that would close each weakness",
+    "Visual mutants: interface defects injected on purpose, killed or survived",
+    "Routes and roles touched by the end-to-end tests, tracked over time"
    ],
    "rule": "<b>Never weakens a test to make it pass.</b> Coverage is not a quality score by itself; every weakness carries a reproducible proof.",
    "feeds": [
@@ -741,7 +746,9 @@
    "reach": [
     "The application has to be tried end to end before a launch",
     "Onboarding, empty states or the phone layout have never been looked at as a user would",
-    "Product, marketing or support want a prioritised list of what to improve"
+    "Product, marketing or support want a prioritised list of what to improve",
+    "The automatic run is all green and the screens still look wrong",
+    "The app has to match its design system and its design files"
    ],
    "nf": [
     {
@@ -764,9 +771,11 @@
    "gives": [
     "Every feature exercised with real clicks and taps, on desktop and phone",
     "Usability, accessibility, performance and resilience findings with evidence",
-    "A prioritised list of improvements"
+    "A prioritised list of improvements",
+    "Visual checks by script: covered or clipped text, contrast on photos, tokens used in the wrong place, states that look alike, actions shown on the wrong state",
+    "A visual review of every screen, design parity side by side, and routes covered per role"
    ],
-   "rule": "<b>On a test copy, never in production.</b> Success, time and errors are measured, not guessed.",
+   "rule": "<b>On a test copy, never in production.</b> An automatic green does not close a round: two complete rounds in a row with no High or Critical defect do.",
    "feeds": [
     "engineering-report",
     "Founder-OS product-manager"

@@ -21,6 +21,7 @@ Ogni campo con valori ai bordi: vuoto, spazi, zero, negativo, enorme, con caratt
 - **Lingue**: cambia lingua, controlla che non resti testo non tradotto, che le stringhe non siano tagliate (il tedesco è più lungo), che l'ordine delle parole regga.
 - **Date, numeri, valute**: formato locale (1.000,50 vs 1,000.50), fuso orario (una scadenza alle 23:00 di che fuso?), prima giornata della settimana.
 - **Direzione del testo** se il prodotto punta a lingue da destra a sinistra.
+- **Eseguito, non solo guardato**: chiavi mancanti, vuote, non tradotte e segnaposto diversi con `i18n_keys.py`; testo coperto, tagliato e trabocco in ogni lingua con gli script visivi; il glossario del progetto su tutti i file (`texts-and-languages.md`).
 
 ## Consegna
 

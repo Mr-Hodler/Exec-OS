@@ -49,7 +49,7 @@ Nineteen skills, split by job and by reader.
 | --- | --- | --- | --- |
 | **investor-pitch-ops** | The pitch for capital | Teaser, investor deck, investment memo, credit memo for a bank, business plan, grant application, instrument note, waterfall memo. Modes: company, asset or vehicle (lender lens), real estate (mirrored from RealEstate-OS) | investors, lenders, juries |
 | **collateral-pitch-ops** | The pitch for the market | Sales deck, one-pager, product deck, ROI calculator, partner deck, integration brief, press kit, launch page | customers, partners, press |
-| **product-demo** | The product shown before, or beside, the real thing | Four modes from one engine and a data file. Prototype: a clickable prototype that keeps state, with walkthroughs that play by themselves, alone or as two to four ways of building the same thing compared like for like on real screens, with the facts for whoever decides. Clip: one feature in six to twenty seconds, rendered to MP4, GIF and poster in the aspect each channel needs, stamped with the feature's state as read at the code host, handed to marketing as a feature kit. Real screens from the design tool or a build, a stage for hardware, generated media only on the owner's yes. Demonstration: the product in use, simulated: scenarios played on a timeline over a map, an app screen or a service flow, with how it works, why it matters, a comparison, and a switch between the target product and what is built today. Direction: a paged decision deck, one question, chapters that each end in a decision, comparisons, objections with their answers, wireframes of patterns with sources | customers, partners, investors; a team that must decide |
+| **product-demo** | The product shown before, or beside, the real thing | Five modes from one engine and a data file. Film: one audience understands in 30 to 90 seconds why the product serves it, from an outline approved before any render, with a clip per USP and only the formats and languages the campaign brief names. Prototype: a clickable prototype that keeps state, with walkthroughs that play by themselves, alone or as two to four ways of building the same thing compared like for like on real screens, with the facts for whoever decides. Clip: one feature in six to twenty seconds, rendered to MP4, GIF and poster in the aspect each channel needs, stamped with the feature's state as read at the code host, handed to marketing as a feature kit. Real screens from the design tool or a build, a stage for hardware, generated media only on the owner's yes. Demonstration: the product in use, simulated: scenarios played on a timeline over a map, an app screen or a service flow, with how it works, why it matters, a comparison, and a switch between the target product and what is built today. Direction: a paged decision deck, one question, chapters that each end in a decision, comparisons, objections with their answers, wireframes of patterns with sources | customers, partners, investors; a team that must decide |
 | **data-room-ops** | The library and the examination counter | The data room for one subject, from any source; gaps against a named checklist; DD answers from evidence; the FAQ; grant annexes; audit evidence; every disclosure logged. Profiles: company, real estate, asset | whoever examines you |
 | **partnership-ops** | The partner deal desk | A partner deal from agreed terms to live and reviewed: one folder per partner (terms sheet with a source for every term, Q&A, model, agreements), the draft checked against the terms clause by clause with the conflicts listed for Legal, KYB, the executive memo and approvals, signature, launch, payouts against the model, dated obligations, the periodic review, amendments. A Partner desk workbook and a verification pass before anything leaves | you, Legal, Finance, the approvers |
 | **investor-management-ops** | The investor relations desk | Investor and lender list, fit scoring, outreach, the raise as a CRM pipeline, prospect updates, board pack and investor letter | investors and lenders, before and after |
@@ -64,8 +64,8 @@ Nineteen skills, split by job and by reader.
 | **functional-hr-ops** | The team architect | Org design, team operations, workforce planning, hiring, org rollout; the Organization Model workspace-ops mirrors | you |
 | **security-audit-ops** | The CSO desk, at rest | Read-only audit of code and configuration, agnostic and safe on any repo: SAST, dependencies and licences and SRI and unpinned Actions and typosquatting, secrets across the whole git history, Cloudflare and GitHub and DNS configuration, AI app. Owns the shared finding engine (CVSS v4.0, reproducible proof, file and line, fix and covering test, top three first, non-technical summary) | you, before an examiner or an attacker finds it |
 | **pentest-ops** | The CSO desk, live attacks | Tests a running system you own, with your go: perimeter and API penetration test (recon, tokens and JWT, IDOR, CSRF and CORS, injection, limits), with a config-driven kit. Production read-only, full attacks only on a local copy | you, on your own systems |
-| **app-quality-ops** | The CSO desk, the product under real use | Exercise the whole running app like a user, every angle: GUI, onboarding, every feature, formats and import/export, device and browser matrix, online and offline, business rules, performance, accessibility, resilience, customer-feedback scenarios, a prioritised improvements list. On a test copy | you, product, marketing, support, customer success |
-| **test-quality-ops** | The CSO desk, on the tests | Whether the test suite would catch a defect, not just run green: mutation testing, property-based testing for calculations, coverage read honestly | you |
+| **app-quality-ops** | The CSO desk, the product under real use | Exercise the whole running app like a user, every angle: GUI, onboarding, every feature, formats and import/export, device and browser matrix, online and offline, business rules, performance, accessibility, resilience, customer-feedback scenarios, a prioritised improvements list. On a test copy Visual checks by script (covered or clipped text, contrast on photos, tokens in the wrong place, states that look alike, actions on the wrong state), a visual review of every screen, design parity, routes per role; a round closes after two clean rounds in a row | you, product, marketing, support, customer success |
+| **test-quality-ops** | The CSO desk, on the tests | Whether the test suite would catch a defect, not just run green: mutation testing, property-based testing for calculations, coverage read honestly; visual mutation (interface defects injected on purpose must be caught) and route coverage | you |
 
 **Who writes, who files, who sends.** The two pitch skills write. data-room-ops files and answers examiners. investor-management-ops sends and keeps the relationship. engineering-report reports what the repository and the platforms hold, security included, and never changes the code, nor the state of anything it reads. None of them decides strategy, the product, prices or terms: that is Founder-OS (the terms of a round are `funding-round-ops` and the SHA and cap table `corporate-legal`, both here in the legal desk; what the product should be and its version number are `product-design` and `product-manager`).
 
@@ -133,11 +133,11 @@ Exec-OS/                                 # repo root = the plugin AND the market
 ├── knowledge/                           # RealEstate-OS knowledge, mirrored (MIRROR.json records the commit)
 ├── assets/                              # the cover and the social preview, generated by scripts/build_hero.py
 ├── guide/exec-os-explorer.html          # the manual
-├── scripts/                             # build.py, build_hero.py, sync_re_mirror.py, explorer/
+├── scripts/                             # build.py, build_hero.py, build_handbook.py, sync_re_mirror.py, explorer/
 ├── skills/
 │   ├── investor-pitch-ops/              # formats, readers, modes/ (company, asset), real-estate/ (mirror), build-notes (mirror)
 │   ├── collateral-pitch-ops/            # formats, readers
-│   ├── product-demo/                    # data-schema, demonstration, direction, clips, prototype, sources-and-connectors, media-generation; scripts/ (build_demo, render_clip)
+│   ├── product-demo/                    # data-schema, demonstration, direction, clips, prototype, film, film-outline, film-engine, sources-and-connectors, media-generation; scripts/ (build_demo, render_clip, render_film)
 │   ├── data-room-ops/                   # canonical-structure, sync, audit, checklists, packaging, qa-and-evidence, real-estate/ (mirror), templates/dataroom (mirror)
 │   ├── investor-management-ops/         # investor-sourcing-and-outreach, reporting
 │   ├── partnership-ops/                 # folder-and-files, contract-check, executive-memo, model-and-pricing, communication-pack, operate-and-review; scripts/ (build_partner_model)
@@ -152,12 +152,12 @@ Exec-OS/                                 # repo root = the plugin AND the market
 │   ├── functional-hr-ops/
 │   ├── security-audit-ops/              # repo-detection, code-sast, dependencies, secrets, infra-config, ai-app, threat-model, attack-surface, scanner-triage, ci-pr-review + shared engine
 │   ├── pentest-ops/                     # scope-and-consent, perimeter, tokens-jwt, authz-idor, csrf-cors, injection, limits; scripts/ (the kit)
-│   ├── app-quality-ops/                 # usability, onboarding, features-and-formats, devices-and-offline, business-rules, performance, resilience, customer-feedback, improvements; scripts/
-│   └── test-quality-ops/                # mutation, property-based, coverage + shared engine
+│   ├── app-quality-ops/                 # usability, visual-checks, design-system-conformance, visual-review, design-parity, coverage-and-states, texts-and-languages, closing-criterion, onboarding, features-and-formats, devices-and-offline, business-rules, performance, resilience, customer-feedback, improvements; scripts/
+│   └── test-quality-ops/                # mutation, property-based, coverage, visual-mutation, visual-assertions + shared engine; scripts/ (visual_mutation)
 ├── THIRD-PARTY.md                       # provenance and licences of adapted security and legal content
 ├── dist/                                # one .skill package per skill, built by scripts/build.py
 ├── _OLD/                                # retired skills, kept for history (investor-ops, split in v0.8.0)
-├── README.md · SETUP.md · CHANGELOG.md · CONTRIBUTING.md · LICENSE
+├── README.md · HANDBOOK.md · SETUP.md · CHANGELOG.md · CONTRIBUTING.md · LICENSE
 ```
 
 Each `.skill` file in `dist/` is the packaged zip: SKILL.md, its references, and the shared `standards/`, `knowledge/` and `guide/`.
@@ -218,7 +218,9 @@ MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Aron Clementi.
 
 ---
 
-## The manual
+## The handbook and the manual
+
+**[HANDBOOK.md](HANDBOOK.md)** is the reference to open just before running a skill: one entry per skill with the question it answers, when not to use it, what it reads, what you get back, the rule that makes it different and who uses the result. It is generated from the same data as the explorer, and the check fails if it goes stale.
 
 **Download [`guide/exec-os-explorer.html`](./guide/exec-os-explorer.html) and open it in a browser.** GitHub shows HTML as source, so use the download button. One self-contained file, no dependencies, and it ships inside every skill package.
 

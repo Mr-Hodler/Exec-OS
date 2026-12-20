@@ -5,7 +5,7 @@ La prima impressione e i percorsi completi. Dove gli utenti si fermano, si perdo
 ## Primo avvio e onboarding
 
 - **Account nuovo, zero dati**: cosa vede chi entra la prima volta. Un'app vuota che non dice cosa fare perde l'utente qui.
-- **Stati vuoti**: ogni lista, tabella, dashboard senza dati deve spiegare cosa sono e come riempirli, non mostrare il vuoto.
+- **Stati vuoti**: ogni lista, tabella, dashboard senza dati deve spiegare cosa sono e come riempirli, non mostrare il vuoto. Vuoto, errore, molte righe e varianti di configurazione si dichiarano come fixture di stato nel config, e ogni pagina gira su ognuna (`coverage-and-states.md`).
 - **Completamento onboarding**: i passi per arrivare al primo valore (il primo "aha"). Conta quanti passi, quanti campi, quante decisioni prima di combinare qualcosa di utile.
 - **Permessi e richieste**: notifiche, posizione, fotocamera chiesti al momento giusto e spiegati, non tutti all'avvio.
 
