@@ -15,7 +15,7 @@ description: >-
 
 # investor-pitch-ops
 
-The **author of everything that asks for capital**. It turns decisions already taken (strategy and numbers in Founder-OS, the model of an asset, a real estate business plan) into documents an investor or a lender can read, check and act on. It writes; `data-room-ops` files; `investor-management-ops` drafts the outreach, and the user sends.
+The **author of everything that asks for capital**. It turns decisions already taken (strategy and numbers in Founder-OS, the model of an asset, a real estate business plan) into documents an investor or a lender can read, check and act on. It writes; `data-room-ops` files; `investor-relations-ops` drafts the outreach, and the user sends.
 
 It **does not decide anything**: not the price, the plan, the structure or the terms. A gap in substance goes back to the skill that owns it.
 
@@ -100,7 +100,7 @@ Generate **one document per request**, never the whole catalogue. **A format not
 ## When NOT to use
 
 - **Customer, partner or press material** (sales deck, one-pager, product deck, ROI calculator, partner deck, press kit): `collateral-pitch-ops`.
-- **Board pack, investor letter, investor list, outreach, the CRM**: `investor-management-ops`.
+- **Board pack, investor letter, investor list, outreach, the CRM**: `investor-relations-ops`.
 - **Data room, DD answers, FAQ, grant eligibility and annexes**: `data-room-ops`.
 - **Strategy, prices, the plan, the model of a company**: Founder-OS. **Valuation, term sheet, SAFE, convertible loan**: `funding-round-ops`. **SHA, cap table**: `corporate-legal`.
 - **Evaluating someone else's deal**: Investor-OS.

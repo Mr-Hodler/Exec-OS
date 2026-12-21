@@ -1,6 +1,6 @@
 # Setup
 
-Exec-OS is configuration-driven. Every skill reads `.exec-os-config.yml` **first**, before doing any work. Set that file up once and the seven skills share it.
+Exec-OS is configuration-driven. Every skill reads `.exec-os-config.yml` **first**, before doing any work. Set that file up once and every skill shares it.
 
 ## 1. Connect your platform
 
@@ -12,8 +12,6 @@ Exec-OS is configuration-driven. Every skill reads `.exec-os-config.yml` **first
 ## 2. Configure `.exec-os-config.yml`
 
 The committed file is a **template** with placeholders: it holds no name, no path and no account of yours. Your real values live in `.exec-os-config.local.yml`, which git ignores and every skill prefers. Two keys are worth setting on day one: `workspace_ops.connector_scope` (a connector with no entry is not scanned) and `outreach.crm_location` (beside the room, never inside a folder that gets shared).
-
-The committed file is a **template**. For machine-specific absolute paths or anything you would rather not commit, copy it to `.exec-os-config.local.yml` (gitignored); skills prefer the local file when present.
 
 Key sections:
 
@@ -62,7 +60,7 @@ Sync the latest documents, including these attachments. # data-room-ops
 Prep a seed-stage data room for SICTIC investors.      # data-room-ops
 Write the bank teaser for the screen project.          # investor-pitch-ops
 Write the sales deck from my Founder-OS project.       # collateral-pitch-ops
-Build an investor list and score it.                   # investor-management-ops
+Build an investor list and score it.                   # investor-relations-ops
 Write the technical dossier of this repository.        # engineering-report
 Send a dev status update on the product.               # engineering-report
 Explain milestone M2: what it was for, what changed.   # engineering-report

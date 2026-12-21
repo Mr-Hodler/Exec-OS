@@ -276,7 +276,7 @@ This skill reports **what is built and what runs**. It decides nothing about the
 | Founder-OS `product-legal` · `ip-legal` | The dossier states where personal data lives and flows, which third parties receive it and which licences the dependencies carry. A finding about any of them is offered to them; the legal judgement is theirs |
 | `data-room-ops` | Receives **the outside copy** and the external build of the page, files them under product and technology and answers a technical due diligence from them. Never the internal dossier, the security register or the internal page; it gates everything else by sensitivity |
 | `investor-pitch-ops` · `collateral-pitch-ops` | Read the state table for "what exists today" and the product deck. A claim in a deck never goes beyond that table |
-| `investor-management-ops` | The board pack reads the outside copy of the latest status update for what shipped and what is next |
+| `investor-relations-ops` | The board pack reads the outside copy of the latest status update for what shipped and what is next |
 | `workspace-ops` | Organizes the folders around the product. Superseded copies are marked or archived, never deleted, in both |
 
 **In a Founder-OS project** only the outside copy is filed: `03-product/technical-dossier`, with that project's changelog block on top, and the external page as `system-view`; each with one row in `START-HERE` and its previous copy in `_OLD/`. The internal dossier, the security register and the internal page stay in the product's internal folder, outside the project, where no skill syncs. Explain documents and verticals live in the repository only.

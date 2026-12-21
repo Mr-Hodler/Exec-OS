@@ -30,7 +30,7 @@ Everything else that deserves a reply goes in `✍️ Candidate a bozza`, number
 - **Never sent.** The person reviews and sends.
 - A draft that quotes a figure about money or a commitment carries one line in the briefing: the figure is the person's to check before sending.
 - A draft to someone who is a lead in the company's lead pipeline (Founder-OS `gtm-bd`) is noted as a `drafted` touch where that pipeline is connected.
-- A message to a partner about a deal is `partnership-ops`' to write, and one to an investor is `investor-management-ops`': here it is a candidate that names that skill, never an automatic draft.
+- A message to a partner about a deal is `partnership-ops`' to write, and one to an investor is `investor-relations-ops`': here it is a candidate that names that skill, never an automatic draft.
 
 ## Checks for this file
 

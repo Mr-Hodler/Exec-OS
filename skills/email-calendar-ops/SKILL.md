@@ -28,8 +28,8 @@ The method for running a person's mail and calendar together, because most of wh
 | The method: triage, briefing, the week ahead, drafts, clean-up, filing, the document vault, the privacy pass, unsubscribes and source rules, the run log | Anything about the person: accounts, calendars, folders, senders, people, open matters, decisions already taken. All of it is in the **profile** |
 | Drafts in the mail client; calendar changes proposed | Sending, forwarding, answering invitations, creating or moving events without a yes, paying |
 | Proposing client rules and unsubscribes | Applying them without a yes |
-| | A partner deal and what is written to a partner about it (`partnership-ops`), investors and what is written to them (`investor-management-ops`), legal dates (the `Calendar` of `corporate-legal`), contracts found in the mail (`contract-ops`) |
-| | Recorded calls (Founder-OS `call-ops`), a lead's relationship and touches (Founder-OS `gtm-bd`, its lead pipeline), the company's dated plans (Founder-OS `roadmap-ops`), tax figures (Founder-OS `financial-planning`) |
+| | A partner deal and what is written to a partner about it (`partnership-ops`), investors and what is written to them (`investor-relations-ops`), legal dates (the `Calendar` of `corporate-legal`), contracts found in the mail (`contract-ops`) |
+| | Recorded calls (Founder-OS `call-intake-ops`), a lead's relationship and touches (Founder-OS `gtm-bd`, its lead pipeline), the company's dated plans (Founder-OS `roadmap-ops`), tax figures (Founder-OS `financial-planning`) |
 
 ## The profile: read first, every run
 

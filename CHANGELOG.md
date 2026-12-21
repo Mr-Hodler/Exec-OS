@@ -2,9 +2,11 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [v0.28.0] - 2026-12 - `onboarding-ops`; what may be signed apart; incentive plans that are not equity
+## [v0.28.0] - 2026-12 - names that say what is inside; what may be signed apart; incentive plans that are not equity
 
 **`people-access-ops` is renamed `onboarding-ops`.** The owner did not like the name and could not tell from it what the skill does. Same method, plainer words: it brings a person in, moves them, takes them out, and keeps the list of who can reach what. The workbook is `team-access-register.xlsx`, opening on `Team and access at a glance`; the configuration key is `onboarding_ops`. **It now owns the list of approved AI tools**: the rows of `Systems` of kind `AI tool`, with the highest tier of data that may go in. A contract's AI clause cites that list.
+
+**`investor-management-ops` is renamed `investor-relations-ops`.** It builds the investor list, runs the raise as a pipeline and writes the board pack and the investor letter: that is investor relations, and the name now says so. Same method, same files. In Founder OS, `testing-research-ops` is now `interviews-testing-ops`, `call-ops` is now `call-intake-ops`, and `integration-pipeline` is a mode of `product-manager`: every citation here follows. A scheduled task or a private profile that names an old skill must be updated.
 
 **`contract-ops`: a protection signed apart is not a gap.** A company with a security management system has its people sign the policies apart, and the contract is right to stay short. New `references/protections-signed-apart.md` splits the protections in two. **Contract matter** (confidentiality, IP assignment, restrictions, what continues after the end) lives in a clause, an annex or a stand-alone signed agreement, never in a policy: acknowledging a policy assigns nothing. **House rules** (data protection, AI and tools, systems and devices, policies and training, return and access at the end) may be `elsewhere`, and that is no finding when four conditions hold: the person's acknowledgement can be produced, it names a version and a date, it binds the person to this company, and the version in force is the one acknowledged. The proof is the person's row in the `Training` tab of `onboarding-ops`, never typed twice.
 

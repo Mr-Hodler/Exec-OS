@@ -81,10 +81,10 @@ diligence:
     restricted: "principals/counsel only (employee PII, litigation, key IP)"
   qa_tracker: true          # maintain a Q&A log + access log during a live process
 
-# ── investor-management-ops: investors and lenders ────────────────────────────
+# ── investor-relations-ops: investors and lenders ────────────────────────────
 # Build the target list, score fit, run outreach, track the raise as a pipeline,
 # write the board pack and the investor letter.
-# Full spec: skills/investor-management-ops/references/investor-sourcing-and-outreach.md
+# Full spec: skills/investor-relations-ops/references/investor-sourcing-and-outreach.md
 outreach:
   crm_location: "_internal/Investor_Pipeline"  # beside the room root, never inside a folder that gets shared
   sources:                  # where the investor list is built from (warm network first)
@@ -148,6 +148,19 @@ audit_evidence:
   retain: keep-all          # keep-all: every run is a new dated folder, never overwritten (compliance trail)
   integrity: sha256         # hash each file and the bundle, recorded in manifest.json
   operator: ""              # optional name recorded in the manifest; blank uses the connected user
+
+# ── Private profiles: company facts that never enter a repository ────────────
+# Each key names a private skill (kept outside any repo) whose description declares
+# the profile. Leave empty to be asked once and work with roles.
+legal_desk:
+  profile: ""               # entities, jurisdictions, advisers, signatories, templates (standards/legal-desk.md)
+partnership_ops:
+  profile: ""               # approvers, signatory, entity, folders
+email_calendar_ops:
+  profile: ""               # accounts, calendars, folders, senders, open matters
+onboarding_ops:
+  profile: ""               # company, mail domains, people owner, access owner, security owner, handbook site
+  folder: ""                # where team-access-register.xlsx lives: internal, outside every shared tree
 
 preferences:
   visual_artifact: ask      # always | ask | never  (HTML dashboards / visual maps)

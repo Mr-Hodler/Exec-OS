@@ -20,7 +20,7 @@
 | **Before signing** | term sheet signed and the end of exclusivity noted · diligence answered and the room frozen as shown (`data-room-ops`) · long-form documents agreed, with no open line against the term sheet (counsel) · disclosure against the warranties complete · approvals and waivers collected, and the reserved matters check run: board, shareholders, subscription rights, convertible holders (`corporate-legal`) · signature packet checked, `standards/legal-desk.md` §8 (`contract-ops`) |
 | **Signing** | agreements signed by every party: the executed copies |
 | **Closing** | a subscription form per investor · money received on the account the law requires: the bank's confirmation, amount by amount · shareholders' meeting held: minutes in the required form (`corporate-legal`) · board resolutions and the board's report where required · convertibles converted: notices, set-off, shares issued · the register filing prepared for whoever files it |
-| **After closing** | registration confirmed and money released: the register extract · share register and register of beneficial owners updated (`corporate-legal`) · cap table equal to the register, share for share (`corporate-legal`) · option pool created or increased, grants approved separately · duties on the issue assessed (tax adviser) · dated obligations on the calendar · room archived and executed copies filed (`data-room-ops`, `contract-ops`) · investors moved to regular reporting (`investor-management-ops`) |
+| **After closing** | registration confirmed and money released: the register extract · share register and register of beneficial owners updated (`corporate-legal`) · cap table equal to the register, share for share (`corporate-legal`) · option pool created or increased, grants approved separately · duties on the issue assessed (tax adviser) · dated obligations on the calendar · room archived and executed copies filed (`data-room-ops`, `contract-ops`) · investors moved to regular reporting (`investor-relations-ops`) |
 
 This skill prepares and tracks. **It files nothing, moves no money and signs nothing** (`standards/safe-operation.md` R2): each of those steps has a human owner.
 
@@ -38,7 +38,7 @@ This skill prepares and tracks. **It files nothing, moves no money and signs not
 | `corporate-legal` | every dated obligation the documents create, as rows of `Calendar` with an owner and a lead time: information rights deadlines, board meeting rhythm, warranty notice and claim limits, vesting dates, maturities and conversion windows still open, the term of the shareholders agreement |
 | `contract-ops` | the executed copies and side letters, for `contract-register.xlsx` |
 | `data-room-ops` | the room as shown, the disclosure and the executed set: the archived closing set, evidence of what was disclosed |
-| `investor-management-ops` | the investors, their amounts and their information rights: the reporting list |
+| `investor-relations-ops` | the investors, their amounts and their information rights: the reporting list |
 | Founder-OS `financial-planning`, `investor-pitch-ops` | the amount received and its date; the round as closed. Each owner updates its own file |
 
 A term another skill would otherwise decide again is handed over as decided, with its clause (`standards/legal-desk.md` §8).

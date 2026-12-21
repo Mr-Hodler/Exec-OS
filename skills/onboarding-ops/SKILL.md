@@ -31,7 +31,7 @@ It does not design roles or hire (`functional-hr-ops`), draft a contract or an e
 
 > On any day the company can say who has access to what and why. A newcomer is safe and working in the first week. A leaver has nothing left on the last day.
 
-1. **It never creates, changes or removes an account, a group, a licence or a permission.** It reads whatever is connected, read only, or an export the user hands over. It writes the plan, one action per line, for the administrator to carry out. Then it reads again, and only then is a step `confirmed`. No credential is asked for, read or written (`standards/safe-operation.md` R4). **A secret, an invitation link or a personal phone number never goes into a page, a plan or the register**: the line says where to get it and from whom, by role.
+1. **It never creates, changes or removes an account, a group, a licence or a permission.** It reads whatever is connected, read only, or an export the user hands over. It writes the plan, one action per line, for the administrator. Then it reads again, and only then is a step `confirmed`. No credential is asked for, read or written (`standards/safe-operation.md` R4). **A secret, an invitation link or a personal phone number never goes into a page, a plan or the register**: the line says where to get it and from whom, by role.
 2. **Access follows the role, from the matrix**, never copied from a colleague. Anything outside the matrix is an exception with an owner and an end date.
 3. **Leaving is dated and ordered.** Access is removed in an order that does not lock the company out: ownership of files, mailboxes and shared accounts transferred first, shared secrets rotated, sessions ended, sign-in disabled before the account is deleted. All by the last working day, with the evidence kept.
 4. **The company's own site or handbook is the source of the content.** Policies and trainings are linked with their version, and who completed what is tracked. Nothing is duplicated. With no site, the skill builds the first onboarding page.
@@ -53,7 +53,7 @@ It does not design roles or hire (`functional-hr-ops`), draft a contract or an e
 
 **Nothing about the company is written in this skill.**
 
-- `.exec-os-config.yml` (prefer `.exec-os-config.local.yml`), key `onboarding_ops`: `profile`, the name of a private skill whose description declares a onboarding-ops profile, and `folder`, where the register lives.
+- `.exec-os-config.yml` (prefer `.exec-os-config.local.yml`), key `onboarding_ops`: `profile`, the name of a private skill whose description declares an onboarding-ops profile, and `folder`, where the register lives.
 - **The profile holds**: the company and its mail domains; who owns the desk, by role and name (people owner, access owner, security owner); where the handbook or training site is and who maintains it; the language of pages for staff. Systems, administrators, lead times and targets live in the register, never in the profile.
 - None found: ask once for the company, the folder and the three owners, work with roles, and offer to save the profile as a private skill. Never in a repository.
 - **How a system is read**, in this order: a connector the user connected, read only; an export the administrator hands over; the administrator reading the list out. Never a browser session into an admin console, never a mailbox (`standards/safe-operation.md` R4). The source and the date go to `Systems`, in `Read from` and `Last read`.
@@ -120,7 +120,7 @@ Each is a formula on the opening tab, dated by the register's `As of`, owned by 
 
 | With | What passes |
 |---|---|
-| `contract-ops` | Before day one this skill **reads** the person's row in `contract-register.xlsx`, tab `Contracts` (`Signed`, `Conf`, `IP`, `DP`): not signed, or a protection missing, blocks the account steps. Its `Training` rows prove an `elsewhere` there; its `Systems` rows of kind `AI tool` are the approved list a contract cites. At leaving it asks for the exit documents and the written confirmation that confidentiality and the IP assignment continue |
+| `contract-ops` | Before day one this skill **reads** the person's row in `contract-register.xlsx`, tab `Contracts` (`Signed`, `Conf`, `IP`, `DP`): not signed, or a protection missing, blocks the account steps. This skill's `Training` rows prove an `elsewhere` there; its `Systems` rows of kind `AI tool` are the approved list a contract cites. At leaving it asks for the exit documents and the written confirmation that confidentiality and the IP assignment continue |
 | `functional-hr-ops` | Roles come from its `Organization-Model.md`: `Matrix` uses the same names. Hiring and the goals of the first ninety days are its own: the plan links them |
 | `corporate-legal` | A leaver or mover with signing authority, a bank mandate or an office is reported; it changes `Authority` and `Entities` in `corporate-register.xlsx`, and its `Calendar` |
 | `ip-legal` | Every leaver is reported for `Chain of title` and for the secrets the role could reach (`ip-register.xlsx`, `Secrets`) |

@@ -2,7 +2,7 @@
 
 The reader never changes a fact. It decides **which sections exist**, in what order, and in what vocabulary. Each document has exactly one primary reader, declared in its footer and in its metadata. **A reader switch that does not remove sections should not exist**: every document lists, before writing, what its reader does not get, and the self-check prints that list with the word count before and after.
 
-Existing investors and the board are not here: reporting to people who already invested is `investor-management-ops`. Customers, partners and press are `collateral-pitch-ops`.
+Existing investors and the board are not here: reporting to people who already invested is `investor-relations-ops`. Customers, partners and press are `collateral-pitch-ops`.
 
 ## Equity investor (a prospect)
 

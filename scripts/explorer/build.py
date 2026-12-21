@@ -96,7 +96,7 @@ def main() -> None:
 <title>{d["title"]}</title>
 <style>{css}</style></head><body><div class="wrap">
 <header>
-<h1>{d["h1"]}{f' — <span>{d["h1sub"]}</span>' if d.get("h1sub") else ""}</h1>
+<h1>{d["h1"]}{f': <span>{d["h1sub"]}</span>' if d.get("h1sub") else ""}</h1>
 <p class="sub">{d.get("sub", "")}</p>
 </header>
 <nav>

@@ -1,5 +1,5 @@
 ---
-name: investor-management-ops
+name: investor-relations-ops
 description: >-
   Manages the people who fund a company, a project or an asset, from first contact to years after
   the money arrives: builds the investor and lender list from real sources, scores fit, drafts warm
@@ -13,7 +13,7 @@ description: >-
   the monthly or quarterly investor letter. Never fabricates investor data. Never uses em dashes.
 ---
 
-# investor-management-ops
+# investor-relations-ops
 
 The **investor relations desk** of Exec-OS. Everything that is about **people** who might fund, or already fund, a subject:
 

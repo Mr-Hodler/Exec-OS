@@ -30,7 +30,7 @@ From the mail read in this run: a confirmed registration, a booking (flight, tra
 
 ## 5. Meetings to prepare
 
-External meetings in the horizon (an attendee outside the person's own domains). For each: who, their company, the last thread with them and its date, what is open in it (a question, a document, a promise), the documents attached to the invitation. One line each; the person asks for more with `prepara n`. Where a lead pipeline is connected, the lead's `Next action` is shown beside it (Founder-OS `gtm-bd` owns it); for a partner or an investor, the open points are those of `partnership-ops` or `investor-management-ops`. A recorded call with the same person is linked by its call identifier when Founder-OS `call-ops` has one.
+External meetings in the horizon (an attendee outside the person's own domains). For each: who, their company, the last thread with them and its date, what is open in it (a question, a document, a promise), the documents attached to the invitation. One line each; the person asks for more with `prepara n`. Where a lead pipeline is connected, the lead's `Next action` is shown beside it (Founder-OS `gtm-bd` owns it); for a partner or an investor, the open points are those of `partnership-ops` or `investor-relations-ops`. A recorded call with the same person is linked by its call identifier when Founder-OS `call-intake-ops` has one.
 
 ## 6. The week at a glance
 

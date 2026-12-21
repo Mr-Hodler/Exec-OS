@@ -132,7 +132,7 @@ Before any batch of answers or a FAQ leaves, the pass in `standards/verification
 ## When NOT to use
 
 - **Do not write strategy, numbers, pitches or legal documents.** Founder-OS owns strategy, numbers and legal drafting; `investor-pitch-ops` and `collateral-pitch-ops` own outward documents. This skill collects, checks, packages.
-- **Do not find or manage investors.** Investor lists, scoring, outreach, the CRM, board packs and investor letters are `investor-management-ops`.
+- **Do not find or manage investors.** Investor lists, scoring, outreach, the CRM, board packs and investor letters are `investor-relations-ops`.
 - **Do not reorganize working folders.** That is `workspace-ops`.
 - **Do not give legal advice.** Assemble the evidence and defer the judgment to the legal skill or counsel.
 - **Never delete a file, never include restricted content silently, never claim readiness without naming the checklist and its jurisdiction, never answer without evidence.**

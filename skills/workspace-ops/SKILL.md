@@ -2,8 +2,8 @@
 name: workspace-ops
 description: >-
   Keeps files and workspaces organized across all of a founder's companies and projects. Works
-  across local filesystem, Google Drive, Google Workspace, and Notion. Six safe modes: Scan (read-
-  only inventory, duplicate detection), Advise (suggested fixes plus a replayable dry-run plan, zero
+  across local filesystem, Google Drive, Google Workspace, and Notion. Six safe modes: Scan
+  (read-only inventory, duplicate detection), Advise (suggested fixes plus a replayable dry-run plan, zero
   changes), Deliverable Audit (content-level: overlapping documents, stale pointers, missing
   manifest items, unverified time-bound claims), Standardize (derive a portable file-organization
   standard), Onboarding (scaffold a structure for a new company), Architect (infer the implicit team

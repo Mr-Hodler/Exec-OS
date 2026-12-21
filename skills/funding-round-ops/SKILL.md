@@ -121,7 +121,7 @@ Every document ends with `Next` (at most five lines, each with an owner and a da
 |---|---|---|
 | Founder-OS `financial-planning` | the numbers | This skill reads `financial-plan-<business>.xlsx`: `Use of Funds`, `Dashboard` (cash, burn, runway), `Cash Flow`. It never restates them |
 | `investor-pitch-ops` | the documents that ask for money | It reads the amount and the instrument from `Inputs` into the `ask` block of `pitch-spine.yml`. A valuation appears in its documents only as the range of `Round at a glance` |
-| `investor-management-ops` | investors and the pipeline | At its Term Sheet stage it hands over the document received; this skill returns the state of the terms and never edits the pipeline |
+| `investor-relations-ops` | investors and the pipeline | At its Term Sheet stage it hands over the document received; this skill returns the state of the terms and never edits the pipeline |
 | `data-room-ops` | the room and the diligence answers | It files the agreed documents and, with a go for each, views of the workbook; its Q&A tracker feeds the disclosure against the warranties; at closing it archives the room as the closing set |
 | **`funding-round-ops`** | valuation, instrument, terms, dilution and waterfall, closing | `funding-round-<name>.xlsx` and the documents above |
 | `corporate-legal` | resolutions, articles, registers, the cap table, the calendar | Holders are read from `corporate-cap-table.xlsx` (`Shareholders`, `Option Pool (ESOP)`), signatories from `Authority` of `corporate-register.xlsx`; it runs the reserved matters check before closing. After registration it takes `Cap table after` into the cap table, the meetings into `Resolutions`, the dates into `Calendar` |

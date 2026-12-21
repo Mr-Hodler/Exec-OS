@@ -139,7 +139,7 @@
     },
     {
      "w": "a partner deal or an investor",
-     "o": "partnership-ops, investor-management-ops"
+     "o": "partnership-ops, investor-relations-ops"
     },
     {
      "w": "a contract found in the mail",
@@ -183,7 +183,7 @@
     },
     {
      "w": "sending it and keeping the relationship",
-     "o": "investor-management-ops"
+     "o": "investor-relations-ops"
     },
     {
      "w": "term sheet, SAFE, SHA, cap table",
@@ -198,7 +198,7 @@
    "rule": "<b>No row, no assertion; one story per subject; one reader per document.</b> The intake runs before anything is generated, the claims ledger is shown before writing, and nothing leaves until someone who did not write it has checked it.",
    "feeds": [
     "data-room-ops",
-    "investor-management-ops"
+    "investor-relations-ops"
    ]
   },
   {
@@ -306,7 +306,7 @@
     },
     {
      "w": "finding investors, the CRM, board packs",
-     "o": "investor-management-ops"
+     "o": "investor-relations-ops"
     },
     {
      "w": "reorganizing working folders",
@@ -321,18 +321,18 @@
     "Bootstrap: the room on your platform, from <code>dataroom.canonical_structure</code>, sector overlays applied, idempotent on re-run",
     "Sync: the room updated in place, everything indexed by reference, only approved finals copied, each stamped audience, lens, version, source_skill, sensitivity",
     "Audit: a punch list of blocker, should-fix and nice-to-have, naming the yardstick it graded against",
-    "Fundraise Prep: the access-filtered investor view, an opened access-log entry, and a readiness summary phrased as <i>seed-ready except N items</i>",
+    "Raise or financing prep: the access-filtered investor view, an opened access-log entry, and a readiness summary phrased as <i>seed-ready except N items</i>",
     "DD Support: the Q&amp;A tracker statused answered, partial, missing or N/A, plus the evidence tracker behind it",
     "FAQ: only questions actually asked or known gaps, eight sections, at most 20, sourced, blocked if it contradicts the teaser",
     "Audit Prep: the evidence index, the gap flags, and a readiness percentage per control area"
    ],
    "rule": "<b>Completeness is only ever relative to a named checklist, and the checklist is selected at runtime from the company's jurisdiction.</b> There is no hardcoded default, and every readiness claim and package footer states <code>standard applied: &lt;name&gt;</code>. Grading a founder against another market's list makes them look unprepared to the investors they actually have.",
    "feeds": [
-    "investor-management-ops"
+    "investor-relations-ops"
    ]
   },
   {
-   "n": "investor-management-ops",
+   "n": "investor-relations-ops",
    "g": "Capital",
    "q": "Who could fund this and why, in what order do I reach them, and how do I report to those who did?",
    "reach": [
@@ -463,7 +463,7 @@
     },
     {
      "w": "finding and managing investors",
-     "o": "investor-management-ops"
+     "o": "investor-relations-ops"
     },
     {
      "w": "the data room and diligence answers",
@@ -706,7 +706,7 @@
     "data-room-ops",
     "investor-pitch-ops",
     "collateral-pitch-ops",
-    "investor-management-ops"
+    "investor-relations-ops"
    ]
   },
   {
@@ -1117,28 +1117,28 @@
    "t": "Fit score",
    "e": "sums to 100",
    "d": "Stage 25, sector 20, check size 15, geography 10, portfolio fit 10, value-add 10, warm path 10, tuned per raise. Output is a ranked shortlist with a one-line reason each.",
-   "o": "investor-management-ops"
+   "o": "investor-relations-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Warm vs cold outreach",
    "e": "",
    "d": "Warm before cold, always: the recommended intro path is the named route where one exists. Cold sends are capped by <code>outreach.daily_send_cap</code>, and every touch is logged.",
-   "o": "investor-management-ops"
+   "o": "investor-relations-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Pipeline stage",
    "e": "",
    "d": "Researched, Contacted, Replied, Meeting, Diligence, Term Sheet, Closed or Passed. The snapshot is count by stage, this week's actions, stale contacts to nudge.",
-   "o": "investor-management-ops"
+   "o": "investor-relations-ops"
   },
   {
    "g": "Raising and being examined",
    "t": "Prospect update",
    "e": "",
    "d": "Nurture for investors who have <b>not</b> invested. Updates to those who have are Board and Investor Delivery, which is examination-grade reporting. Easy to get backwards.",
-   "o": "investor-management-ops"
+   "o": "investor-relations-ops"
   },
   {
    "g": "Raising and being examined",
@@ -1151,8 +1151,8 @@
    "g": "Raising and being examined",
    "t": "Board pack",
    "e": "",
-   "d": "Written by investor-management-ops in the existing-investor lens: plan against actual, risks with owners, decisions sought. Filed in the room by data-room-ops, audience-gated, distribution logged.",
-   "o": "investor-management-ops"
+   "d": "Written by investor-relations-ops in the existing-investor lens: plan against actual, risks with owners, decisions sought. Filed in the room by data-room-ops, audience-gated, distribution logged.",
+   "o": "investor-relations-ops"
   },
   {
    "g": "Raising and being examined",
@@ -1536,7 +1536,7 @@
   },
   {
    "id": "the investor tracker",
-   "o": "investor-management-ops",
+   "o": "investor-relations-ops",
    "has": "per investor: thesis, check size, portfolio and conflicts, warm path, source, fit score, stage, next action",
    "not": "an unsourced fact. Unknowns are marked <code>unknown</code>"
   },
@@ -1548,7 +1548,7 @@
   },
   {
    "id": "the board pack",
-   "o": "investor-management-ops",
+   "o": "investor-relations-ops",
    "has": "the authored content and the cadence",
    "not": "the filing, gating and access log, which are data-room-ops"
   },
@@ -2026,19 +2026,19 @@
    "j": "Build the target list, score fit, run outreach, and track the whole raise as a pipeline.",
    "chain": [
     {
-     "s": "investor-management-ops <span style='color:var(--faint)'>Investor List</span>",
+     "s": "investor-relations-ops <span style='color:var(--faint)'>Investor List</span>",
      "h": "one living tracker from <code>outreach.sources</code>, warm network first: type, stage and sector focus, geography, check size, thesis, portfolio and conflicts, warm path, source, status"
     },
     {
-     "s": "investor-management-ops <span style='color:var(--faint)'>Fit and Scoring</span>",
+     "s": "investor-relations-ops <span style='color:var(--faint)'>Fit and Scoring</span>",
      "h": "ranked by <code>outreach.fit_weights</code>, which sum to 100, with a one-line reason per investor and the recommended intro path"
     },
     {
-     "s": "investor-management-ops <span style='color:var(--faint)'>Outreach and Pipeline</span>",
+     "s": "investor-relations-ops <span style='color:var(--faint)'>Outreach and Pipeline</span>",
      "h": "drafted sends and follow-ups on the configured cadence, materials referenced from Founder-OS, the pipeline moved through <code>outreach.pipeline_stages</code>, every touch logged"
     },
     {
-     "s": "investor-management-ops <span style='color:var(--faint)'>Prospect Updates</span>",
+     "s": "investor-relations-ops <span style='color:var(--faint)'>Prospect Updates</span>",
      "h": "short, honest nurture for the warm-but-not-closed: traction since last touch, momentum, round status"
     }
    ],
@@ -2076,7 +2076,7 @@
    "chain": [
     {
      "s": "data-room-ops <span style='color:var(--faint)'>Audit</span>",
-     "h": "run this first: it is the single source of truth on gaps, and Fundraise Prep consumes it rather than recomputing them"
+     "h": "run this first: it is the single source of truth on gaps, and Raise or financing prep consumes it rather than recomputing them"
     },
     {
      "s": "data-room-ops <span style='color:var(--faint)'>Raise or financing prep</span>",
@@ -2087,7 +2087,7 @@
      "h": "ingest the received questionnaire, map every question to evidence in the room, status it, draft answers grounded only in room evidence, gate and log every disclosure"
     },
     {
-     "s": "investor-management-ops <span style='color:var(--faint)'>Board pack</span>",
+     "s": "investor-relations-ops <span style='color:var(--faint)'>Board pack</span>",
      "h": "written here in the existing-investor lens, plan against actual; data-room-ops files it, audience-gated, distribution logged."
     },
     {
@@ -2110,7 +2110,7 @@
     },
     {
      "h": "A competition or a grant is a different examiner",
-     "b": "Not a lighter Fundraise Prep. A jury gets <b>one self-contained document plus named annexes</b>, at a hard deadline, scored against a published weighted rubric and compared with the other submissions. So eligibility is checked before a word is written, the rubric is retrieved at runtime with an absolute date because forms change between cycles, sections are ordered to the criteria in the programme's own vocabulary, and every mandated annex is assembled: a missing one is usually a formal rejection rather than a lost point."
+     "b": "Not a lighter Raise or financing prep. A jury gets <b>one self-contained document plus named annexes</b>, at a hard deadline, scored against a published weighted rubric and compared with the other submissions. So eligibility is checked before a word is written, the rubric is retrieved at runtime with an absolute date because forms change between cycles, sections are ordered to the criteria in the programme's own vocabulary, and every mandated annex is assembled: a missing one is usually a formal rejection rather than a lost point."
     },
     {
      "h": "Diligence writes in one place only",
@@ -2122,11 +2122,11 @@
     "s": [
      [
       "Before replying",
-      "<code>Audit</code>. It names the yardstick and returns the punch list. Fundraise Prep will consume this and will not recompute it."
+      "<code>Audit</code>. It names the yardstick and returns the punch list. Raise or financing prep will consume this and will not recompute it."
      ],
      [
       "Package",
-      "<code>Fundraise Prep</code>: gate by sensitivity, build the access-filtered view, open the access-log entry, and state readiness as <i>seed-ready except N items</i>."
+      "<code>Raise or financing prep</code>: gate by sensitivity, build the access-filtered view, open the access-log entry, and state readiness as <i>seed-ready except N items</i>."
      ],
      [
       "Answer",
@@ -2162,7 +2162,7 @@
      "h": "the teaser, the deck and the memo state the ask and the terms, and point to the round workbook"
     },
     {
-     "s": "investor-management-ops",
+     "s": "investor-relations-ops",
      "h": "who to reach and in what order; the pipeline; at the term sheet stage it hands over to funding-round-ops"
     },
     {
@@ -2421,7 +2421,7 @@
   "<b>Run Scan, then Advise, before you touch anything.</b> Nothing changes on disk, and you get both the report and the plan that v1.1 will replay.",
   "<b>Write the Organization Model even if it is one page.</b> Units with what they own, roles with an explicit <i>not responsible for</i>, and one Accountable per decision. It is the contract the file placement is derived from.",
   "<b>Bootstrap the room once, then let Sync keep it current.</b> Bootstrap is idempotent, so re-running is safe when you are unsure.",
-  "<b>Run Audit before you package for anyone.</b> It names the yardstick, and Fundraise Prep consumes its punch list rather than recomputing gaps.",
+  "<b>Run Audit before you package for anyone.</b> It names the yardstick, and Raise or financing prep consumes its punch list rather than recomputing gaps.",
   "<b>Tag sensitivity on everything, and open the access log the day a live process starts.</b> Both are cheap in advance and impossible to reconstruct afterwards."
  ],
  "rollups": "<em>DATA ROOM READINESS</em>      against a named stage profile plus the jurisdiction's standard\n  seed-ready except N items      the punch list, counted        <i>&larr; never \"ready\" in the abstract</i>\n  standard applied: &lt;name&gt;        stated in every claim and every package footer\n  n/a (jurisdiction)             no local equivalent, one-line reason, not carried as a gap\n\n<em>DD QUESTION STATUS</em>        per question in the tracker\n  answered · partial · missing · N/A        <i>&larr; per item, never one aggregate claim</i>\n\n<em>AUDIT READINESS</em>           evidence assembled per control area, framework named\n\n<em>DOCUMENT OVERLAP</em>          measured over shared headings and key terms\n  merge proposed                 two or more major sections in common   <i>&larr; a figure, not an impression</i>\n\n<em>DUPLICATES</em>                proven by SHA-256 after a name, size and mtime prefilter\n  near-duplicate                 flagged for human judgment, never auto-merged\n\n<em>PIPELINE</em>                  count by stage · this week's actions · stale contacts to nudge",
@@ -2633,7 +2633,7 @@
  "title": "Exec OS: how to use it",
  "h1": "Exec OS",
  "h1sub": "how to actually use it",
- "sub": "Organised by <b>the job you are doing</b>, not by the skill. Nineteen skills, one config, and the shared standards that cut across every mode of every one of them. Each job shows which skill to run in what order, what it hands to the next, the rules that make it work, and what breaks it. <b>For everything about one skill, open its <code>SKILL.md</code>; for what it will do before you run it, open <code>HANDBOOK.md</code></b>. This page is how the seven fit together.",
+ "sub": "Organised by <b>the job you are doing</b>, not by the skill. Twenty-one skills, one config, and the shared standards that cut across every mode of every one of them. Each job shows which skill to run in what order, what it hands to the next, the rules that make it work, and what breaks it. <b>For everything about one skill, open its <code>SKILL.md</code>; for what it will do before you run it, open <code>HANDBOOK.md</code></b>. This page is how the seven fit together.",
  "footer": "Exec OS &middot; everything about one skill lives in its <code>SKILL.md</code> &middot; what a skill needs and returns is in <code>HANDBOOK.md</code> &middot; why each rule exists is in <code>CHANGELOG.md</code> &middot; generated by <code>scripts/explorer/build.py</code>, do not edit by hand",
  "model": [
   {
@@ -2654,7 +2654,7 @@
   {
    "type": "rollups",
    "h": "Anything describing a set of records is computed",
-   "lede": "A field describing other records diverges within a week when typed by hand, and a hand-filled rollup is <b>noise that looks like signal</b> — worse than an empty field, because nobody knows it is wrong."
+   "lede": "A field describing other records diverges within a week when typed by hand, and a hand-filled rollup is <b>noise that looks like signal</b>, worse than an empty field, because nobody knows it is wrong."
   },
   {
    "type": "readers",
@@ -2674,7 +2674,7 @@
   {
    "type": "envs",
    "h": "The same model in any environment",
-   "lede": "The mechanism changes, the rule does not. <b>Pick the one your team already opens</b> — a model living in a tool nobody maintains is dead on arrival."
+   "lede": "The mechanism changes, the rule does not. <b>Pick the one your team already opens</b>: a model living in a tool nobody maintains is dead on arrival."
   },
   {
    "type": "breaks",
@@ -2682,5 +2682,5 @@
    "lede": ""
   }
  ],
- "gloss_lede": "Every term this suite uses, in one line, grouped by where it lives. <b>The words are not interchangeable</b> — most confusion comes from treating two of them as the same object."
+ "gloss_lede": "Every term this suite uses, in one line, grouped by where it lives. <b>The words are not interchangeable</b>: most confusion comes from treating two of them as the same object."
 }

@@ -51,7 +51,7 @@ Number the decisions in their titles, so the minutes can refer to them.
 
 ## Objections
 
-List what was actually said, in the words it was said, with who said it by role (sales, operations, an investor), never by name. They come from real conversations (Founder-OS `testing-research-ops`, notes the owner supplies), never invented to be knocked down. The strongest goes first.
+List what was actually said, in the words it was said, with who said it by role (sales, operations, an investor), never by name. They come from real conversations (Founder-OS `interviews-testing-ops`, notes the owner supplies), never invented to be knocked down. The strongest goes first.
 
 - **`answered`**: with the answer, and its evidence when the answer is a fact. An answer resting on a figure needs the page's source.
 - **`open`**: no answer yet, with `who` must confirm and with what ("operations lead, with the repair cost of the pilot"). Open objections are the agenda of the meeting.

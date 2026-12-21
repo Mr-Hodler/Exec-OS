@@ -9,7 +9,7 @@ description: >-
   impact; the playbook of standard positions; the signature packet with a placeholder scan; the
   contract register with notice deadlines computed and signed terms handed over as decided;
   the status of one counterparty. Use when the user says: review this contract, triage this NDA,
-  employment contract, IP assignment, AI clause, incentive award, redline, playbook, ready for
+  employment contract, IP assignment, AI clause, award agreement, redline, playbook, ready for
   signature, what did we sign, contract register, notice deadline, controlla il contratto,
   prepara un NDA, cosa abbiamo firmato. Prepared for counsel, never signs or sends. Never uses
   em dashes.

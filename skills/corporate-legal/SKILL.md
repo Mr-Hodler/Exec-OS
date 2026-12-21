@@ -134,7 +134,7 @@ The owner is the row's `Owner`; a tab without one is checked by this skill each 
 | `ip-legal` | Writes renewal dates to `Calendar`. Read here: `ip-register.xlsx`, for which entity owns what. A licence or transfer inside the group goes to it for the chain of title |
 | `ma-ops` | Reads `Entities`, `Authority`, `Books`, the cap table and the health check; writes deal dates to `Calendar`; asks for the reserved matters check before a letter of intent |
 | `compliance-ops` | Owns obligations, legal risks, the law watch. Read here: `Risks` and `Sources watch` of `compliance-register.xlsx`. Told which permits a restructuring step moves |
-| `partnership-ops`, `investor-management-ops` | The first reads `Authority` before a signature; the second's board pack links the open `Resolutions` |
+| `partnership-ops`, `investor-relations-ops` | The first reads `Authority` before a signature; the second's board pack links the open `Resolutions` |
 | `data-room-ops` | Files corporate documents and books as room items; never authors them |
 | Founder-OS `risk-strategy`, `financial-planning` | The `Risk Register` feeds the insurance gap check; figures for the tax map and the proposal come from the plan, which takes incentive cost |
 | `email-calendar-ops` | Creates calendar entries from `Calendar` on a go |
