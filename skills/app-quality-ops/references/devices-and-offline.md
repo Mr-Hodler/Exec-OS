@@ -9,6 +9,8 @@ Prova su una matrice piccola ma vera, con Playwright:
 - **Telefono** (390x844), **tablet** (768x1024), **desktop** (1440x900), e uno schermo stretto (360) e uno largo (1920).
 - Orientamento verticale e orizzontale sul telefono.
 - Controlla: trabocco orizzontale, testo tagliato, bersagli troppo piccoli o vicini, menu che non si apre, modali più grandi dello schermo, tastiera del telefono che copre il campo attivo.
+- **Densità sopra la piega sul telefono**: quanti pixel di intestazione e controlli vengono prima del primo elemento del contenuto principale, per rotta, contro la soglia del suo tipo di pagina (`layout.py fold`, soglie in `layout.fold_px`). Un'intestazione impilata che spinge il contenuto sotto la piega è un difetto misurato, non un'impressione.
+- **Reflow**: a 320 px CSS, l'equivalente del 400 percento di zoom, nessuno scorrimento orizzontale (`layout.py reflow`). Le viewport sono quelle di `viewports` nel config. Dettaglio in `visual-checks.md`.
 
 ## Browser
 

@@ -195,6 +195,26 @@ What the engine does before it builds: every variable, screen, sheet and target 
 
 A chapter's pages stay together, and each chapter holds a page that puts a choice: `compare`, `options`, `decision` or `roadmap`. A `final` stamp is refused while an objection is open. A deck has no assets: its wireframes are drawings.
 
+## Film
+
+Read by `scripts/render_film.py` with the same reader; `build_demo.py` refuses `mode` `film` and names that script. `product`, `generated` and `audience` as above; then `brand`, `brief`, `features`, `usps`, `scenes`, `films`; optional `screens`, `environments`, `batches`, `music`, `end`, `outline`. Every text shown is an object of one text per language of the brief, no more and no fewer. `render_film.py --selftest <folder>` leaves a complete data file with its brief and assets.
+
+- `brand`: `name` as the brand system writes it, `names` (other names it fixes), `colors` (`paper`, `ink`, `accent`, `surface`; optional `accent_ink`, `muted`, `line`; each `#rrggbb`), `fonts` (`text`, optional `display`: each `family` and `file`, embedded), `logo` (`file`), `radius`, `source` with `checked`.
+- `brief`: `file`, `status` (`draft`, `approved`), `read_on`, `channel`, `formats` (each `piece`: `film` or `clip`, and `aspect`), `languages` (codes), `duration` (`film`, and `clip` when a clip is named), `do_not_show` (among `prices`, `names`, `group`, `real data`, `unreleased features`; empty when nothing is barred), `forbidden` (the exact names, required when names or the group are barred).
+- `features` (1 to 12): the feature object of a clip, each read within 7 days of the render.
+- `usps` (1 to 8): `id`, `text`, `source`, `checked`.
+- `screens`: `id`, `frame` (`desktop`, `phone`, `panel`), `blocks`: the wireframe blocks above, without `image` and `modal`.
+- `environments`: `id`, `file`, `kind` (`photo`, `rendering`, `recording`), `source`, `captured`; `alt`; `batch`, required for a rendering.
+- `batches`: `id`, `service`, `date`, `what`, `credits`, `approved_by`, `approved_on` (not after `date`); `unit`.
+- `music`: `file`, `title`, `licence`, `source`, `checked`; `fade_in`, `fade_out`, `batch`.
+- `scenes` (2 to 24, the library): `id`, `seconds` (2 to 20), `sees`; `text`, `usp`, `features` (the ids it shows), `interface` or `environment`, and `source` with `checked` or `basis` for a figure in the text.
+- `interface`: `screen`, `steps`, and `portrait` (`screen`, `steps`): the stage of 9:16. A step: `t` in seconds from the start of the scene, and any of `cursor` (`to`: a block id or a point `x`, `y` in percent; `click`, `over`, or `hidden`), `type` (`into`, `text`, `over`), `patch` (each `id` and `set`: `hidden`, `on`, `active`, or a text the block carries), `camera` (`zoom` 1 to 1.6, `to`, `over`).
+- `films` (1 to 6, one per audience): `id`, `audience` (`name`, `icp`), `sentence`, `pains` (1 to 5: `id`, `rank`, `text`, `source`, `checked`), `scenes` (3 to 12, in order: `scene`, `pain`, and `text` to reword the sentence for this audience), `cta` (12 words at most), `contact`.
+- `end`: `seconds` (2.5 to 8, 4 by default), `logo_seconds` (0.8 to 3, 1.6 by default).
+- `outline`: `approved_by`, `approved_on`, `digest`.
+
+What the engine enforces is in `references/film-outline.md` (the rules of the outline, the gate) and `references/film-engine.md` (the checks). The stamp of a scene follows the states of its `features` and has no key.
+
 ## What the engine refuses
 
 An unknown key; a missing field; an id used twice or not a plain name; a reference or a target that does not resolve; times not ascending; a scenario that ends on nothing; a figure with no source and no basis; a missing status; a text or list over its cap; a value shaped like a secret; an address (a source is words, an identifier is text); an invisible character; a matrix the product wins or ties everywhere; an outside audience with no `built_today`; a label on a word that says what is real; a fidelity that does not match the stage; an asset that is not an image by its bytes, too large, outside its folder or never shown; a released feature with no release; a clip without its four beats; a symlinked input, asset or output. In a prototype: an action outside the list or on something that does not exist; a placeholder with an unknown format or variable; a walkthrough that taps what is not on the screen at that step, or what does nothing; a cycle of automatic actions; a list with no bound; a walkthrough missing on one variant and not declared `not_applicable`; two variants or more with no `judge`; a comparison with no `built today` row, or where one variant is never beaten on a weighed row and beats another, unless a row is `decided_elsewhere`; a `status` that contradicts `built today`; a claim whose assertion is false, or that compares with nothing; a variant that loses no threat row; a checklist row neither covered nor omitted; a defence that holds with no `stops`; a change of `built today` by the switch; a count missing for a variant or a competitor; a competitor without its source; a watched term used without its definition; a walkthrough whose title starts with a generic verb (`get`, `use`, `open`, `do`, `try`, `see`): it names the point in the lifecycle ("First launch", "Add a second wallet"); a tab over its budget; one point said on two tabs; a sentence outside the claims that holds below, above, fewer, more, lower, higher, simpler or cheaper with the name of a variant, a competitor or a kind of competitor. In the page's own code, at every build: a name declared twice at the top of its one scope, code outside that scope, a class laid out inline in one rule and as a block in another; and a theme file that breaks its rules (`references/export-format.md`).
@@ -224,6 +244,8 @@ One file beside the clips: `{"clips": [row, ...]}`, one row per feature and aspe
 | `frames_sha256` | the digest of the frames: two renders of the same page give the same one |
 
 A row is **stale** when `state` or `release` differs from the data file as it stands now, or when its `sources` differ. The data file is brought up to date first (the feature read again at its source), then the check is run.
+
+`render_film.py --register` writes its own rows in the same file, one per film or USP clip, language and aspect, told apart by `kind` (`film`, `usp clip`): `references/film-engine.md`. Neither script touches the other's rows.
 
 ## One example per mode
 

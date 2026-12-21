@@ -2953,6 +2953,9 @@ def read(d) -> V:
         v.err("data", "must be an object")
         return v
     scan(d, v)
+    if d.get("mode") == "film":
+        v.err("data", "'mode' is film: a film is checked and rendered by scripts/render_film.py (--outline, --check-only), on this engine's reader, features and stamps")
+        return v
     if d.get("mode") not in MODES:
         v.err("data", "'mode' is demonstration, direction, clip or prototype")
         return v

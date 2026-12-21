@@ -164,11 +164,12 @@
   {
    "n": "product-demo",
    "g": "Market",
-   "q": "How do I show the product in use, or the choice about it, before or beside the real thing?",
+   "q": "How do I show the product in use, or the choice about it, before or beside the real thing, as a page, a clip or a film?",
    "reach": [
     "A customer, a partner or an investor has to see the product do something, and it is not ready to be shown live",
     "Two ways of building the same thing have to be tried side by side by the people who decide, on the real design",
     "Marketing needs a ten-second clip of a new feature for a post, in the right aspect, without waiting for a video team",
+    "One audience has to understand in a minute why the product serves it: a film for a direct send, a site or an ad",
     "A team has to decide which product to build, and slides of text do not settle it",
     "You need scenarios a person can play, pause and scrub, not a recorded video",
     "Someone asks what exists today and what is still the target",
@@ -206,7 +207,8 @@
     "A switch between the target product and what is built today, with a status per scenario",
     "Clip: one feature in six to twenty seconds, rendered to MP4, GIF and poster, stamped with the feature's state, with the facts sheet marketing writes from",
     "Direction: a paged decision deck, one question, chapters that each end in a decision, objections with their answers, wireframes of patterns with sources",
-    "One data file and one self-contained page, in the product's own design system"
+    "One data file and one self-contained page, in the product's own design system",
+    "Film: one audience, one sentence to leave, 30 to 90 seconds, from an outline approved before any render; a clip per USP, only the formats and languages the brief names"
    ],
    "rule": "<b>Everything simulated says so, and a feature that is not released is never shown as released.</b> The stamp follows the state read at the code host and cannot be switched off; what is built today is never left out for an outside audience.",
    "feeds": [
@@ -708,7 +710,8 @@
    "reach": [
     "Coverage is high and bugs still reach production",
     "A calculation or a transformation is tested with a handful of examples",
-    "You need to know which parts of the code no test would defend"
+    "You need to know which parts of the code no test would defend",
+    "The visual tests are pixel diffs that would approve a wrong baseline forever"
    ],
    "nf": [
     {
@@ -727,7 +730,9 @@
    "gives": [
     "Surviving mutants: the defects no test noticed",
     "Properties that should hold over generated inputs",
-    "Coverage read honestly, with the test that would close each weakness"
+    "Coverage read honestly, with the test that would close each weakness",
+    "Visual mutants: interface defects injected on purpose, killed or survived",
+    "Routes and roles touched by the end-to-end tests, tracked over time"
    ],
    "rule": "<b>Never weakens a test to make it pass.</b> Coverage is not a quality score by itself; every weakness carries a reproducible proof.",
    "feeds": [
@@ -741,7 +746,9 @@
    "reach": [
     "The application has to be tried end to end before a launch",
     "Onboarding, empty states or the phone layout have never been looked at as a user would",
-    "Product, marketing or support want a prioritised list of what to improve"
+    "Product, marketing or support want a prioritised list of what to improve",
+    "The automatic run is all green and the screens still look wrong",
+    "The app has to match its design system and its design files"
    ],
    "nf": [
     {
@@ -764,9 +771,11 @@
    "gives": [
     "Every feature exercised with real clicks and taps, on desktop and phone",
     "Usability, accessibility, performance and resilience findings with evidence",
-    "A prioritised list of improvements"
+    "A prioritised list of improvements",
+    "Visual checks by script: covered or clipped text, contrast on photos, tokens used in the wrong place, states that look alike, actions shown on the wrong state",
+    "A visual review of every screen, design parity side by side, and routes covered per role"
    ],
-   "rule": "<b>On a test copy, never in production.</b> Success, time and errors are measured, not guessed.",
+   "rule": "<b>On a test copy, never in production.</b> An automatic green does not close a round: two complete rounds in a row with no High or Critical defect do.",
    "feeds": [
     "engineering-report",
     "Founder-OS product-manager"
@@ -1319,6 +1328,90 @@
    "e": "",
    "d": "A mechanical hit of the facts script: a secret-like file, the shape of a key, a movable reference, a risky code pattern. Not a finding until placed, and a secret candidate is placed without ever opening the line.",
    "o": "engineering-report"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Legal profile",
+   "e": "legal_desk.profile",
+   "d": "A private skill holding the company's entities, advisers, signatories, standard positions and templates. Never in a repository.",
+   "o": "every legal skill"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Playbook",
+   "e": "standard_positions",
+   "d": "Per clause: our standard, what we accept, what we never accept, and who may deviate. A contract is reviewed against it.",
+   "o": "contract-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "GREEN, YELLOW, RED",
+   "e": "",
+   "d": "One class per clause of an outside document: accept, negotiate, or counsel before any reply.",
+   "o": "every legal skill"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Signature packet",
+   "e": "",
+   "d": "What is checked before a document is signed: final form, placeholders, parties, signatories, annexes. Prepared, never sent.",
+   "o": "contract-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Contract register",
+   "e": "contract-register.xlsx",
+   "d": "Every signed contract, the terms in force and the notice deadlines, computed.",
+   "o": "contract-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Reserved matters check",
+   "e": "",
+   "d": "Before a decision: does the shareholders agreement, the articles or the board regulations require a consent, and from whom.",
+   "o": "corporate-legal"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Corporate register",
+   "e": "corporate-register.xlsx",
+   "d": "Entities, resolutions, signing authority, intercompany agreements, tax map, insurance and the calendar of the whole legal desk.",
+   "o": "corporate-legal"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Round workbook",
+   "e": "funding-round-<name>.xlsx",
+   "d": "Valuation range, dilution and exit waterfall by formula, the term sheet as a table, the closing checklist.",
+   "o": "funding-round-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Chain of title",
+   "e": "",
+   "d": "For every person who created something the company uses, the signed assignment that covers it.",
+   "o": "ip-legal"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Deal file",
+   "e": "deal-file-<name>.xlsx",
+   "d": "One transaction: price and bridge, findings by effect, terms by class, conditions, closing and what survives it.",
+   "o": "ma-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Obligations register",
+   "e": "compliance-register.xlsx",
+   "d": "What the company must comply with: the rule with its source, owner, evidence, status and next check.",
+   "o": "compliance-ops"
+  },
+  {
+   "g": "The legal desk",
+   "t": "Law watch",
+   "e": "Sources watch",
+   "d": "Each rule the company relies on, with its official source, the date read and the next check. Reports changes, changes nothing.",
+   "o": "compliance-ops"
   }
  ],
  "own": [
@@ -2235,7 +2328,7 @@
   }
  ],
  "lean": [
-  "<b>Fill in <code>.exec-os-config.yml</code> first.</b> Scope and blacklist, the jurisdiction, the linked Founder-OS repos, the target company. All seven skills read it before doing anything, and one of them refuses to start without its safety boundary.",
+  "<b>Fill in <code>.exec-os-config.yml</code> first.</b> Scope and blacklist, the jurisdiction, the linked Founder-OS repos, the target company. Every skill reads it before doing anything, and one of them refuses to start without its safety boundary.",
   "<b>Run Scan, then Advise, before you touch anything.</b> Nothing changes on disk, and you get both the report and the plan that v1.1 will replay.",
   "<b>Write the Organization Model even if it is one page.</b> Units with what they own, roles with an explicit <i>not responsible for</i>, and one Accountable per decision. It is the contract the file placement is derived from.",
   "<b>Bootstrap the room once, then let Sync keep it current.</b> Bootstrap is idempotent, so re-running is safe when you are unsure.",

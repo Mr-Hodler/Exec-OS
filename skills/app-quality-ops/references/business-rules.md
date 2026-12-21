@@ -34,6 +34,10 @@ Per ogni ruolo e ogni tempo: riuscito sì o no, passi, secondi, e cosa resta per
 
 La risposta va nel report come riga fissa, accanto a usabilità e accessibilità: `cosa perde l'utente se sbaglia: <risposta per ruolo>` (`report-format.md`).
 
+## Quello che l'interfaccia mostra
+
+Una regola giusta sul server non basta se l'interfaccia mostra un'azione che lo stato non permette, o un contatore che non torna coi dati. La tabella "stato dell'oggetto, azioni ammesse" sta nel config e `shown_logic.py` la prova vista per vista, su ogni viewport (`coverage-and-states.md`).
+
 ## Oracolo
 
 Dove una regola è un calcolo, confrontala con un calcolo indipendente e ovvio (fatto a mano o con una formula semplice): è l'oracolo del property-based, applicato dal lato prodotto. Un totale che non torna contro il conto a mano è un difetto.

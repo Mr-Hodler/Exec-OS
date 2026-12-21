@@ -182,6 +182,12 @@ async def open_app(b, ctx, egress, role=None, route="", bypass_csp=False):
     await pg.wait_for_function(C["ready_js"], timeout=120000)
     return cx, pg, errs
 
+async def go(pg, route):
+    """Open one route of the config. "#name" changes the hash (a single-page app that routes on it); anything else
+    is a path under app_url and loads the page. The caller waits with settled()."""
+    if route.startswith("#"): await pg.evaluate("(h) => { location.hash = h }", route)
+    else: await pg.goto(C["app_url"].rstrip("/") + "/" + route.lstrip("/"))
+
 # Waiting. No script sleeps a fixed time to let the app catch up: it waits for a state, with a deadline, and a
 # deadline that passes is a finding line ("did not settle within N ms at <where>"), never a silent pass.
 POLL_MS = 50   # how often a condition is read again; the loop ends the moment the condition holds

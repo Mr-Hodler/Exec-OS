@@ -47,7 +47,7 @@ Scritto da zero (nessuna derivazione):
 | Fonte | Licenza | Uso |
 |---|---|---|
 | Plugin `legal` di Anthropic (knowledge-work-plugins, v1.1.0) | Apache 2.0 | Metodo adattato e riscritto, senza cifre né testo copiato. Se il repository viene distribuito: attribuzione e copia della licenza |
-| Plugin `operations` (v1.3.0), skill `compliance-tracking` | licenza non trovata nella copia installata: da verificare prima di distribuire | Metodo per la prontezza all'audit, riscritto |
+| Plugin `operations` (v1.3.0), skill `compliance-tracking` | stesso repository del plugin `legal` (knowledge-work-plugins di Anthropic), la cui copia installata porta la licenza Apache 2.0; gli elenchi pubblici letti il 20.12.2026 danno Apache 2.0 per l'intero repository. La copia installata di `operations` non contiene un file LICENSE: confermare sul repository prima di distribuire | Metodo per la prontezza all'audit, riscritto |
 | Documentazione modello SECA (seca.ch) | copyright SECA, scaricabile gratis | Solo letta per ricavare elenchi di clausole in parole nostre. Nessun testo copiato nel repository |
 | Modelli propri dell'utente (cartella privata) | propri dell'utente | Solo letti. Restano fuori dal repository: le skill li usano dal profilo legale privato |
 | Skill `corporate-legal` e `ip-legal` di Founder OS | proprie | Spostate qui e riscritte |

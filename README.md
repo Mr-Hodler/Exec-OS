@@ -1,6 +1,10 @@
 # Exec-OS
 
-**Your AI executive team.** Where [Founder-OS](https://github.com/Mr-Hodler/founder-os) is the founder/CEO's strategic brain for building *one* company, Exec-OS is the executive team that *runs and presents* it: the CFO who writes the pitch, raises capital and handles the data room and due diligence, the CMO's desk that writes what customers and partners see, the CTO's desk that documents what is actually built, the COO who keeps files and operations in order, and the Chief People Officer who designs the team and runs hiring. It works across every company, project and asset you run, not just one.
+<p align="center">
+  <img src="./assets/exec-os-hero.svg" alt="Exec OS: nineteen Claude skills in six desks. Capital, Market, Legal, Engineering, Security and quality, Company" width="100%"/>
+</p>
+
+**Your AI executive team.** Where [Founder-OS](https://github.com/Mr-Hodler/founder-os) is the founder/CEO's strategic brain for building *one* company, Exec-OS is the executive team that *runs and presents* it: the CFO who writes the pitch, raises capital and handles the data room and due diligence, the CMO's desk that writes what customers and partners see, the CTO's desk that documents what is actually built, the general counsel's desk that keeps the company, its rounds, its contracts and its obligations in order for the lawyers, the CSO's desk that audits and tests what runs, the COO who keeps files and operations in order, and the Chief People Officer who designs the team and runs hiring. It works across every company, project and asset you run, not just one.
 
 > Written for founders and C-level, not engineers. Read it in plain language. The one-time technical setup is at the very end.
 
@@ -24,9 +28,9 @@ The rule that keeps names clean: `-OS` is the system level, a skill is one level
 
 | | Founder-OS | Exec-OS |
 | --- | --- | --- |
-| Persona | the founder or CEO's strategic brain | the AI executive team that runs the company (CFO, COO, Chief People) |
+| Persona | the founder or CEO's strategic brain | the AI executive team that runs the company (CFO, CMO, CTO, general counsel, CSO, COO, Chief People) |
 | Role | decides and designs: the mind | presents, operates and delivers: the voice and the hands |
-| Owns | validation, market, product, GTM, brand, business model, financial plan, legal, risk | pitch documents for investors, lenders, customers and partners; data room and due diligence; investor relations and board reporting; the engineering report on the software (what is built and what runs); files, org, hiring |
+| Owns | validation, market, product, GTM, brand, business model, financial plan, the product's legal texts, risk | pitch documents for investors, lenders, customers and partners; data room and due diligence; investor relations and board reporting; the engineering report on the software (what is built and what runs); partner deals; the legal desk (company and group, rounds and valuation, contracts, IP, M&A, compliance); security and quality; files, org, hiring |
 | Answers | what to build and why | get it done, keep it running, keep everyone connected |
 
 Exec-OS consumes Founder-OS outputs (it never re-does strategy). Founder-OS decides; Exec-OS turns the decisions into what outsiders read, files them and runs the relationships. Neither duplicates the other. Exec-OS also works without Founder-OS: an asset, a vehicle or a one-off deal starts from a one-page intake.
@@ -45,7 +49,7 @@ Nineteen skills, split by job and by reader.
 | --- | --- | --- | --- |
 | **investor-pitch-ops** | The pitch for capital | Teaser, investor deck, investment memo, credit memo for a bank, business plan, grant application, instrument note, waterfall memo. Modes: company, asset or vehicle (lender lens), real estate (mirrored from RealEstate-OS) | investors, lenders, juries |
 | **collateral-pitch-ops** | The pitch for the market | Sales deck, one-pager, product deck, ROI calculator, partner deck, integration brief, press kit, launch page | customers, partners, press |
-| **product-demo** | The product shown before, or beside, the real thing | Four modes from one engine and a data file. Prototype: a clickable prototype that keeps state, with walkthroughs that play by themselves, alone or as two to four ways of building the same thing compared like for like on real screens, with the facts for whoever decides. Clip: one feature in six to twenty seconds, rendered to MP4, GIF and poster in the aspect each channel needs, stamped with the feature's state as read at the code host, handed to marketing as a feature kit. Real screens from the design tool or a build, a stage for hardware, generated media only on the owner's yes. Demonstration: the product in use, simulated: scenarios played on a timeline over a map, an app screen or a service flow, with how it works, why it matters, a comparison, and a switch between the target product and what is built today. Direction: a paged decision deck, one question, chapters that each end in a decision, comparisons, objections with their answers, wireframes of patterns with sources | customers, partners, investors; a team that must decide |
+| **product-demo** | The product shown before, or beside, the real thing | Five modes from one engine and a data file. Film: one audience understands in 30 to 90 seconds why the product serves it, from an outline approved before any render, with a clip per USP and only the formats and languages the campaign brief names. Prototype: a clickable prototype that keeps state, with walkthroughs that play by themselves, alone or as two to four ways of building the same thing compared like for like on real screens, with the facts for whoever decides. Clip: one feature in six to twenty seconds, rendered to MP4, GIF and poster in the aspect each channel needs, stamped with the feature's state as read at the code host, handed to marketing as a feature kit. Real screens from the design tool or a build, a stage for hardware, generated media only on the owner's yes. Demonstration: the product in use, simulated: scenarios played on a timeline over a map, an app screen or a service flow, with how it works, why it matters, a comparison, and a switch between the target product and what is built today. Direction: a paged decision deck, one question, chapters that each end in a decision, comparisons, objections with their answers, wireframes of patterns with sources | customers, partners, investors; a team that must decide |
 | **data-room-ops** | The library and the examination counter | The data room for one subject, from any source; gaps against a named checklist; DD answers from evidence; the FAQ; grant annexes; audit evidence; every disclosure logged. Profiles: company, real estate, asset | whoever examines you |
 | **partnership-ops** | The partner deal desk | A partner deal from agreed terms to live and reviewed: one folder per partner (terms sheet with a source for every term, Q&A, model, agreements), the draft checked against the terms clause by clause with the conflicts listed for Legal, KYB, the executive memo and approvals, signature, launch, payouts against the model, dated obligations, the periodic review, amendments. A Partner desk workbook and a verification pass before anything leaves | you, Legal, Finance, the approvers |
 | **investor-management-ops** | The investor relations desk | Investor and lender list, fit scoring, outreach, the raise as a CRM pipeline, prospect updates, board pack and investor letter | investors and lenders, before and after |
@@ -60,8 +64,8 @@ Nineteen skills, split by job and by reader.
 | **functional-hr-ops** | The team architect | Org design, team operations, workforce planning, hiring, org rollout; the Organization Model workspace-ops mirrors | you |
 | **security-audit-ops** | The CSO desk, at rest | Read-only audit of code and configuration, agnostic and safe on any repo: SAST, dependencies and licences and SRI and unpinned Actions and typosquatting, secrets across the whole git history, Cloudflare and GitHub and DNS configuration, AI app. Owns the shared finding engine (CVSS v4.0, reproducible proof, file and line, fix and covering test, top three first, non-technical summary) | you, before an examiner or an attacker finds it |
 | **pentest-ops** | The CSO desk, live attacks | Tests a running system you own, with your go: perimeter and API penetration test (recon, tokens and JWT, IDOR, CSRF and CORS, injection, limits), with a config-driven kit. Production read-only, full attacks only on a local copy | you, on your own systems |
-| **app-quality-ops** | The CSO desk, the product under real use | Exercise the whole running app like a user, every angle: GUI, onboarding, every feature, formats and import/export, device and browser matrix, online and offline, business rules, performance, accessibility, resilience, customer-feedback scenarios, a prioritised improvements list. On a test copy | you, product, marketing, support, customer success |
-| **test-quality-ops** | The CSO desk, on the tests | Whether the test suite would catch a defect, not just run green: mutation testing, property-based testing for calculations, coverage read honestly | you |
+| **app-quality-ops** | The CSO desk, the product under real use | Exercise the whole running app like a user, every angle: GUI, onboarding, every feature, formats and import/export, device and browser matrix, online and offline, business rules, performance, accessibility, resilience, customer-feedback scenarios, a prioritised improvements list. On a test copy Visual checks by script (covered or clipped text, contrast on photos, tokens in the wrong place, states that look alike, actions on the wrong state), a visual review of every screen, design parity, routes per role; a round closes after two clean rounds in a row | you, product, marketing, support, customer success |
+| **test-quality-ops** | The CSO desk, on the tests | Whether the test suite would catch a defect, not just run green: mutation testing, property-based testing for calculations, coverage read honestly; visual mutation (interface defects injected on purpose must be caught) and route coverage | you |
 
 **Who writes, who files, who sends.** The two pitch skills write. data-room-ops files and answers examiners. investor-management-ops sends and keeps the relationship. engineering-report reports what the repository and the platforms hold, security included, and never changes the code, nor the state of anything it reads. None of them decides strategy, the product, prices or terms: that is Founder-OS (the terms of a round are `funding-round-ops` and the SHA and cap table `corporate-legal`, both here in the legal desk; what the product should be and its version number are `product-design` and `product-manager`).
 
@@ -127,25 +131,33 @@ Exec-OS/                                 # repo root = the plugin AND the market
 ├── .exec-os-config.yml                  # single source of truth every skill reads first
 ├── standards/                           # shared by every skill, bundled into every package
 ├── knowledge/                           # RealEstate-OS knowledge, mirrored (MIRROR.json records the commit)
+├── assets/                              # the cover and the social preview, generated by scripts/build_hero.py
 ├── guide/exec-os-explorer.html          # the manual
-├── scripts/                             # build.py, sync_re_mirror.py, explorer/
+├── scripts/                             # build.py, build_hero.py, build_handbook.py, sync_re_mirror.py, explorer/
 ├── skills/
 │   ├── investor-pitch-ops/              # formats, readers, modes/ (company, asset), real-estate/ (mirror), build-notes (mirror)
 │   ├── collateral-pitch-ops/            # formats, readers
-│   ├── product-demo/                    # data-schema, demonstration, direction, clips, prototype, sources-and-connectors, media-generation; scripts/ (build_demo, render_clip)
+│   ├── product-demo/                    # data-schema, demonstration, direction, clips, prototype, film, film-outline, film-engine, sources-and-connectors, media-generation; scripts/ (build_demo, render_clip, render_film)
 │   ├── data-room-ops/                   # canonical-structure, sync, audit, checklists, packaging, qa-and-evidence, real-estate/ (mirror), templates/dataroom (mirror)
 │   ├── investor-management-ops/         # investor-sourcing-and-outreach, reporting
+│   ├── partnership-ops/                 # folder-and-files, contract-check, executive-memo, model-and-pricing, communication-pack, operate-and-review; scripts/ (build_partner_model)
+│   ├── corporate-legal/                 # health-check, shareholders-agreement, meetings-and-resolutions, group-and-holding, intercompany, tax-map, insurance, calendar; scripts/ (build_corporate_register)
+│   ├── funding-round-ops/               # round-plan, valuation, term-sheet, instruments, review-received, long-form, closing; scripts/ (build_round_model)
+│   ├── contract-ops/                    # triage, checklists by family, review-and-redlines, playbook, signature-packet, contract-register; scripts/ (scan_placeholders)
+│   ├── ip-legal/                        # strategy, trademarks, patents, freedom-to-operate, open-source, trade-secrets, chain-of-title; scripts/ (build_ip_register)
+│   ├── ma-ops/                          # readiness, price, letter-of-intent, diligence, sale-agreement-terms, signing-and-closing, after-closing; scripts/ (build_deal_file)
+│   ├── compliance-ops/                  # obligations-map, pre-action-check, privacy operations, legal-risks, responses, law-watch, audit-readiness; scripts/ (build_compliance_register)
 │   ├── engineering-report/              # safe-operation, security-review, discovery, explain-and-vertical, system-model, views-by-architecture, signals; scripts/ (repo_facts, build_system_view)
 │   ├── workspace-ops/                   # advice-only v1.0
 │   ├── functional-hr-ops/
 │   ├── security-audit-ops/              # repo-detection, code-sast, dependencies, secrets, infra-config, ai-app, threat-model, attack-surface, scanner-triage, ci-pr-review + shared engine
 │   ├── pentest-ops/                     # scope-and-consent, perimeter, tokens-jwt, authz-idor, csrf-cors, injection, limits; scripts/ (the kit)
-│   ├── app-quality-ops/                 # usability, onboarding, features-and-formats, devices-and-offline, business-rules, performance, resilience, customer-feedback, improvements; scripts/
-│   └── test-quality-ops/                # mutation, property-based, coverage + shared engine
-├── THIRD-PARTY.md                       # provenance and licences of adapted security content
+│   ├── app-quality-ops/                 # usability, visual-checks, design-system-conformance, visual-review, design-parity, coverage-and-states, texts-and-languages, closing-criterion, onboarding, features-and-formats, devices-and-offline, business-rules, performance, resilience, customer-feedback, improvements; scripts/
+│   └── test-quality-ops/                # mutation, property-based, coverage, visual-mutation, visual-assertions + shared engine; scripts/ (visual_mutation)
+├── THIRD-PARTY.md                       # provenance and licences of adapted security and legal content
 ├── dist/                                # one .skill package per skill, built by scripts/build.py
 ├── _OLD/                                # retired skills, kept for history (investor-ops, split in v0.8.0)
-├── README.md · SETUP.md · CHANGELOG.md · CONTRIBUTING.md · LICENSE
+├── README.md · HANDBOOK.md · SETUP.md · CHANGELOG.md · CONTRIBUTING.md · LICENSE
 ```
 
 Each `.skill` file in `dist/` is the packaged zip: SKILL.md, its references, and the shared `standards/`, `knowledge/` and `guide/`.
@@ -192,6 +204,8 @@ The skills are not invented from first principles; each is calibrated on establi
 
 **The CSO desk** (security-audit-ops, pentest-ops, app-quality-ops, test-quality-ops) is calibrated on the [Trail of Bits skills](https://github.com/trailofbits/skills) (CC BY-SA 4.0, finding verification, CVSS v4.0, static analysis, supply chain, mutation and property-based testing), [Transilience communitytools](https://github.com/transilienceai/communitytools) (MIT, live pentest methodology), the [OWASP ASVS and WSTG](https://owasp.org/) and the OWASP LLM Top 10 (CC BY-SA 4.0), plus the user's own validated break-it kit. It calls Anthropic security-guidance (Apache 2.0) and spec-security-review rather than duplicating them. Per-file provenance is in `THIRD-PARTY.md`.
 
+**The legal desk** (corporate-legal, funding-round-ops, contract-ops, ip-legal, ma-ops, compliance-ops) reads the law at run time from official sources listed in `standards/legal-sources.md` (for Switzerland, Fedlex and the commercial register; for the European Union, EUR-Lex; and so on) and measures venture documents against the model documentation of the jurisdiction: [SECA](https://seca.ch/en/our-activities/model-documentation/venture-capital) for Switzerland, [NVCA](https://nvca.org/resources/model-legal-documents/) and the SAFE for the United States, UK Private Capital (formerly BVCA) for the United Kingdom. Its review and triage methods adapt Anthropic's legal plugin (Apache 2.0); see [THIRD-PARTY.md](THIRD-PARTY.md). Nothing in it is legal or tax advice.
+
 **Repository conventions** follow [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
 ## Versioning and contributing
@@ -204,10 +218,12 @@ MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Aron Clementi.
 
 ---
 
-## The manual
+## The handbook and the manual
+
+**[HANDBOOK.md](HANDBOOK.md)** is the reference to open just before running a skill: one entry per skill with the question it answers, when not to use it, what it reads, what you get back, the rule that makes it different and who uses the result. It is generated from the same data as the explorer, and the check fails if it goes stale.
 
 **Download [`guide/exec-os-explorer.html`](./guide/exec-os-explorer.html) and open it in a browser.** GitHub shows HTML as source, so use the download button. One self-contained file, no dependencies, and it ships inside every skill package.
 
-It is organised by **the job you are doing**, not by the skill. Four tabs: the 8 jobs with their chains, the rules that make each work and what breaks it · the 7 skills as cards with clickable boundaries · how it holds together · a glossary of 78 terms, one line each.
+It is organised by **the job you are doing**, not by the skill. Four tabs: the 10 jobs with their chains, the rules that make each work and what breaks it · the 19 skills as cards with clickable boundaries · how it holds together · a glossary of 90 terms, one line each.
 
 **For everything about one skill, open its `SKILL.md`.** The explorer is how they fit together and deliberately does not restate them.

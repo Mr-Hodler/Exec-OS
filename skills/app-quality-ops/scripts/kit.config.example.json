@@ -12,8 +12,8 @@
   "settle_ignore": "",
   "pace_ms": 120,
   "roles": {
-    "admin": { "headers": { "authorization": "Bearer DEV-ADMIN" } },
-    "low":   { "headers": { "authorization": "Bearer DEV-LOW" } }
+    "admin": { "headers": { "authorization": "Bearer DEV-ADMIN" }, "routes": ["#home", "#list", "#detail", "#settings"] },
+    "low":   { "headers": { "authorization": "Bearer DEV-LOW" }, "routes": ["#home", "#list", "#detail"], "storage_state": "" }
   },
   "common_write_headers": { "content-type": "application/json" },
   "write": {
@@ -49,6 +49,72 @@
     "delete": { "role": "low", "method": "DELETE", "path": "/api/items/{doc}/versions/{version}" },
     "write_limit": 30,
     "settle_ms": 10000
+  },
+  "viewports": { "desktop": { "width": 1440, "height": 900 }, "phone": { "width": 390, "height": 844, "mobile": true } },
+  "themes": [{ "name": "light", "color_scheme": "light" }, { "name": "dark", "color_scheme": "dark", "init_js": "" }],
+  "languages": [{ "code": "en", "locale": "en-GB" }, { "code": "de", "locale": "de-CH", "route": "/de{route}", "init_js": "" }],
+  "fixtures": {
+    "#list": [
+      { "name": "empty", "route": "#list?fixture=empty" },
+      { "name": "many rows", "route": "#list?fixture=many" },
+      { "name": "error", "route": "#list", "setup_js": "() => localStorage.setItem('fixture', 'error')", "teardown_js": "() => localStorage.removeItem('fixture')" }
+    ]
+  },
+  "page_types": { "#detail": "detail", "#list*": "list" },
+  "overlap": { "ignore": [], "allow_cover": [".menu[open]", ".cookie-notice"], "ellipsis_ok": [], "clip_ok": [".carousel"], "clip_tolerance_px": 2 },
+  "contrast": { "normal": 4.5, "large": 3.0, "worst_share": 0.02, "selector": "", "ignore": [] },
+  "layout": {
+    "main": "main, [role=main]", "content": "", "fold_px": { "default": 120, "detail": 100 }, "fold_max_width": 480,
+    "reflow_width": 320, "reflow_ok": ["table", ".map"], "focus_max": 60, "focus_ms": 400, "focus_ok": [],
+    "meaningful_bg": ".plan, .chart", "decorative_bg": ".texture", "bg_min_px": 48
+  },
+  "tokens": {
+    "font_families": ["Example Sans", "Example Mono"], "font_sizes": [12, 14, 16, 20, 24, 32],
+    "colors": ["#111111", "#ffffff", "#0a5cff", "#5f6b7a"], "spacing": [0, 4, 8, 12, 16, 24, 32], "radii": [0, 4, 8, 999],
+    "px_tolerance": 0.5, "selector": "", "ignore": [],
+    "rules": [
+      { "name": "monospace only in the pro tools", "prop": "font-family", "match": "mono", "only_in": ".pro-tools" },
+      { "name": "the accent is never a text colour", "prop": "color", "value": "#0a5cff", "never_in": "*" },
+      { "name": "prices in the display font", "selector": ".price", "prop": "font-family", "must_match": "^\"?Example Sans" }
+    ]
+  },
+  "states": {
+    "route": "#list", "min_delta_e": 20, "min_delta_e_cvd": 10, "deficiencies": ["protanopia", "deuteranopia", "tritanopia"], "design_tokens": [],
+    "pairs": [{ "name": "open and closed", "a": ".chip.open", "b": ".chip.closed" }, { "name": "two chart series", "a_color": "#0a5cff", "b_color": "#5f6b7a" }]
+  },
+  "shown_logic": {
+    "action_selector": "button, [role=button], a[data-action]", "action_attr": "data-action", "actions": [],
+    "states": { "draft": ["edit", "publish", "delete"], "published": { "allowed": ["unpublish", "share"], "required": ["share"] }, "archived": [] },
+    "views": [{ "route": "#detail", "state": "draft", "scope": "main" }, { "route": "#list", "each": "[data-item]", "state_attr": "data-state" }],
+    "counters": [{ "route": "#list", "selector": ".count", "seed": { "file": "seed.json", "path": "items", "where": { "state": "draft" } } }],
+    "aria_dir": ""
+  },
+  "i18n": {
+    "files": "messages/{lang}.json", "base": "en", "languages": ["en", "de"], "same_ok": ["^brand\\."], "risk_routes": ["#home", "#detail"],
+    "glossary": [{ "term": "Sign in", "never": ["Log in", "Login"], "langs": ["en"] }], "glossary_globs": []
+  },
+  "route_map": {
+    "glob": "src/app/**/page.tsx", "base": "src/app", "strip": "/?(page|index)\\.[A-Za-z]+$", "drop_segment": "^\\(.*\\)$|^@",
+    "param": "^\\[.*\\]$|^:|^\\{.*\\}$", "ignore": ["^/api(/|$)"], "documented": "docs/route-map.md", "documented_regex": "`(/[^`\\s]*)`",
+    "roles_expected": ["admin", "low"], "history": "route-coverage-history.jsonl"
+  },
+  "design": { "map": "docs/screen-route-map.md", "out": "design-parity", "max_height": 6000 },
+  "token_sources": {
+    "a": { "name": "code", "files": ["src/styles/tokens/*.css"] },
+    "b": { "name": "design", "files": ["design/tokens/*.json"], "strip_prefix": "" },
+    "wins": "design", "ignore": []
+  },
+  "visual_review": { "out": "visual-review", "design_system": "docs/design-system.md", "zoom": true },
+  "rounds": { "dir": "rounds" },
+  "visual_mutation": {
+    "checks": ["overlap.py", "computed_tokens.py", "state_pairs.py", "shown_logic.py", "layout.py"], "command": "", "timeout_s": 900,
+    "mutants": [
+      { "id": "cover-title", "kind": "cover", "target": "h1" },
+      { "id": "same-state-colour", "kind": "same_colour", "target": ".chip.closed", "like": ".chip.open" },
+      { "id": "mono-button", "kind": "font", "target": "button", "value": "monospace" },
+      { "id": "wrong-action", "kind": "show", "target": "[data-state=archived]", "html": "<button data-action=\"publish\">Publish</button>" },
+      { "id": "long-text", "kind": "long_text", "target": "h1", "times": 3 }
+    ]
   },
   "offline": {
     "role": "admin",
