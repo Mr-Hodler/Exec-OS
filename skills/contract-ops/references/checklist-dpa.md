@@ -1,6 +1,6 @@
 # Clause checklist: the data processing agreement
 
-**Read this before** drafting or reviewing a data processing agreement, alone or as an annex to a customer, supplier or consultant contract. This file says when one is needed and what it must contain. **What good looks like on each point, and the position where the playbook is silent, is `compliance-ops`, `references/processor-agreement-checklist.md`**: both are run, in that order.
+**Read this before** drafting or reviewing a data processing agreement, alone or as an annex to a customer, supplier or consultant contract. This file says when one is needed and what it must contain. **What good looks like on each point, and the position where the playbook is silent, is `compliance-ops/references/processor-agreement-checklist.md`**: both are run, in that order.
 
 ## 1. Is one needed
 
@@ -36,7 +36,19 @@ What the law requires of each point, the time allowed to report a breach and the
 
 Each point is `present`, `absent` or `unusual`, then classified with the checklist of `compliance-ops`.
 
-## 3. It must stay true
+## 3. When the processing involves AI
+
+Added to §2 whenever a model touches the data, on either side. Own use by the processor is judged with the checklist of `compliance-ops`; the commercial clauses are `checklist-ai-clauses.md`.
+
+| Point | Must also cover |
+|---|---|
+| **Training and fine-tuning** | whether the data may train or tune any model: no, or only on the controller's documented instruction; what happens at the end to a model tuned on it |
+| **Prompts and outputs** | whether they are logged, where and for how long; inside the description, the deletion and the breach points |
+| **Human review by the provider** | whether its staff read inputs or outputs, for what, from where, and how it is switched off |
+| **Model providers** | each one behind the service is a subprocessor: on the list, with its country and transfer mechanism |
+| **Automated decisions** | whether a decision about a person is taken with no human; who tells the person and hears an objection: what the law asks is read at run time |
+
+## 4. It must stay true
 
 The annexes describe facts that change. After signature:
 
@@ -48,5 +60,5 @@ The annexes describe facts that change. After signature:
 
 - [ ] The question of §1 answered for the contract, with the reason when `not needed`.
 - [ ] Every row of §2 present, absent or unusual; legal requirements cited with article and date, or `not verified`.
-- [ ] The checklist of `compliance-ops` run on top.
+- [ ] The checklist of `compliance-ops` run on top; the rows of §3 where a model touches the data.
 - [ ] Postures and promises entered in `Terms`; `Data` = `yes` on the contract row.

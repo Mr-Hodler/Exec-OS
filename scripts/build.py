@@ -115,7 +115,7 @@ CITATION = re.compile(
 # so. Those lines are declarations of intent, not broken reads, so they are not
 # reported - but only when the skill is explicit about it.
 DEFERRED = ("not yet created", "to create", "to be created", "roadmap", "planned",
-            "created at runtime", "to be written", "future", "placeholder", "draft")
+            "created at runtime", "to be written", "future", "placeholder")
 
 
 def dangling(name: str) -> list[str]:
@@ -260,6 +260,10 @@ LONG_SKILL_WORDS = 8000
 
 
 def main() -> None:
+    unknown = [a for a in sys.argv[1:] if a.startswith("-") and a != "--check"]
+    if unknown:                                          # an unknown flag used to build everything
+        print(f"unknown option {unknown[0]}: usage is  build.py [--check] [skill ...]")
+        sys.exit(2)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     check_only = "--check" in sys.argv
     names = args or sorted(d.name for d in SRC.iterdir() if d.is_dir())

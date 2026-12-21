@@ -59,7 +59,7 @@ A `high` gap is a line in **Needs you**. Before a round or a sale each is closed
 
 ## 5. Keeping it complete
 
-- **On every signature** reported by `contract-ops` for someone who creates: a row, `complete`, linked to the signed copy. A `no` in its `IP` column opens a row here as `gap`.
+- **On every signature** reported by `contract-ops` for someone who creates: a row, `complete`, linked to the signed copy. A `weak` or `absent` in its `IP` column opens a row here as `gap`.
 - **On every leaver**: the `To` date, and a check that nothing they made lies outside the dates covered.
 - **On every new asset**: who made it, before any filing brief. `Inventors assigned` in `Patents` must agree with this tab.
 

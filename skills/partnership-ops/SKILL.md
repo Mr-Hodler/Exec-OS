@@ -132,7 +132,7 @@ A reading of `review`, a payout more than the profile's tolerance late, or a dat
 | Founder-OS `roadmap-ops`, `product-manager`, `marketing-ops` | The launch date and its dependencies go to the shared timeline; the integration work is the product roadmap's; the announcement is marketing's |
 | `collateral-pitch-ops` | The partner deck and the integration brief |
 | `data-room-ops` | Signed agreements are filed as room items; a disclosure of terms is logged there |
-| Founder-OS `email-calendar-ops` | Mail and calendar. This skill reads only the thread the user names |
+| `email-calendar-ops` | Mail and calendar. This skill reads only the thread the user names |
 
 A value that differs from its owner's is printed, and the owner is updated first.
 

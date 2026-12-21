@@ -16,7 +16,7 @@ When such a connector exists, Architect may consume these as **read-only signals
 
 - **Groups and org units** are evidence routed to the future `functional-hr-ops` skill (they map to team structure).
 - **Security and access policies** are evidence routed to `compliance-ops` / `data-room-ops` (SOC 2, ISO 27001, GDPR).
-- **Identity and access management** proper (provisioning, roles, SSO) belongs to a future `security-ops` / `iam-ops` skill.
+- **Identity and access management** proper (provisioning, roles, SSO) belongs to `people-access-ops` (the access matrix, joiners and leavers, the access review).
 
 Architect reads these signals if available, attributes them, and hands the decisions to the owning skill. It never manages identities, groups, or policies.
 

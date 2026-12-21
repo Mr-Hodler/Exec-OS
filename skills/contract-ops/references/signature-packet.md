@@ -12,7 +12,7 @@
 | 4 | **Our signatories** | the profile's `signatories` and `Authority` in `corporate-register.xlsx` (`corporate-legal`): this person may sign this type and amount, alone or jointly. Joint means two lines |
 | 5 | **Their signatories** | from their register entry, or a power of attorney we have seen. Unverified: `not checked`, with what to ask for |
 | 6 | **Approvals** | each one the profile's `approvers` requires: who, when, which channel. Where the board or the shareholders may have to consent, the reserved matters check of `corporate-legal` is asked for. A missing approval stops the packet |
-| 7 | **Open points** | no `YELLOW` or `RED` without a recorded decision; in a contract with a person, no protection missing (`people-protections.md`) |
+| 7 | **Open points** | no `YELLOW` or `RED` without a recorded decision; in a contract with a person, no protection `absent`, none `weak` without a recorded decision (`people-protections.md`) |
 | 8 | **Annexes** | each one the text refers to is attached, numbered as the text numbers it, and final |
 | 9 | **Dates** | start, end and deadlines agree; the signing date filled, or left to the signers on purpose; law and venue filled |
 | 10 | **Form** | §2 |

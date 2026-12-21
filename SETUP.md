@@ -37,6 +37,8 @@ Path of the RealEstate-OS repo. `scripts/sync_re_mirror.py` copies its investor 
 ### `legal_desk` and `partnership_ops`
 - `legal_desk.profile`: the name of the private skill that holds the legal desk profile (entities, jurisdictions, advisers, signatories, standard positions, templates): see `standards/legal-desk.md` §5. Never a path inside a repository.
 - `partnership_ops.profile`: the same for partner deals (approvers, reviewers, folders).
+- `email_calendar_ops.profile`: the private skill with one person's accounts, calendars, folders and rules.
+- `people_access_ops.profile` and `people_access_ops.folder`: the private skill with the company's systems and administrators, and where the people and access register lives.
 
 ### `workspace_ops` (read carefully)
 This section is a **safety boundary**, not a preference.

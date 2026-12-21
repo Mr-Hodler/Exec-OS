@@ -8,7 +8,7 @@ Left band `A:F` (A 38 wide, B to F 12), column `G` blank and 3 wide, right band 
 
 | Block | Position | Shows | Columns or chart | Reads |
 |---|---|---|---|---|
-| **State and key numbers** | `A1:F10` | as of (`TODAY()`); in force; out for signature; notice deadlines and ends inside their lead time; open defects; people contracts with a protection missing; terms waiting to be handed over | `Item` · `Value` · `Source tab` | `Contracts`, `Terms`, `Defects` |
+| **State and key numbers** | `A1:F10` | as of (`TODAY()`); in force; out for signature; notice deadlines and ends inside their lead time; open defects; people contracts with a protection `absent` or `weak`; terms waiting to be handed over | `Item` · `Value` · `Source tab` | `Contracts`, `Terms`, `Defects` |
 | **What needs you** | `A12:F17` | four rows, always: notice deadlines inside their lead time, contracts expiring, unsigned, open defects; each with its count and first case | `What` · `Count` · `First` · `Date` · `Days` (chip) · `Owner` | `Contracts` helper columns, `Defects` |
 | **Contracts by family and status** | `A19:F28` | one row per family, then the total | `Family` · `In force` · `Out for signature` · `Draft` · `Ended` · `Total` | `Contracts` |
 | **Terms handed over** | `A30:F34` | one row per term type | `Type` · `In force` · `Handed over` · `Waiting` · `Goes to` | `Terms` |

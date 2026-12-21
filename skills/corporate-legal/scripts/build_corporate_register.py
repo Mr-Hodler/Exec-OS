@@ -11,8 +11,8 @@
     python3 build_corporate_register.py --selftest                    # structure checks, no office suite needed
     python3 build_corporate_register.py --selftest --recalc           # plus a LibreOffice recalculation
 
-Tabs, in this order: Company at a glance, Entities, Resolutions, Authority, Intercompany, Tax map,
-Insurance, Calendar, Notes.
+Tabs, in this order: Company at a glance, Entities, Books, Resolutions, Authority, Intercompany,
+Restructuring, Tax map, Insurance, Calendar, Notes.
 
 Each register tab is one table: header in row 1, one row per record, room for 300 records. Facts are
 typed; every Timing column, every rank column and the whole opening tab are formulas. The opening tab
@@ -64,12 +64,14 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("build_corporate_register.py needs openpyxl: pip install openpyxl\n")
     sys.exit(2)
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAME = "build_corporate_register.py"
 
 TAB_DASH, TAB_ENT, TAB_RES, TAB_AUTH = "Company at a glance", "Entities", "Resolutions", "Authority"
 TAB_IC, TAB_TAX, TAB_INS, TAB_CAL, TAB_NOTES = "Intercompany", "Tax map", "Insurance", "Calendar", "Notes"
-TABS = (TAB_DASH, TAB_ENT, TAB_RES, TAB_AUTH, TAB_IC, TAB_TAX, TAB_INS, TAB_CAL, TAB_NOTES)
+TAB_BOOKS, TAB_RST = "Books", "Restructuring"
+ADDED_TABS = (TAB_BOOKS, TAB_RST)       # added in 1.1.0: an older register lacks them until carried over
+TABS = (TAB_DASH, TAB_ENT, TAB_BOOKS, TAB_RES, TAB_AUTH, TAB_IC, TAB_RST, TAB_TAX, TAB_INS, TAB_CAL, TAB_NOTES)
 DATA_TABS = TABS[1:-1]
 
 CAP = 300                       # records a tab holds; rows 2 to CAP + 1
@@ -87,7 +89,8 @@ FMT_DATE, FMT_INT, FMT_NUM, FMT_PCT = "yyyy-mm-dd", "0", "#,##0", "0.0%"
 FORBIDDEN_FUNCTIONS = ("FILTER", "LET", "XLOOKUP", "XMATCH", "SEQUENCE", "UNIQUE", "SORT", "SORTBY",
                        "LAMBDA", "TEXTJOIN", "IFS", "SWITCH", "ARRAYFORMULA", "QUERY", "TEXT")
 
-SLOTS = {"needs": 9, "res": 6, "group": 8, "next": 6, "ins": 6, "months": 12}
+SLOTS = {"needs": 9, "res": 6, "group": 10, "next": 6, "ins": 6, "months": 12, "phases": 4}
+STEP_OPEN = ("open", "late", "no due date", "ruling first")   # Timing of a restructuring step still to do
 
 
 class RegisterError(Exception):
@@ -243,6 +246,57 @@ SPECS = {
                 f=f'=IF(AND(OR([Timing]="due",[Timing]="later"),[Date]<=ASOF+{NEXT_DAYS}),'
                   '[Date]*1000+ROW(),"")'),
         ]),
+    TAB_BOOKS: dict(
+        what="One row per book a company keeps itself (share register or register of members, register "
+             "of beneficial owners, minutes books, register of resolutions): whether the law asks for it, "
+             "who keeps it and where, its last entry, and when it was last reconciled. The official "
+             "register is dated on Entities.",
+        cols=[
+            col("Book", 30), col("Entity", 18), col("Kind", 20, "list", words=(
+                "share register", "beneficial owners", "shareholder minutes", "board minutes",
+                "resolutions register", "other")),
+            col("Required", 12, "list", words=("yes", "no", "not verified")), col("Basis", 28, "long"),
+            col("Kept by", 16), col("Where", 26, "long"),
+            col("Form", 11, "list", words=("paper", "electronic", "both")),
+            col("Last entry", 12, "date"), col("Reconciled", 12, "date"), col("Next check", 12, "date"),
+            col("Owner", 14), col("Status", 12, "list", words=("kept", "missing", "not required")),
+            col("Timing", 14, "formula", f='=IF([Book]="","",IF([Status]="not required","not required",IF('
+                '[Status]="missing","missing",IF([Reconciled]="","not reconciled",IF('
+                + recheck("[Next check]", "[Reconciled]") + '<ASOF,"check","reconciled")))))',
+                chips={"reconciled": "green", "check": "amber", "not reconciled": "amber", "missing": "red"}),
+            col("File", 10, "link", label="book"), col("URL", 30, "url"),
+        ]),
+    TAB_RST: dict(
+        what="One row per step of a restructuring, by phase: what happens, the act and its form, who must "
+             "consent, what is filed, which books change, what must move or be told, the tax question and "
+             "whether a ruling comes first, what must be true before and after. A phase gate row names the "
+             "phase and holds its entry and exit condition.",
+        cols=[
+            col("Step", 38, "long"), col("Phase", 7, "int"), col("No.", 6, "int"),
+            col("Kind", 20, "list", words=(
+                "phase gate", "new company", "share contribution", "business contribution",
+                "related-party sale", "merger", "split", "conversion", "move of seat", "capital increase",
+                "capital reduction", "change of purpose", "change of name", "liquidation", "other")),
+            col("Entity", 18), col("Act", 28, "long"), col("Consent", 26, "long"), col("Filing", 26, "long"),
+            col("Books", 22, "long"), col("Moves", 26, "long"), col("Tax question", 28, "long"),
+            col("Ruling", 12, "list", words=("not needed", "to ask", "asked", "obtained", "not verified")),
+            col("Before", 26, "long"), col("After", 26, "long"), col("Depends on", 11),
+            col("Irreversible", 12, "list", words=("no", "yes", "not verified")),
+            col("Owner", 14), col("Due", 12, "date"), col("Filed on", 12, "date"),
+            col("Status", 12, "list", words=("planned", "in progress", "done", "dropped")),
+            col("Done on", 12, "date"),
+            col("Timing", 12, "formula", f='=IF([Step]="","",IF([Status]="done","done",IF([Status]="dropped",'
+                '"dropped",IF(OR([Ruling]="to ask",[Ruling]="asked",[Ruling]="not verified"),"ruling first",'
+                'IF([Due]="","no due date",IF([Due]<ASOF,"late","open"))))))',
+                chips={"done": "green", "ruling first": "amber", "no due date": "amber", "late": "red"}),
+            col("Phase no.", 9, "formula", fmt=FMT_INT, f='=IF([Step]="","",MAX(1,N([Phase])))'),
+            col("Open phase", 10, "formula", fmt=FMT_INT,
+                f='=IF(OR(' + ",".join(f'[Timing]="{w}"' for w in STEP_OPEN) + '),[Phase no.],"")'),
+            col("Gate key", 9, "formula", fmt=FMT_INT, f='=IF([Kind]="phase gate",[Phase no.],"")'),
+            col("Filing key", 11, "formula", fmt=FMT_INT,
+                f='=IF(AND([Open phase]<>"",[Filing]<>"",[Filed on]=""),IF([Due]="",99999,[Due])*1000+ROW(),"")'),
+            col("File", 10, "link", label="file"), col("URL", 30, "url"),
+        ]),
 }
 assert CAP + 1 < 500, "the rank keys of Calendar and Resolutions would collide"
 
@@ -250,7 +304,7 @@ assert CAP + 1 < 500, "the rank keys of Calendar and Resolutions would collide"
 # next occurrence of a yearly date is a new row and the history stays.
 KEYS = {TAB_ENT: ("Entity",), TAB_RES: ("Decision", "Entity", "Date"), TAB_AUTH: ("Act", "Entity", "Who"),
         TAB_IC: ("Agreement",), TAB_TAX: ("Tax", "Entity", "On what"), TAB_INS: ("Policy", "Entity"),
-        TAB_CAL: ("What", "Entity", "From")}
+        TAB_CAL: ("What", "Entity", "From"), TAB_BOOKS: ("Book", "Entity"), TAB_RST: ("Step", "Phase")}
 
 NOTE_KEYS = ("company", "jurisdiction", "reference_standard", "last_health_check", "profile")
 NOTE_LABELS = {"company": "Company or group", "jurisdiction": "Main jurisdiction",
@@ -290,6 +344,13 @@ WORDS = [
     ("renew", "amber", "Insurance: the date to decide the renewal is inside its lead time."),
     ("in force", "green", "Insurance: inside its period, renewal not yet due."),
     ("no end date", "amber", "Insurance: the end of the period was not recorded."),
+    ("reconciled", "green", "Books: kept, and reconciled inside its check date."),
+    ("not reconciled", "amber", "Books: kept, never compared with the official register and our records."),
+    ("missing", "red", "Books: the law or the articles ask for this book and it does not exist."),
+    ("not required", None, "Books: not asked for this company, with the basis read."),
+    ("ruling first", "amber", "Restructuring: the tax answer or ruling this step waits on is not in hand."),
+    ("in progress", "amber", "Restructuring: the phase has a step done or under way."),
+    ("not started", None, "Restructuring: no step of the phase is done or under way."),
 ]
 
 
@@ -346,7 +407,7 @@ def _clean(tab, spec, value, where):
         if kind == "pct" and not 0 <= value <= 1:
             raise RegisterError(f"{where} is a fraction between 0 and 1 (0.6 for 60%), got {value!r}")
         if kind == "int" and (value < 0 or int(value) != value):
-            raise RegisterError(f"{where} is a whole number of days, got {value!r}")
+            raise RegisterError(f"{where} is a whole number, got {value!r}")
         return value
     if kind == "list":
         if value not in spec["words"]:
@@ -426,10 +487,16 @@ def update(path, data, write=False, date=None):
     except Exception as exc:
         raise RegisterError(f"cannot read {path}: {exc}")
     missing = [t for t in TABS if t not in wb.sheetnames]
-    if missing:
+    if any(t not in ADDED_TABS for t in missing):
         raise RegisterError(f"{path} is not a corporate register: no tab {missing[0]}")
+    for tab in missing:                 # a register built before these tabs existed still takes its other rows
+        if rows[tab]:
+            raise RegisterError(f"{path} has no tab {tab}: an older version built it. Carry it over first: "
+                                "--dump, then --out with --data and --force.")
     plan = []
     for tab in DATA_TABS:
+        if tab in missing:
+            continue
         ws, cols = wb[tab], SPECS[tab]["cols"]
         heads = [c["h"] for c in cols]
         if [c.value for c in ws[1]][:len(heads)] != heads:
@@ -705,11 +772,12 @@ def write_notes(ws, book, cfg, notes):
         book["notes"][item] = f"{TAB_NOTES}!$B${r}"
     r = 2 + len(rows)
     tabs = [(TAB_DASH, "The one page to read: the state of the housekeeping by area, what needs you, the "
-                       "open resolutions, the group, the next dates, the insurance renewals. Every value "
-                       "is a formula: nothing is typed on it.")]
+                       "open resolutions, the group, the next dates, the insurance renewals, the "
+                       "restructuring in progress. Every value is a formula: nothing is typed on it.")]
     tabs += [(tab, SPECS[tab]["what"]) for tab in DATA_TABS]
-    tabs += [("Rank and key columns", "Needs you no., Open no., Next no., Renewal no. and the key columns "
-                                      "order the rows for the opening tab. Do not type in them."),
+    tabs += [("Rank and key columns", "Needs you no., Open no., Next no., Renewal no., Phase no., Open phase "
+                                      "and the key columns order the rows for the opening tab. Do not "
+                                      "type in them."),
              ("Links", "Paste the address in URL, the last column. The link column beside it shows a word.")]
     for i, (name, what) in enumerate(tabs):
         fill = C_BAND if (len(rows) + i) % 2 else None
@@ -770,6 +838,9 @@ def write_dashboard(ws, book):
     areas = [
         ("Entities and registers", "watch: register not read, check due", records(TAB_ENT), "0",
          f'{count(TAB_ENT, "not read")}+{count(TAB_ENT, "check")}'),
+        ("Company books", "act: missing. watch: to reconcile",
+         f'{records(TAB_BOOKS)}-{count(TAB_BOOKS, "not required")}', count(TAB_BOOKS, "missing"),
+         f'{count(TAB_BOOKS, "not reconciled")}+{count(TAB_BOOKS, "check")}'),
         ("Resolutions", "act: late. watch: no due date", res_open, count(TAB_RES, "late"),
          count(TAB_RES, "no due date")),
         ("Signing authority", "act: no basis. watch: check due", records(TAB_AUTH),
@@ -777,6 +848,9 @@ def write_dashboard(ws, book):
         ("Intercompany agreements", "act: unsigned. watch: support, review",
          f'{records(TAB_IC)}-{count(TAB_IC, "ended")}', count(TAB_IC, "not signed"),
          f'{count(TAB_IC, "no support")}+{count(TAB_IC, "review")}'),
+        ("Restructuring", "act: late. watch: ruling first, no date",
+         f'{records(TAB_RST)}-{count(TAB_RST, "done")}-{count(TAB_RST, "dropped")}', count(TAB_RST, "late"),
+         f'{count(TAB_RST, "ruling first")}+{count(TAB_RST, "no due date")}'),
         ("Tax map", "watch: open, not verified, check due", records(TAB_TAX), "0",
          f'{count(TAB_TAX, "open question")}+{count(TAB_TAX, "not verified")}+{count(TAB_TAX, "check")}'
          f'+{count(TAB_TAX, "no date")}'),
@@ -981,17 +1055,60 @@ def write_dashboard(ws, book):
     d["ins"] = (ir + 2, ir_end)
     blocks.append(("Insurance renewals", ir, RIGHT, ir_end, RIGHT + 5))
 
+    # The restructuring in progress: one row per phase, then the next filing.
+    rs = ir_end + 2
+    ph, tim, fkey = rng(TAB_RST, "Phase no."), rng(TAB_RST, "Timing"), rng(TAB_RST, "Filing key")
+    steps_all = f'({records(TAB_RST)}-{count(TAB_RST, "dropped")})'
+    steps_done, steps_late = count(TAB_RST, "done"), count(TAB_RST, "late")
+    current = f"MIN({rng(TAB_RST, 'Open phase')})"
+    progress = (f'IF({steps_all}=0,"",IF({current}=0,"all "&{steps_all}&" steps done","phase "&{current}'
+                f'&" in progress, "&{steps_done}&" of "&{steps_all}&" steps done"))')
+    title(rs, RIGHT, f'="Restructuring: "&IF({steps_all}=0,"none recorded",{progress}&IF({steps_late}>0,'
+                     f'", late "&{steps_late},"")&IF(MAX({ph})>{SLOTS["phases"]},'
+                     f'" (first {SLOTS["phases"]} phases shown)",""))')
+    d["rst_title"] = f"{L(RIGHT)}{rs}"
+    header(ws, rs + 1, RIGHT, ["Phase", "Steps", "Done", "Late", "Ruling first", "Status"], right=(1, 2, 3, 4))
+    for k in range(1, SLOTS["phases"] + 1):
+        r = rs + 1 + k
+        n = f'(COUNTIF({ph},{k})-COUNTIFS({ph},{k},{tim},"dropped"))'
+
+        def of(word, column=tim):
+            return f'COUNTIFS({ph},{k},{column},"{word}")'
+
+        gate = f'INDEX({rng(TAB_RST, "Step")},MATCH({k},{rng(TAB_RST, "Gate key")},0))&""'
+        put(ws, r, RIGHT, f'=IF({n}=0,"",IFERROR({gate},"Phase {k}"))')
+        for j, word in enumerate(("done", "late", "ruling first")):
+            put(ws, r, RIGHT + 2 + j, f'=IF({n}=0,"",{of(word)})', fmt=FMT_INT, right=True)
+        put(ws, r, RIGHT + 1, f'=IF({n}=0,"",{n})', fmt=FMT_INT, right=True)
+        put(ws, r, RIGHT + 5, f'=IF({n}=0,"",IF({of("done")}={n},"done",IF({of("done")}'
+                              f'+{of("in progress", rng(TAB_RST, "Status"))}>0,"in progress","not started")))')
+    rs_end = rs + 1 + SLOTS["phases"]
+    chips(ws, f"{L(RIGHT + 5)}{rs + 2}:{L(RIGHT + 5)}{rs_end}", {"done": "green", "in progress": "amber"})
+    band_rows(ws, rs + 2, rs_end, RIGHT, RIGHT + 5)
+    at = f"MATCH(MIN({fkey}),{fkey},0)"
+
+    def filing(head):
+        return f"INDEX({rng(TAB_RST, head)},{at})"
+
+    put(ws, rs_end + 1, RIGHT, f'="Next filing: "&IF(COUNT({fkey})=0,"none",{filing("Step")}&", "&IF('
+                               f'{filing("Owner")}="","no owner",{filing("Owner")})&", "&IF({filing("Due")}="",'
+                               f'"no due date","due "&{ymd(filing("Due"))}))')
+    d["rst"] = (rs + 2, rs_end)
+    d["rst_next"] = f"{L(RIGHT)}{rs_end + 1}"
+    blocks.append(("Restructuring", rs, RIGHT, rs_end + 1, RIGHT + 5))
+
     # State line and closing line.
     areas_rng = f"F{hk + 2}:F{hk_end}"
     put(ws, 1, 1, f'={book["notes"][NOTE_LABELS["company"]]}&", as of "&{ymd(asof)}&". Needs you: "&{needs}'
                   f'&". Open resolutions: "&{res_open}&". Areas to act on: "&COUNTIF({areas_rng},"act")'
-                  f'&". Dates in the next {NEXT_DAYS} days: "&{n_next}&"."', bold=True)
+                  f'&". Dates in the next {NEXT_DAYS} days: "&{n_next}&"."'
+                  f'&IF({steps_all}=0,""," Restructuring: "&{progress}&".")', bold=True)
     d["state"] = "A1"
-    close = ir_end + 2
-    put(ws, close, RIGHT, f'={book["notes"]["Closing line"]}')
-    d["closing"] = f"{L(RIGHT)}{close}"
+    close = max(ms_end, rs_end + 1) + 2
+    put(ws, close, LEFT, f'={book["notes"]["Closing line"]}')
+    d["closing"] = f"{L(LEFT)}{close}"
     blocks.append(("State", 1, 1, 1, 13))
-    blocks.append(("Closing line", close, RIGHT, close, RIGHT + 5))
+    blocks.append(("Closing line", close, LEFT, close, LEFT + 5))
 
     for i, w in enumerate((40, 34, 14, 11, 12, 12, 3, 32, 14, 12, 14, 12, 14), 1):
         ws.column_dimensions[L(i)].width = w
@@ -1168,6 +1285,59 @@ SAMPLE = {
          "Entity": "Holding A", "Date": "2027-09-01", "Lead (days)": 30, "Owner": "CFO",
          "From": "corporate-legal", "Status": "open"},
     ],
+    TAB_BOOKS: [
+        {"Book": "Share register", "Entity": "Holding A", "Kind": "share register", "Required": "yes",
+         "Basis": "Company law, article read on 2026-11-30", "Kept by": "Board secretary",
+         "Where": "Restricted folder, corporate books", "Form": "electronic", "Last entry": "2026-06-20",
+         "Reconciled": "2026-11-30", "Owner": "Chair", "Status": "kept"},
+        {"Book": "Register of beneficial owners", "Entity": "Holding A", "Kind": "beneficial owners",
+         "Required": "not verified", "Kept by": "Board secretary", "Owner": "Chair", "Status": "kept"},
+        {"Book": "Board minutes", "Entity": "Holding A", "Kind": "board minutes", "Required": "yes",
+         "Kept by": "Board secretary", "Where": "Restricted folder, corporate books", "Form": "both",
+         "Last entry": "2025-09-12", "Reconciled": "2025-10-01", "Owner": "Chair", "Status": "kept"},
+        {"Book": "Share register", "Entity": "Operating B", "Kind": "share register", "Required": "yes",
+         "Owner": "CEO", "Status": "missing"},
+        {"Book": "Register of beneficial owners", "Entity": "Operating B", "Kind": "beneficial owners",
+         "Required": "no", "Basis": "Wholly held by Holding A, rule read on 2026-11-30",
+         "Status": "not required"},
+    ],
+    TAB_RST: [
+        {"Step": "Phase 1: prepare", "Phase": 1, "No.": 1, "Kind": "phase gate",
+         "Before": "The board asks for the plan", "After": "Plan approved, tax answer in hand",
+         "Owner": "Chair", "Due": "2027-02-28", "Status": "planned"},
+        {"Step": "Approve the restructuring plan", "Phase": 1, "No.": 2, "Kind": "other",
+         "Entity": "Holding A", "Act": "Board resolution", "Consent": "Board, majority as read",
+         "Owner": "Chair", "Due": "2026-12-15", "Status": "done", "Done on": "2026-12-10"},
+        {"Step": "Put the tax questions to the adviser", "Phase": 1, "No.": 3, "Kind": "other",
+         "Entity": "Holding A", "Tax question": "Is the contribution neutral, and is a ruling advised?",
+         "Ruling": "not needed", "Owner": "CFO", "Due": "2027-01-10", "Status": "in progress"},
+        {"Step": "Phase 2: set up IP holder D", "Phase": 2, "No.": 4, "Kind": "phase gate",
+         "Before": "Phase 1 closed", "After": "IP holder D entered and holding the trade marks",
+         "Owner": "Chair", "Status": "planned"},
+        {"Step": "Incorporate IP holder D", "Phase": 2, "No.": 5, "Kind": "new company",
+         "Entity": "IP holder D", "Act": "Deed of incorporation, form as read",
+         "Consent": "Board of Holding A", "Filing": "Entry in the official register",
+         "Books": "Share register opened; Entities, Authority", "Moves": "Bank account to open",
+         "Ruling": "not needed", "Depends on": "2", "Irreversible": "no", "Owner": "Counsel",
+         "Due": "2027-02-20", "Status": "planned"},
+        {"Step": "Contribute the trade marks to IP holder D", "Phase": 2, "No.": 6,
+         "Kind": "business contribution", "Entity": "IP holder D", "Act": "Contribution agreement",
+         "Consent": "Shareholders of Holding A, reserved matter", "Filing": "Capital increase filed",
+         "Books": "IP register, share register", "Moves": "Licences in force, insurers told",
+         "Tax question": "Is the transfer taxed, at what value?", "Ruling": "asked",
+         "Before": "Ruling obtained", "After": "Marks recorded in the name of IP holder D",
+         "Depends on": "5", "Irreversible": "yes", "Owner": "Counsel", "Due": "2027-03-31",
+         "Status": "planned"},
+        {"Step": "Merge Services C into Operating B", "Phase": 3, "No.": 7, "Kind": "merger",
+         "Entity": "Operating B", "Act": "Merger agreement, form as read",
+         "Consent": "Shareholders of both companies", "Filing": "Merger filed with the register",
+         "Moves": "Employees informed, contracts assigned", "Ruling": "to ask", "Depends on": "6",
+         "Irreversible": "yes", "Owner": "Counsel", "Due": "2027-06-30", "Status": "planned"},
+        {"Step": "Tell the bank and the insurers of the merger", "Phase": 3, "No.": 8, "Kind": "other",
+         "Entity": "Operating B", "Depends on": "7", "Owner": "CFO", "Status": "planned"},
+        {"Step": "Move the seat of Services C", "Phase": 3, "No.": 9, "Kind": "move of seat",
+         "Entity": "Services C", "Owner": "Counsel", "Status": "dropped"},
+    ],
 }
 
 
@@ -1246,8 +1416,49 @@ def reference(rows, notes, as_of):
             lead = dt.timedelta(days=r.get("Lead (days)", 0))
             t[TAB_CAL].append("due" if day(r, "Date") - lead <= as_of else "later")
 
+    t[TAB_BOOKS] = [r["Status"] if r.get("Status") in ("not required", "missing") else
+                    "not reconciled" if not day(r, "Reconciled") else
+                    "check" if due_check(day(r, "Reconciled"), day(r, "Next check")) else "reconciled"
+                    for r in rows[TAB_BOOKS]]
+    t[TAB_RST] = [r["Status"] if r.get("Status") in ("done", "dropped") else
+                  "ruling first" if r.get("Ruling") in ("to ask", "asked", "not verified") else
+                  "no due date" if not day(r, "Due") else "late" if day(r, "Due") < as_of else "open"
+                  for r in rows[TAB_RST]]
+
     def n(tab, *words):
         return sum(1 for x in t[tab] if x in words)
+
+    # The restructuring block: one line per phase, the title, the next filing.
+    rst = [(max(1, r.get("Phase") or 0), r, t[TAB_RST][i]) for i, r in enumerate(rows[TAB_RST])]
+    phases = []
+    for k in range(1, SLOTS["phases"] + 1):
+        mine = [(r, w) for p, r, w in rst if p == k and w != "dropped"]
+        if not mine:
+            phases.append(("", "", "", "", "", ""))
+            continue
+        done = sum(1 for _, w in mine if w == "done")
+        first_gate = next((r["Step"] for p, r, w in rst if p == k and r.get("Kind") == "phase gate"), None)
+        state = "done" if done == len(mine) else "in progress" if done or any(
+            r.get("Status") == "in progress" for r, _ in mine) else "not started"
+        phases.append((first_gate or f"Phase {k}", len(mine), done, sum(1 for _, w in mine if w == "late"),
+                       sum(1 for _, w in mine if w == "ruling first"), state))
+    live = [x for x in rst if x[2] != "dropped"]
+    still = [p for p, _, w in rst if w in STEP_OPEN]
+    done_all, late_all = n(TAB_RST, "done"), n(TAB_RST, "late")
+    progress = "" if not live else f"all {len(live)} steps done" if not still else \
+        f"phase {min(still)} in progress, {done_all} of {len(live)} steps done"
+    rst_title = "Restructuring: " + ("none recorded" if not live else progress
+                                     + (f", late {late_all}" if late_all else "")
+                                     + (f" (first {SLOTS['phases']} phases shown)"
+                                        if max(p for p, _, _ in rst) > SLOTS["phases"] else ""))
+    to_file = sorted((day(r, "Due") or dt.date.max, i, r) for i, (p, r, w) in enumerate(rst)
+                     if w in STEP_OPEN and r.get("Filing") and not r.get("Filed on"))
+    if to_file:
+        due, _, r = to_file[0]
+        rst_next = (f"Next filing: {r['Step']}, {r.get('Owner') or 'no owner'}, "
+                    + (f"due {due.isoformat()}" if r.get("Due") else "no due date"))
+    else:
+        rst_next = "Next filing: none"
 
     cal, res = rows[TAB_CAL], rows[TAB_RES]
     needs = sorted(
@@ -1273,6 +1484,10 @@ def reference(rows, notes, as_of):
     gaps = [t[TAB_CAL][i] for i, r in enumerate(cal) if r.get("Kind") == "gap"]
     areas = {
         "Entities and registers": (len(rows[TAB_ENT]), 0, n(TAB_ENT, "not read", "check")),
+        "Company books": (len(rows[TAB_BOOKS]) - n(TAB_BOOKS, "not required"), n(TAB_BOOKS, "missing"),
+                          n(TAB_BOOKS, "not reconciled", "check")),
+        "Restructuring": (len(rows[TAB_RST]) - n(TAB_RST, "done", "dropped"), n(TAB_RST, "late"),
+                          n(TAB_RST, "ruling first", "no due date")),
         "Resolutions": (len(open_res), n(TAB_RES, "late"), n(TAB_RES, "no due date")),
         "Signing authority": (len(rows[TAB_AUTH]), n(TAB_AUTH, "no basis"), n(TAB_AUTH, "not checked", "check")),
         "Intercompany agreements": (len(rows[TAB_IC]) - n(TAB_IC, "ended"), n(TAB_IC, "not signed"),
@@ -1289,6 +1504,7 @@ def reference(rows, notes, as_of):
     status = {a: "no data yet" if v[0] == 0 else "act" if v[1] else "watch" if v[2] else "in order"
               for a, v in areas.items()}
     return dict(timing=t, needs=needs, open_res=open_res, next=nxt, ins=ins, months=months, areas=areas,
+                phases=phases, rst_title=rst_title, rst_next=rst_next, progress=progress,
                 status=status, jurisdictions=len({r.get("Jurisdiction") for r in rows[TAB_ENT]
                                                  if r.get("Jurisdiction")}))
 
@@ -1432,8 +1648,13 @@ def check_values(path, book, ck, tag, work, as_of):
     state = v(d["state"])
     want = (f"{book['note_values']['company']}, as of {as_of.isoformat()}. Needs you: {n_needs}. "
             f"Open resolutions: {n_res}. Areas to act on: {acts}. Dates in the next {NEXT_DAYS} days: "
-            f"{len(ref['next'])}.")
+            f"{len(ref['next'])}." + (f" Restructuring: {ref['progress']}." if ref["progress"] else ""))
     ck.same(state, want, f"{tag}: state line")
+    first, last = d["rst"]
+    got = [tuple(v(f"{L(8 + j)}{r}") for j in range(6)) for r in range(first, last + 1)]
+    ck.same(got, ref["phases"], f"{tag}: restructuring by phase")
+    ck.same(v(d["rst_title"]), ref["rst_title"], f"{tag}: restructuring title")
+    ck.same(v(d["rst_next"]), ref["rst_next"], f"{tag}: next filing")
     ck.ok(str(v(d["group_title"])).startswith(f"The group. Entities: {len(names)}. Jurisdictions: "
                                               f"{ref['jurisdictions']}"),
           f"{tag}: group title reads {v(d['group_title'])!r}")
@@ -1442,7 +1663,8 @@ def check_values(path, book, ck, tag, work, as_of):
     total = sum(m[1] + m[2] for m in ref["months"])
     ck.ok(str(v(d["chart_title"])).startswith(f"Dates by month: {total} open"),
           f"{tag}: chart title reads {v(d['chart_title'])!r}")
-    return dict(state=state, housekeeping=v(d["housekeeping_title"]), chart=v(d["chart_title"]))
+    return dict(state=state, housekeeping=v(d["housekeeping_title"]), chart=v(d["chart_title"]),
+                restructuring=f'{v(d["rst_title"])}. {v(d["rst_next"])}')
 
 
 def selftest(with_recalc=False, keep=None):
@@ -1462,7 +1684,8 @@ def selftest(with_recalc=False, keep=None):
             check_structure(path, book, ck, tag)
             if with_recalc:
                 got = check_values(path, book, ck, tag, work, AS_OF)
-                report += [f"{tag}: {got['state']}", f"{tag}: {got['housekeeping']}", f"{tag}: {got['chart']}"]
+                report += [f"{tag}: {got['state']}", f"{tag}: {got['housekeeping']}", f"{tag}: {got['chart']}",
+                           f"{tag}: {got['restructuring']}"]
         # A live build reads TODAY(); the same arguments give the same bytes; no silent overwrite.
         a, b = os.path.join(work, "same-a.xlsx"), os.path.join(work, "same-b.xlsx")
         book = make(a, data=json.loads(json.dumps(SAMPLE)), date=date, force=True)
@@ -1497,12 +1720,16 @@ def selftest(with_recalc=False, keep=None):
                  TAB_RES: [{"Decision": "Adopt the travel policy", "Entity": "Holding A", "Date": "2027-01-08",
                             "Due": "2027-01-12"}],
                  TAB_INS: [{"Policy": "Key person", "Entity": "Holding A", "Insurer": "Insurer C",
-                            "To": "2027-12-31", "Status": "in force"}]}
+                            "To": "2027-12-31", "Status": "in force"}],
+                 TAB_RST: [{"Step": "Put the tax questions to the adviser", "Phase": 1, "Status": "done",
+                            "Done on": "2027-01-14"}],
+                 TAB_BOOKS: [{"Book": "Share register", "Entity": "Operating B", "Status": "kept",
+                              "Reconciled": "2027-01-14"}]}
         upd = os.path.join(work, "updated.xlsx")
         book = make(upd, data=json.loads(json.dumps(SAMPLE)), date=date, as_of=AS_OF, force=True)
         before = hashlib.sha256(open(upd, "rb").read()).hexdigest()
         plan = update(upd, json.loads(json.dumps(patch)))
-        ck.same(len(plan), 6, "update plan: three new rows and three changed cells")
+        ck.same(len(plan), 10, "update plan: three new rows and seven changed cells")
         ck.ok(before == hashlib.sha256(open(upd, "rb").read()).hexdigest(), "a plan without --write wrote")
         update(upd, json.loads(json.dumps(patch)), write=True, date=date)
         ck.same(update(upd, json.loads(json.dumps(patch))), [], "a second update finds nothing to change")
@@ -1512,12 +1739,29 @@ def selftest(with_recalc=False, keep=None):
         ck.same(dump(upd).get(TAB_CAL), after[TAB_CAL], "dump after update, Calendar")
         if with_recalc:
             got = check_values(upd, book, ck, "updated", work, AS_OF)
-            report.append(f"updated: {got['state']}")
+            report += [f"updated: {got['state']}", f"updated: {got['restructuring']}"]
         try:
             update(a, {TAB_CAL: [{"What": "x", "Timing": "late"}]})
             ck.ok(False, "update accepted a formula column")
         except RegisterError:
             ck.ok(True, "")
+        # A register built before Books and Restructuring existed: other skills can still write their
+        # dates; a row for a tab it lacks asks for the carry over.
+        old = os.path.join(work, "older.xlsx")
+        make(old, data=json.loads(json.dumps(SAMPLE)), date=date, force=True)
+        wb_old = load_workbook(old)
+        for tab in ADDED_TABS:
+            del wb_old[tab]
+        wb_old.save(old)
+        plan = update(old, {TAB_CAL: [{"What": "Domain renewal", "Entity": "Holding A", "From": "ip-legal",
+                                       "Kind": "renewal", "Date": "2027-05-01", "Status": "open"}]})
+        ck.same(len(plan), 1, "an older register takes a Calendar row")
+        try:
+            update(old, {TAB_RST: [{"Step": "x", "Phase": 1}]})
+            ck.ok(False, "an older register accepted a row for a tab it lacks")
+        except RegisterError:
+            ck.ok(True, "")
+        ck.ok(TAB_ENT in dump(old) and TAB_RST not in dump(old), "dump of an older register")
         shape = template()
         ck.same([k for k in shape if k != "notes"], list(DATA_TABS), "template lists every register tab")
         for tab in DATA_TABS:
@@ -1526,7 +1770,8 @@ def selftest(with_recalc=False, keep=None):
                     {TAB_CAL: [{"What": "x", "Date": "15.01.2027"}]}, {TAB_CAL: [{"Kind": "gap"}]},
                     {TAB_CAL: [{"What": "x", "Timing": "late"}]}, {TAB_ENT: [{"Entity": "x", "% held": 60}]},
                     {TAB_INS: [{"Policy": "x", "URL": "example.com"}]}, {"notes": {"owner": "x"}},
-                    {TAB_RES: [{"Decision": "a \u2014 b"}]}):
+                    {TAB_RES: [{"Decision": "a \u2014 b"}]}, {TAB_RST: [{"Step": "x", "Kind": "swap"}]},
+                    {TAB_RST: [{"Step": "x", "Phase": 1.5}]}, {TAB_BOOKS: [{"Book": "x", "Status": "lost"}]}):
             try:
                 resolve_data(bad)
                 ck.ok(False, f"bad data accepted: {bad}")
@@ -1556,9 +1801,10 @@ def selftest(with_recalc=False, keep=None):
 def parser():
     p = argparse.ArgumentParser(
         prog=NAME,
-        description="Build the corporate register workbook: Company at a glance, Entities, Resolutions, "
-                    "Authority, Intercompany, Tax map, Insurance, Calendar, Notes. Facts are typed on the "
-                    "register tabs; every Timing and the whole opening tab are formulas.",
+        description="Build the corporate register workbook: Company at a glance, Entities, Books, "
+                    "Resolutions, Authority, Intercompany, Restructuring, Tax map, Insurance, Calendar, "
+                    "Notes. Facts are typed on the register tabs; every Timing and the whole opening tab "
+                    "are formulas.",
         epilog="A register that exists is edited in place. To rebuild one, --dump it and pass the JSON "
                "back with --data and --force.")
     p.add_argument("--out", metavar="PATH.xlsx", help="the workbook to write")
@@ -1616,6 +1862,10 @@ def main(argv=None):
             print(f"{len(plan)} changes for {args.update}: "
                   + ("written" if args.write and plan else "nothing to write" if not plan
                      else "nothing written, add --write after the go"))
+            lacks = [t for t in ADDED_TABS if t not in load_workbook(args.update, read_only=True).sheetnames]
+            if lacks:
+                print(f"note: {args.update} was built by an older version and has no tab {', '.join(lacks)}. "
+                      "Carry it over to get them: --dump, then --out with --data and --force.")
             return 0
         book = make(args.out, company=args.company, data=data,
                     date=_date(args.date, "--date") if args.date else None,

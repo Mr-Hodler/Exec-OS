@@ -146,7 +146,7 @@ The Organization Model names roles, never people. Workforce plan, gap analysis a
 - **Upstream: Founder-OS.** Reads company and product strategy to design the org around them; does not write strategy.
 - **To the financials.** Hire sequencing and rollout cost check affordability against the data room or Founder-OS financials where available; this skill does not produce the financial model.
 - **To legal.** Employment-law specifics route to a legal skill or counsel.
-- **Future: security-ops / iam-ops.** When org-level identity exists, group and org-unit structure should reflect the Organization Model; this skill owns team structure, security-ops owns provisioning and access.
+- **`people-access-ops`.** Group and org-unit structure should reflect the Organization Model; this skill owns team structure and roles, `people-access-ops` owns the access matrix, onboarding, offboarding and the access review.
 
 ---
 

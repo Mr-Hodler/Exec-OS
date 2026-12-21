@@ -1,6 +1,6 @@
 # The cap table workbook and its opening tab
 
-**Read this before** building, updating or carrying over `corporate-cap-table.xlsx` in the Registers mode.
+**Read this before** building, updating or carrying over `corporate-cap-table.xlsx` in the Registers and books mode.
 
 ## 1. What it is
 
