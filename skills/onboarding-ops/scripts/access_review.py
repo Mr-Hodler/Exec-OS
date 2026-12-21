@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The access review: a people list against the accounts a directory holds.
 
-    python3 access_review.py --people people-access-register.xlsx --directory export.csv --system Directory
+    python3 access_review.py --people team-access-register.xlsx --directory export.csv --system Directory
     python3 access_review.py --people people.csv --directory export.json --map directory-map.json
     python3 access_review.py ... --domains company-a.example      # an account outside them is a guest
     python3 access_review.py ... --rows review-rows.json           # rows for build_access_register.py --update
@@ -589,7 +589,7 @@ def selftest(keep=None):
     if register is None:
         failed.append("build_access_register.py is not beside this script: the register case was not run")
     else:
-        book = path("people-access-register.xlsx")
+        book = path("team-access-register.xlsx")
         register.make(book, data=register.sample(), rows=40, as_of="2027-01-15", date="2027-01-15", force=True)
         chat = write("chat.csv", "\n".join((
             "account,name,status,last login,mfa,admin,type",

@@ -1,6 +1,6 @@
 # The protections in a contract with a person
 
-**Read this before** any contract with a person who works for the company is drafted, reviewed, signed or registered. This check is never skipped: a contract can promise secrecy and still leave the work with the person who made it, and say nothing of the tools it was made with.
+**Read this before** any contract with a person who works for the company is drafted, reviewed, signed or registered. This check is never skipped.
 
 ## 1. Who it applies to
 
@@ -10,7 +10,7 @@ Employees, consultants and freelancers, interns, advisers. Founders, for what th
 
 ## 2. The set
 
-Each one is marked `present`, `weak` (there, but a point of "Must settle" is missing or vague) or `absent`.
+Each one is marked `present`, `weak` (there, but a point of "Must settle" is missing or vague) or `absent`. A house rule signed apart from the contract is `elsewhere`, and no finding: `protections-signed-apart.md` says which may be, and on what proof.
 
 | Protection | Must settle | Absent is | Fix |
 |---|---|---|---|
@@ -31,6 +31,8 @@ A restriction on an independent contractor is also a sign that the relationship 
 
 ## 4. What each contract is expected to carry
 
+`required` means covered: in the contract or, where allowed, `elsewhere`.
+
 | | Confidentiality, AI and tools, at the end | IP assignment | Data protection | Systems and devices, policies and training | Restrictions |
 |---|---|---|---|---|---|
 | Employment | required | required | required | required | where used |
@@ -45,12 +47,12 @@ One line, in the review, the cover note and the register:
 `Absent: IP assignment. Work made under this contract may still belong to the person. Fix: annex "IP assignment", signed before work starts; for work already made, a stand-alone assignment listing it.`
 
 - In a draft the annex is produced with the contract, never promised for later.
-- In the register each people contract carries `Conf`, `IP`, `DP`, `AI`, `Sys`, `Pol`, `Exit`, `NC`, `NS`: `present`, `weak`, `absent`, `not used` or `n/a`. Each `weak` or `absent` is a row in `Defects`; in `IP` it is reported to `ip-legal` for `Chain of title`.
+- In the register each people contract carries `Conf`, `IP`, `DP`, `AI`, `Sys`, `Pol`, `Exit`, `NC`, `NS`: `present`, `elsewhere`, `weak`, `absent`, `not used` or `n/a`. Each `weak` or `absent` is a row in `Defects`; in `IP` it is reported to `ip-legal` for `Chain of title`.
 - A gap in a signed contract is a defect, repaired as `signed-terms.md` §4 says.
 
 ## Checks for this file
 
-- [ ] Every protection read in the clauses, not the title, and marked `present`, `weak` or `absent`.
+- [ ] Every protection read in the clauses, not the title, and marked; each `elsewhere` proven (`protections-signed-apart.md`).
 - [ ] The assignment checked line by line (`checklist-ip-assignment.md`).
 - [ ] Restrictions: the law read and cited, or `not used`.
 - [ ] Every gap written with its consequence and the annex or clause that fixes it.

@@ -21,7 +21,7 @@ The stage (from the Founder-OS configuration, or asked once) decides what counts
 | **Constitution** | the articles match the official register; the shareholders agreement is signed by every current shareholder, later ones by accession; board regulations exist where the board delegates management | Constitution and shareholders |
 | **Bodies** | directors, their terms and the auditor (elected or validly waived) match the official register | Registers and books |
 | **Meetings** | the yearly shareholders meeting was held in time each year, minutes signed and filed; board minutes exist for every decision; no resolution is late | Meetings and resolutions |
-| **Registers** | share register, cap table and registered capital agree; every transfer carries the approval the articles ask for; every option grant has its resolution and its signed agreement, and the pool is not exceeded | Registers and books |
+| **Registers** | share register, cap table and registered capital agree; every transfer carries the approval the articles ask for; every option grant and incentive award has its plan, its approval and its signed agreement (`incentive-plans.md`); no pool is exceeded | Registers and books |
 | **Books** | every book the law asks for exists, has a keeper and a place, was reconciled this year; no register filing is outstanding (`company-books.md`) | Registers and books |
 | **Authority** | the signatories in the official register, the `Authority` tab and the bank mandates agree | Registers and books |
 | **Restructuring** | no step late, none started with a tax question open | Restructuring |
@@ -49,7 +49,7 @@ Every gap has: what is missing, why it matters in one line, the severity, **an o
 
 ## 5. The output
 
-`corporate-health-check`, a document of **two pages**, counted on the export:
+`corporate-health-check`, **two pages**, counted on the export:
 
 - **Page one:** the state in three lines; gaps by severity as three numbers; the critical gaps, each with owner and date; `Next`.
 - **Page two:** the gap table by area; the rules read (rule, article, source, date read); **What counsel must confirm**; the closing line.

@@ -1,22 +1,23 @@
 ---
-name: people-access-ops
+name: onboarding-ops
 description: >-
-  The joiner, mover and leaver desk: who works with the company, what each person can reach, what
-  each must know, and the proof that access was given and taken away on time. Sets up the systems,
-  the roles and the access matrix; plans an onboarding, a change of role and an offboarding as
-  dated steps for the administrator; runs the periodic access review from a directory export;
-  builds the onboarding page or maps the company's own handbook site; keeps the register of
-  trainings completed and policies acknowledged. Works with any stack, read only: it never creates,
-  changes or removes an account, and no secret goes into a page. Keeps people-access-register.xlsx.
-  Use when the user says: onboarding, offboarding, new hire, someone is leaving, access review, who
-  has access to what, active directory, directory of accounts, joiner mover leaver, onboarding
-  page, training register, nuovo collaboratore, chi ha accesso, revoca accessi. Plans and drafts
-  only. Never uses em dashes.
+  Brings a person into the company, moves them and takes them out, and keeps the
+  list of who can reach what. For a new hire, a change of role or a leaver it writes the dated
+  steps (accounts, devices, documents to sign, trainings) for whoever administers each system,
+  then checks they were done. Keeps one register of people, systems, what each role gets
+  and what each account really has; runs the periodic access review from a directory
+  export; builds the onboarding page or maps the company's own handbook site; tracks trainings
+  completed and policies acknowledged. Any stack, read only: it never creates, changes or removes
+  an account, and no secret goes into a page. Keeps team-access-register.xlsx. Use when the user
+  says: onboarding, offboarding, new hire, someone is leaving, change of role, access review, who
+  has access to what, active directory, directory of accounts, onboarding page, handbook,
+  training register, nuovo collaboratore, chi ha accesso, revoca accessi. Plans and drafts only.
+  Never uses em dashes.
 ---
 
-# people-access-ops
+# onboarding-ops
 
-The **joiner, mover and leaver desk** of Exec-OS: who works with the company, what each person can reach, what each must know, and the proof that it was given and taken away on time.
+The **onboarding and offboarding desk** of Exec-OS: who works with the company, what each can reach and must know, and the proof that access was given and taken away on time.
 
 1. **Know the ground.** The systems, the roles, the access matrix, who administers what, where the policies and trainings live.
 2. **Move people through it.** An onboarding, a change of role, an offboarding: dated steps, each with an owner and its evidence.
@@ -52,7 +53,7 @@ It does not design roles or hire (`functional-hr-ops`), draft a contract or an e
 
 **Nothing about the company is written in this skill.**
 
-- `.exec-os-config.yml` (prefer `.exec-os-config.local.yml`), key `people_access_ops`: `profile`, the name of a private skill whose description declares a people-access-ops profile, and `folder`, where the register lives.
+- `.exec-os-config.yml` (prefer `.exec-os-config.local.yml`), key `onboarding_ops`: `profile`, the name of a private skill whose description declares a onboarding-ops profile, and `folder`, where the register lives.
 - **The profile holds**: the company and its mail domains; who owns the desk, by role and name (people owner, access owner, security owner); where the handbook or training site is and who maintains it; the language of pages for staff. Systems, administrators, lead times and targets live in the register, never in the profile.
 - None found: ask once for the company, the folder and the three owners, work with roles, and offer to save the profile as a private skill. Never in a repository.
 - **How a system is read**, in this order: a connector the user connected, read only; an export the administrator hands over; the administrator reading the list out. Never a browser session into an admin console, never a mailbox (`standards/safe-operation.md` R4). The source and the date go to `Systems`, in `Read from` and `Last read`.
@@ -74,7 +75,7 @@ It does not design roles or hire (`functional-hr-ops`), draft a contract or an e
 
 **Read before each mode:** Setup → `references/setup-and-matrix.md` · Onboard, Move → `references/onboard-and-move.md` · Offboard → `references/offboard.md` · Review → `references/access-review.md` (and `scripts/access_review.py`) · Handbook, Training → `references/handbook-and-training.md` · any mode that writes the register → `references/register-workbook.md` (and `scripts/build_access_register.py`).
 
-**Every mode, in brief.** Read the register first. Build the steps or the findings from the matrix and from what was read. Show the plan before any row is written. Each step carries an owner, a due date, a status and its evidence. A step that changes a system is one line the administrator can execute without asking:
+**Every mode, in brief.** Read the register first. Build the steps or the findings from the matrix and what was read. Show the plan before any row is written. Each step carries an owner, a due date, a status and its evidence. A step that changes a system is one line the administrator can execute as written:
 
 `<system> · <account> · <exact change> · by <date> · owner <role>`
 
@@ -86,7 +87,7 @@ The statuses of a step, no others: **to do · asked · done · confirmed · not 
 
 | Output | What it is | Limit |
 |---|---|---|
-| **People and access register** | `people-access-register.xlsx`, built once, then updated in place. Opens on `People and access at a glance`; then `People`, `Systems`, `Matrix`, `Access` (actual, per account, with the last read date), `Steps`, `Training`, `Devices`, `Exceptions`, `Notes` | a workbook |
+| **Team and access register** | `team-access-register.xlsx`, built once, then updated in place. Opens on `Team and access at a glance`; then `People`, `Systems`, `Matrix`, `Access` (actual, per account, with the last read date), `Steps`, `Training`, `Devices`, `Exceptions`, `Notes` | a workbook |
 | **Onboarding plan** | the steps of one joiner by phase, with owner, date, status; who to ask, by role | one page |
 | **Move plan** | lines added and lines removed, each dated | one page |
 | **Offboarding plan** | the ordered steps, the inventory behind them, what the person keeps | one page |
@@ -119,14 +120,13 @@ Each is a formula on the opening tab, dated by the register's `As of`, owned by 
 
 | With | What passes |
 |---|---|
-| `contract-ops` | Before day one this skill **reads** the person's row in `contract-register.xlsx`, tab `Contracts` (`Signed`, `Conf`, `IP`, `DP`): not signed, or a protection missing, blocks the account steps. At leaving it asks for the exit documents and the written confirmation that confidentiality and the IP assignment continue |
+| `contract-ops` | Before day one this skill **reads** the person's row in `contract-register.xlsx`, tab `Contracts` (`Signed`, `Conf`, `IP`, `DP`): not signed, or a protection missing, blocks the account steps. Its `Training` rows prove an `elsewhere` there; its `Systems` rows of kind `AI tool` are the approved list a contract cites. At leaving it asks for the exit documents and the written confirmation that confidentiality and the IP assignment continue |
 | `functional-hr-ops` | Roles come from its `Organization-Model.md`: `Matrix` uses the same names. Hiring and the goals of the first ninety days are its own: the plan links them |
 | `corporate-legal` | A leaver or mover with signing authority, a bank mandate or an office is reported; it changes `Authority` and `Entities` in `corporate-register.xlsx`, and its `Calendar` |
 | `ip-legal` | Every leaver is reported for `Chain of title` and for the secrets the role could reach (`ip-register.xlsx`, `Secrets`) |
 | `compliance-ops` | The review note, the leaving plans and the `Training` tab are evidence for its obligations (`compliance-register.xlsx`, `Evidence`). It answers the questions of rule 7 |
 | `security-audit-ops` | Its findings on identity configuration arrive as rows in `Steps`, flow `review`. This skill's review note is evidence there |
 | `workspace-ops` | It owns where files live. This skill lists the files, drives and folders to re-own at a move or a leaving; the transfer is the administrator's |
-| `email-calendar-ops` | Nothing: this skill never reads a mailbox or a calendar. First-week invitations are a list for the user |
 
 A value that differs from its owner's is printed, and the owner is updated first.
 
@@ -148,7 +148,7 @@ questions of law handed to compliance-ops: <n> · handed to contract-ops, corpor
 length: <pages per document, counted on the export>
 ```
 
-Followed by the safe-operation counts (`standards/safe-operation.md` R9). A page for staff passes the short checklist of `standards/verification.md` first.
+Then the safe-operation counts (`standards/safe-operation.md` R9). A page for staff first passes the checklist of `standards/verification.md`.
 
 ## References
 

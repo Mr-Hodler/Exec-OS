@@ -86,7 +86,7 @@
    ]
   },
   {
-   "n": "people-access-ops",
+   "n": "onboarding-ops",
    "g": "People",
    "q": "Who works with us, what can each person reach, and can we prove access was given and taken away on time?",
    "reach": [
@@ -110,7 +110,7 @@
     }
    ],
    "gives": [
-    "The access matrix by role, and the people and access register",
+    "The access matrix by role, and the team and access register",
     "A dated onboarding plan and an ordered offboarding plan, one page each",
     "The access review: leavers with access, accounts with no owner, no multi-factor sign-in",
     "The onboarding page and the training and policy register"
@@ -434,7 +434,7 @@
    "gives": [
     "A health check by severity, with owners",
     "Minutes and a resolutions register, with the reserved matters check",
-    "The corporate register: entities, authority, intercompany, tax map, insurance, calendar",
+    "The corporate register: entities, authority, intercompany, tax map, insurance, incentive plans and awards, calendar",
     "The cap table as the record of who owns what",
     "A group structure proposal as one page with charts, generated from data",
     "A restructuring in phases: acts, resolutions, register filings, what must move; the company books kept and reconciled"
@@ -522,7 +522,7 @@
     "The contract register: terms in force, notice deadlines, defects",
     "AI clauses for what we sell and what we buy: data used for training, who owns outputs, accuracy, the providers behind the service"
    ],
-   "rule": "<b>A signed term is an input, not a decision to reopen.</b> Every contract with a person is checked for seven protections: confidentiality, IP assignment, data protection, AI and tools, systems and devices, policies and training, and what happens at the end.",
+   "rule": "<b>A signed term is an input, not a decision to reopen.</b> Every contract with a person is checked for seven protections: confidentiality, IP assignment, data protection, AI and tools, systems and devices, policies and training, and what happens at the end. House rules signed apart, such as the policies of a security management system, count when the person's acknowledgement is on record; confidentiality and IP never live in a policy.",
    "feeds": [
     "corporate-legal",
     "compliance-ops",
@@ -1452,7 +1452,7 @@
    "g": "The legal desk",
    "t": "Corporate register",
    "e": "corporate-register.xlsx",
-   "d": "Entities, resolutions, signing authority, intercompany agreements, tax map, insurance and the calendar of the whole legal desk.",
+   "d": "Entities, resolutions, signing authority, intercompany agreements, tax map, insurance, incentive plans and awards, and the calendar of the whole legal desk.",
    "o": "corporate-legal"
   },
   {
@@ -1593,7 +1593,7 @@
   {
    "id": "corporate-register.xlsx",
    "o": "corporate-legal",
-   "has": "entities, resolutions, signing authority, intercompany agreements, tax map, insurance, the calendar of the whole legal desk",
+   "has": "entities, resolutions, signing authority, intercompany agreements, tax map, insurance, incentive plans and the awards that are not equity, the calendar of the whole legal desk",
    "not": "the terms of a round or of a contract"
   },
   {
@@ -1633,8 +1633,8 @@
    "not": "the agreement itself (contract-ops)"
   },
   {
-   "id": "people-access-register.xlsx",
-   "o": "people-access-ops",
+   "id": "team-access-register.xlsx",
+   "o": "onboarding-ops",
    "has": "people, systems, the access matrix, actual access, steps, training, devices, exceptions",
    "not": "the contracts (contract-ops), the org design (functional-hr-ops)"
   },

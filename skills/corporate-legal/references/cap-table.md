@@ -4,7 +4,7 @@
 
 ## 1. What it is
 
-**The record of who owns what today**, and how that came about round by round. Not a model of a round to come: pro forma, dilution scenarios and exit waterfall belong to `funding-round-ops`, which reads this file and, after a closing, hands the new holdings back as decided. Restricted tier: outside the restricted folder holders appear by ID.
+**The record of who owns what today**, and how that came about round by round. Not a model of a round to come: pro forma, dilution scenarios and exit waterfall belong to `funding-round-ops`, which reads this file and, after a closing, hands the new holdings back as decided. Restricted tier: outside the restricted folder holders appear by ID. Cash, phantom and in-kind awards: `incentive-plans.md`.
 
 ## 2. Tabs, in this order
 
@@ -23,7 +23,7 @@
 
 ## 3. Cap table at a glance
 
-A one-page dashboard: who owns the company now, how that moved, what comes next. Left band `A:F` for tables, column `G` blank, right band `H:N` for pictures. Each block has a bold title and a header row in the house look; one blank row between blocks; gridlines off; landscape, one page. **Every value is a formula into the tab named; every chart reads a block of this tab.**
+A one-page dashboard: who owns the company now, how that moved, what comes next. Left band `A:F` for tables, `G` blank, right band `H:N` for pictures. Each block: a bold title, a header row in the house look; one blank row between blocks; gridlines off; landscape, one page. **Every value is a formula into the tab named; every chart reads a block of this tab.**
 
 | Block | Place | Shows | Reads |
 |---|---|---|---|
@@ -31,11 +31,11 @@ A one-page dashboard: who owns the company now, how that moved, what comes next.
 | **Ownership by holder group** | below | one row per group (founders, employees and advisors, investors, pool unallocated) and the total: `Group`, `Shares`, `% outstanding`, `% fully diluted` | Shareholders, Option Pool (ESOP) |
 | **Vesting, next six months** | below | the vesting events due, soonest first: `Holder ID`, `Date`, `Shares`, `Cliff or periodic` | Vesting Schedule |
 | **Next** | bottom left | the corporate action due (a register entry, a grant to approve, a filing) with owner and date; the closing line | Notes |
-| **Ownership, fully diluted** (chart) | top right | a donut or a bar, one slice per holder group, founders in the accent, the others in grey tints, labels in % | the ownership block |
+| **Ownership, fully diluted** (chart) | top right | a donut or a bar, one slice per holder group, founders in the accent, the others in grey, labels in % | the ownership block |
 | **Ownership after each round** (chart) | right, below | 100% stacked columns, one per closed round from incorporation: the dilution path | the rounds block |
 | **Rounds** (chart source) | bottom right | `Round`, `Founders`, `Investors`, `Pool`, `Post-money` | Rounds & Dilution |
 
-Each chart sits under a title cell that states the finding by formula ("Founders hold n% fully diluted"): a chart's own title does not follow the numbers in every spreadsheet program.
+Each chart sits under a title cell that states the finding by formula ("Founders hold n% fully diluted"): a chart's own title does not follow the numbers in every program.
 
 ## 4. When it changes
 
@@ -46,7 +46,7 @@ Each chart sits under a title cell that states the finding by formula ("Founders
 | a grant, an exercise, a leaver | the grant row and its status | the resolution in `Resolutions`; vesting dates to `Calendar` |
 | a split or a conversion | every affected row, with the resolution | the reconciliation (`registers.md` §1) |
 
-After every change: recalculate, read the values back, render the opening tab, look at it.
+After every change: recalculate, read the values back, render the opening tab, look.
 
 ## Checks for this file
 

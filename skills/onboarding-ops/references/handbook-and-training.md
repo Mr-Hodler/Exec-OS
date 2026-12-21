@@ -1,6 +1,6 @@
 # The handbook page and the training register
 
-**Read this before** the Handbook and Training modes. The company's own site is the source of the content: this skill links it, shows what is missing, and tracks who completed what.
+**Read this before** the Handbook and Training modes. The company's own site is the source of the content: this skill links it, shows the gaps, and tracks who completed what.
 
 ## 1. What a newcomer needs
 
@@ -22,7 +22,7 @@ One list, for the map of a site (§2) and for the first page (§3):
 
 Read the site at the address the user gives; links leading outside it are not followed (`standards/safe-operation.md` R1). One table: each block of §1 and each item of `Content`, the page that holds it, its state: `covered`, `out of date`, `missing`, `should not be there`.
 
-`should not be there` is anything of §4 found on a page. It is reported first, by where it is and never by its content, with the fix: remove it and **rotate it**. A secret that sat on a page is no longer one.
+`should not be there` is anything of §4 found on a page. It is reported first, by where it is and never by its content, with the fix: remove it and **rotate it**.
 
 The gaps go to whoever maintains the site: this skill does not edit it.
 
@@ -56,7 +56,7 @@ It looks for an invitation, join or token address, a word such as password or to
 - **`Training`**: one row per person and item: the version completed or acknowledged, the due date, the date completed, where the proof is, the months after which it is due again.
 
 1. **Assigned at onboarding and at a move**, from what the role needs.
-2. **Completed means evidence**: a certificate, the platform's record, a signed form, a kept message. `Evidence` says where it is.
+2. **Completed means evidence**: a certificate, the platform's record, a signed form, a kept message. `Evidence` says where. The row is the proof behind an `elsewhere` in the contract register (`contract-ops/references/protections-signed-apart.md`).
 3. **A new version of a policy** is one change on `Content`. Every row on the old version then reads `old version`: the acknowledgement is asked again.
 4. **Due again**: a row with `Renew months` reads `due` inside the lead days and `late` after.
 5. People who left stay as the record, for as long as `compliance-ops` says.
