@@ -37,7 +37,7 @@ Cited with article and date, or marked `not verified` (`standards/legal-sources.
 
 ## 4. After signature
 
-- The signed assignment is a row in `Contracts`, type `IP assignment`, and the person's `IP` column reads `yes`.
+- The signed assignment is a row in `Contracts`, type `IP assignment`, and the person's `IP` column reads `present`.
 - It is reported to `ip-legal` with the list of work, for `Chain of title`.
 - A registered right (a patent, a trade mark, a design) in the person's name needs its own recorded transfer: listed for `ip-legal`, not done here.
 

@@ -1,32 +1,34 @@
 # The health check
 
-**Read this before** the Health check mode: at a change of stage (after incorporation, before a round, the first hires or a sale, when an entity is added), once a year, or on request.
+**Read this before** the Health check mode: at a change of stage (after incorporation, before a round, a sale or a restructuring, when an entity is added), once a year, or on request.
 
 ## 1. What is read
 
 - The legal profile and, per entity, the official register, opened at its own address and dated (`standards/legal-sources.md`).
 - The documents the user names, `corporate-register.xlsx` and `corporate-cap-table.xlsx`.
-- The registers of the other legal skills, counted and never judged again: `contract-register.xlsx` (`contract-ops`), the IP register (`ip-legal`), the compliance register (`compliance-ops`).
+- The registers of the other legal skills, counted, never judged again: `contract-register.xlsx` (`contract-ops`), the IP register (`ip-legal`), the compliance register (`compliance-ops`).
 
 ## 2. What the stage and the jurisdiction require
 
-The checklist says what to look for. **Whether the law requires it, by when and in what form is read at run time**, per entity: the deadline of the yearly shareholders meeting, the filings, whether an audit is required or may be waived, which registers the law asks for, how long records are kept, what must be notarised or registered. A rule read is one line with article, source and date; a rule not read is `not verified` and goes to **What counsel must confirm**.
+The checklist says what to look for. **Whether the law requires it, by when and in what form is read at run time**, per entity: the deadline of the yearly shareholders meeting, the filings, whether an audit is required or may be waived, which registers the law asks for, how long records are kept, what must be notarised or registered. Unread, a rule is `not verified` and goes to **What counsel must confirm**.
 
-The stage (from the Founder-OS configuration, or asked once) decides what counts as a gap now: a missing option plan is no gap for two founders, and a critical one when grants are promised.
+The stage (from the Founder-OS configuration, or asked once) decides what counts as a gap now: a missing option plan is none for two founders, and critical once grants are promised.
 
 ## 3. The checklist
 
-| Area | In place when | A gap goes to |
+| Area | In place when | A gap goes to (mode, or skill) |
 |---|---|---|
-| **Constitution** | the articles match the official register entry; the shareholders agreement is signed by every current shareholder, later ones by accession; board regulations exist where the board delegates management | this skill, Constitution and shareholders |
-| **Bodies** | directors, their terms and the auditor (elected or validly waived) match the official register | this skill |
-| **Meetings** | the yearly shareholders meeting was held in time each year, minutes signed and filed; board minutes exist for every decision; no resolution is late | this skill, Meetings and resolutions |
-| **Registers** | share register, cap table and registered capital agree; every transfer carries the approval the articles ask for; every option grant has its resolution and its signed agreement, and the pool is not exceeded | this skill, Registers |
-| **Authority** | the signatories in the official register, the `Authority` tab and the bank mandates agree | this skill, Registers |
-| **Group** | every entity has a purpose in one line; every flow between two entities has a signed agreement, a supported price and a review date | this skill, Group and holding |
-| **Tax** | the tax map exists; no question is open past its date; rulings and their conditions are listed | this skill, Corporate tax map |
-| **Insurance** | the policies are in force; the gap check against the risks was run this year | this skill, Insurance |
-| **Calendar** | every dated obligation has an owner and a lead time; none is late | this skill, Corporate calendar |
+| **Constitution** | the articles match the official register; the shareholders agreement is signed by every current shareholder, later ones by accession; board regulations exist where the board delegates management | Constitution and shareholders |
+| **Bodies** | directors, their terms and the auditor (elected or validly waived) match the official register | Registers and books |
+| **Meetings** | the yearly shareholders meeting was held in time each year, minutes signed and filed; board minutes exist for every decision; no resolution is late | Meetings and resolutions |
+| **Registers** | share register, cap table and registered capital agree; every transfer carries the approval the articles ask for; every option grant has its resolution and its signed agreement, and the pool is not exceeded | Registers and books |
+| **Books** | every book the law asks for exists, has a keeper and a place, was reconciled this year; no register filing is outstanding (`company-books.md`) | Registers and books |
+| **Authority** | the signatories in the official register, the `Authority` tab and the bank mandates agree | Registers and books |
+| **Restructuring** | no step late, none started with a tax question open | Restructuring |
+| **Group** | every entity has a purpose in one line; every flow between two entities has a signed agreement, a supported price and a review date | Group and holding |
+| **Tax** | the tax map exists; no question open past its date; rulings and their conditions listed | Corporate tax map |
+| **Insurance** | the policies are in force; the gap check against the risks was run this year | Insurance |
+| **Calendar** | every dated obligation has an owner and a lead time; none is late | Corporate calendar |
 | **People and IP** | every employee, consultant and founder has a signed contract assigning intellectual property (counted from `contract-register.xlsx`); the chain of title has no break (the IP register) | `contract-ops`, `ip-legal` |
 | **Compliance** | the obligations register exists and nothing in it is overdue | `compliance-ops` |
 | **Round or sale in sight** | the data room holds the corporate documents in final form | `data-room-ops` |
@@ -54,9 +56,9 @@ Every gap has: what is missing, why it matters in one line, the severity, **an o
 
 In the same run:
 
-- every `critical` and `important` gap becomes a row of `Calendar`, kind `gap`, with owner, date and lead time: it shows under **Needs you** and in the `Health check gaps` line of `Company at a glance`;
+- every `critical` and `important` gap becomes a row of `Calendar`, kind `gap`, with owner, date and lead time;
 - `Last health check` in `Notes` takes the date;
-- a gap closed since is marked `done`: the row stays.
+- a gap closed since is marked `done`.
 
 ## Checks for this file
 

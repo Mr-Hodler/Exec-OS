@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="t d">
-<title id="t">Exec OS: 19 skills</title>
-<desc id="d">Nineteen Claude skills: the executive team that presents, runs and protects what Founder OS decides. Capital: investor-pitch-ops, investor-management-ops, data-room-ops. Market: collateral-pitch-ops, product-demo, partnership-ops. Legal: corporate-legal, funding-round-ops, contract-ops, ip-legal, ma-ops, compliance-ops. Engineering: engineering-report. Security and quality: security-audit-ops, pentest-ops, app-quality-ops, test-quality-ops. Company: workspace-ops, functional-hr-ops.</desc>
+<title id="t">Exec OS: 21 skills</title>
+<desc id="d">Twenty-one Claude skills: the executive team that presents, runs and protects what Founder OS decides. Capital: investor-pitch-ops, investor-management-ops, data-room-ops. Market: collateral-pitch-ops, product-demo, partnership-ops. Legal: corporate-legal, funding-round-ops, contract-ops, ip-legal, ma-ops, compliance-ops. Engineering: engineering-report. Security and quality: security-audit-ops, pentest-ops, app-quality-ops, test-quality-ops. Company: workspace-ops, functional-hr-ops, people-access-ops, email-calendar-ops.</desc>
 <rect width="1280" height="640" fill="#17181A"/>
 <text x="56.0" y="174" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="600" fill="#ECEAE4" text-anchor="start">Exec OS</text>
-<text x="56.0" y="208" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B3AFA6" text-anchor="start">Nineteen Claude skills: the executive team that presents, runs and protects what Founder OS decides.</text>
-<text x="1224.0" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="68" font-weight="600" fill="#E2743E" text-anchor="end">19</text>
+<text x="56.0" y="208" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B3AFA6" text-anchor="start">Twenty-one Claude skills: the executive team that presents, runs and protects what Founder OS decides.</text>
+<text x="1224.0" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="68" font-weight="600" fill="#E2743E" text-anchor="end">21</text>
 <text x="1224.0" y="208" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#827E75" text-anchor="end">skills</text>
 <line x1="56" y1="256" x2="1224" y2="256" stroke="#2E2F33" stroke-width="1"/>
 <circle cx="60.0" cy="256" r="4" fill="#E2743E"/>
@@ -13,37 +13,39 @@
 <text x="56.0" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">investor-pitch-ops</text>
 <text x="56.0" y="366" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">investor-management-ops</text>
 <text x="56.0" y="390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">data-room-ops</text>
-<circle cx="279.0" cy="256" r="4" fill="#E2743E"/>
-<text x="275.0" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#ECEAE4" text-anchor="start">Market</text>
-<text x="275.0" y="310" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#827E75" text-anchor="start">what customers and partners see</text>
-<text x="275.0" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">collateral-pitch-ops</text>
-<text x="275.0" y="366" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">product-demo</text>
-<text x="275.0" y="390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">partnership-ops</text>
-<circle cx="489.9" cy="256" r="4" fill="#E2743E"/>
-<text x="485.9" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#ECEAE4" text-anchor="start">Legal</text>
-<text x="485.9" y="310" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#827E75" text-anchor="start">prepared for counsel</text>
-<text x="485.9" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">corporate-legal</text>
-<text x="485.9" y="366" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">funding-round-ops</text>
-<text x="485.9" y="390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">contract-ops</text>
-<text x="485.9" y="414" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">ip-legal</text>
-<text x="485.9" y="438" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">ma-ops</text>
-<text x="485.9" y="462" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">compliance-ops</text>
-<circle cx="660.2" cy="256" r="4" fill="#E2743E"/>
-<text x="656.2" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#ECEAE4" text-anchor="start">Engineering</text>
-<text x="656.2" y="310" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#827E75" text-anchor="start">what is built and what runs</text>
-<text x="656.2" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">engineering-report</text>
-<circle cx="846.8" cy="256" r="4" fill="#E2743E"/>
-<text x="842.8" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#ECEAE4" text-anchor="start">Security and quality</text>
-<text x="842.8" y="310" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#827E75" text-anchor="start">audit it, attack it, use it</text>
-<text x="842.8" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">security-audit-ops</text>
-<text x="842.8" y="366" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">pentest-ops</text>
-<text x="842.8" y="390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">app-quality-ops</text>
-<text x="842.8" y="414" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">test-quality-ops</text>
-<circle cx="1057.7" cy="256" r="4" fill="#E2743E"/>
-<text x="1053.7" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#ECEAE4" text-anchor="start">Company</text>
-<text x="1053.7" y="310" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#827E75" text-anchor="start">files and team</text>
-<text x="1053.7" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">workspace-ops</text>
-<text x="1053.7" y="366" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">functional-hr-ops</text>
+<circle cx="277.5" cy="256" r="4" fill="#E2743E"/>
+<text x="273.5" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#ECEAE4" text-anchor="start">Market</text>
+<text x="273.5" y="310" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#827E75" text-anchor="start">what customers and partners see</text>
+<text x="273.5" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">collateral-pitch-ops</text>
+<text x="273.5" y="366" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">product-demo</text>
+<text x="273.5" y="390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">partnership-ops</text>
+<circle cx="486.9" cy="256" r="4" fill="#E2743E"/>
+<text x="482.9" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#ECEAE4" text-anchor="start">Legal</text>
+<text x="482.9" y="310" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#827E75" text-anchor="start">prepared for counsel</text>
+<text x="482.9" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">corporate-legal</text>
+<text x="482.9" y="366" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">funding-round-ops</text>
+<text x="482.9" y="390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">contract-ops</text>
+<text x="482.9" y="414" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">ip-legal</text>
+<text x="482.9" y="438" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">ma-ops</text>
+<text x="482.9" y="462" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">compliance-ops</text>
+<circle cx="656.1" cy="256" r="4" fill="#E2743E"/>
+<text x="652.1" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#ECEAE4" text-anchor="start">Engineering</text>
+<text x="652.1" y="310" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#827E75" text-anchor="start">what is built and what runs</text>
+<text x="652.1" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">engineering-report</text>
+<circle cx="841.4" cy="256" r="4" fill="#E2743E"/>
+<text x="837.4" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#ECEAE4" text-anchor="start">Security and quality</text>
+<text x="837.4" y="310" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#827E75" text-anchor="start">audit it, attack it, use it</text>
+<text x="837.4" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">security-audit-ops</text>
+<text x="837.4" y="366" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">pentest-ops</text>
+<text x="837.4" y="390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">app-quality-ops</text>
+<text x="837.4" y="414" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">test-quality-ops</text>
+<circle cx="1050.8" cy="256" r="4" fill="#E2743E"/>
+<text x="1046.8" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#ECEAE4" text-anchor="start">Company</text>
+<text x="1046.8" y="310" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#827E75" text-anchor="start">files, team, access, inbox</text>
+<text x="1046.8" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">workspace-ops</text>
+<text x="1046.8" y="366" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">functional-hr-ops</text>
+<text x="1046.8" y="390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">people-access-ops</text>
+<text x="1046.8" y="414" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#ECEAE4" text-anchor="start">email-calendar-ops</text>
 <line x1="56" y1="504" x2="1224" y2="504" stroke="#2E2F33" stroke-width="1"/>
 <text x="56.0" y="532" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#B3AFA6" text-anchor="start">Presents, operates and delivers. Nothing is sent, shared or signed without your yes.</text>
 <text x="1224.0" y="532" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#827E75" text-anchor="end">Founder OS decides and designs</text>

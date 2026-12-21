@@ -31,7 +31,8 @@ COLUMNS = [  # (heading, what the desk does, the skills in it)
     ("Engineering", "what is built and what runs", ["engineering-report"]),
     ("Security and quality", "audit it, attack it, use it", ["security-audit-ops", "pentest-ops",
                                                             "app-quality-ops", "test-quality-ops"]),
-    ("Company", "files and team", ["workspace-ops", "functional-hr-ops"]),
+    ("Company", "files, team, access, inbox", ["workspace-ops", "functional-hr-ops", "people-access-ops",
+                                                 "email-calendar-ops"]),
 ]
 # -----------------------------------------------------------------------------------------------
 

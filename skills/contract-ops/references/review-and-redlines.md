@@ -68,7 +68,7 @@ Compared with the previous one and with our last proposal: what they accepted, w
 
 Three pages plus the table:
 
-1. **Page one, readable alone:** the overall class (the worst clause), the recommendation (`sign`, `negotiate`, `do not sign`), the three to five issues that decide it, `Next`. For a contract with a person, the five protections.
+1. **Page one, readable alone:** the overall class (the worst clause), the recommendation (`sign`, `negotiate`, `do not sign`), the three to five issues that decide it, `Next`. For a contract with a person, the protections, each with its mark.
 2. The negotiation plan and the reading of the whole.
 3. What is absent, and the evidence findings.
 4. The findings table; the redlined copy beside it; the closing lines of `standards/legal-desk.md` §2.

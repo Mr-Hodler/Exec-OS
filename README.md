@@ -1,10 +1,10 @@
 # Exec-OS
 
 <p align="center">
-  <img src="./assets/exec-os-hero.svg" alt="Exec OS: nineteen Claude skills in six desks. Capital, Market, Legal, Engineering, Security and quality, Company" width="100%"/>
+  <img src="./assets/exec-os-hero.svg" alt="Exec OS: twenty-one Claude skills in six desks. Capital, Market, Legal, Engineering, Security and quality, Company" width="100%"/>
 </p>
 
-**Your AI executive team.** Where [Founder-OS](https://github.com/Mr-Hodler/founder-os) is the founder/CEO's strategic brain for building *one* company, Exec-OS is the executive team that *runs and presents* it: the CFO who writes the pitch, raises capital and handles the data room and due diligence, the CMO's desk that writes what customers and partners see, the CTO's desk that documents what is actually built, the general counsel's desk that keeps the company, its rounds, its contracts and its obligations in order for the lawyers, the CSO's desk that audits and tests what runs, the COO who keeps files and operations in order, and the Chief People Officer who designs the team and runs hiring. It works across every company, project and asset you run, not just one.
+**Your AI executive team.** Where [Founder-OS](https://github.com/Mr-Hodler/founder-os) is the founder/CEO's strategic brain for building *one* company, Exec-OS is the executive team that *runs and presents* it: the CFO who writes the pitch, raises capital and handles the data room and due diligence, the CMO's desk that writes what customers and partners see, the CTO's desk that documents what is actually built, the general counsel's desk that keeps the company, its rounds, its contracts and its obligations in order for the lawyers, the CSO's desk that audits and tests what runs, the COO who keeps files, the inbox and operations in order, and the Chief People Officer who designs the team, runs hiring and takes people in and out with the right access. It works across every company, project and asset you run, not just one.
 
 > Written for founders and C-level, not engineers. Read it in plain language. The one-time technical setup is at the very end.
 
@@ -43,7 +43,7 @@ Both run one company per chat: you never mix two companies in one session. So th
 
 ## The skills
 
-Nineteen skills, split by job and by reader.
+Twenty-one skills, split by job and by reader.
 
 | Skill | Role | Job | Reader |
 | --- | --- | --- | --- |
@@ -62,6 +62,8 @@ Nineteen skills, split by job and by reader.
 | **engineering-report** | The engineering desk | What is built and what runs, read from the repository and the resources around it through whatever connector is there. Eight modes: full technical dossier (architecture, flows, data, roles, security, path to production), dated status update with a message ready to send, milestone report, repo sync (README, changelog, decisions log, version strings), Explain (one document per milestone, epic or release: M1, M2 ...), Vertical (one topic across the stack), Live view (interactive system map, engineering dashboard, release history and roadmap with links back to the code host, in the product's own design system where it has one), Security review (read-only, ten areas, findings with severity and remedy). Read-only and safe by construction: metadata only, nothing sensitive kept in a repository, an internal dossier and an outside copy | developers and non-specialists: owner, partner, a technical due diligence |
 | **workspace-ops** | The substrate | Keep files and workspaces organized across all companies, audit generated deliverables for overlap and stale claims, infer the de-facto org from the file topology. Advice-only in v1.0 | you |
 | **functional-hr-ops** | The team architect | Org design, team operations, workforce planning, hiring, org rollout; the Organization Model workspace-ops mirrors | you |
+| **people-access-ops** | The joiner, mover and leaver desk | Who works with the company, what each person can reach and must know, with proof: the access matrix by role, a dated onboarding plan, role changes, an ordered offboarding, the periodic access review from a directory export, the onboarding page, the training and policy register. It never changes an account itself: it writes the plan for the administrator and reads again | you, the administrator of each system |
+| **email-calendar-ops** | The inbox and calendar desk | One person's inboxes and calendars across every company: a briefing readable in 30 seconds, the week ahead with conflicts and invitations, replies drafted and never sent, a clean-up of machine junk from a closed list, documents filed, tax attachments saved, all personal rules in a private profile. Moved from Founder-OS | you |
 | **security-audit-ops** | The CSO desk, at rest | Read-only audit of code and configuration, agnostic and safe on any repo: SAST, dependencies and licences and SRI and unpinned Actions and typosquatting, secrets across the whole git history, Cloudflare and GitHub and DNS configuration, AI app. Owns the shared finding engine (CVSS v4.0, reproducible proof, file and line, fix and covering test, top three first, non-technical summary) | you, before an examiner or an attacker finds it |
 | **pentest-ops** | The CSO desk, live attacks | Tests a running system you own, with your go: perimeter and API penetration test (recon, tokens and JWT, IDOR, CSRF and CORS, injection, limits), with a config-driven kit. Production read-only, full attacks only on a local copy | you, on your own systems |
 | **app-quality-ops** | The CSO desk, the product under real use | Exercise the whole running app like a user, every angle: GUI, onboarding, every feature, formats and import/export, device and browser matrix, online and offline, business rules, performance, accessibility, resilience, customer-feedback scenarios, a prioritised improvements list. On a test copy Visual checks by script (covered or clipped text, contrast on photos, tokens in the wrong place, states that look alike, actions on the wrong state), a visual review of every screen, design parity, routes per role; a round closes after two clean rounds in a row | you, product, marketing, support, customer success |
@@ -92,7 +94,7 @@ The six legal skills form the **legal desk**: `corporate-legal`, `funding-round-
 
 The four security and quality skills form the **CSO desk**: `security-audit-ops` reads code and configuration at rest (safe on any repo, and it subsumes the official Claude Security plugin: threat model, attack surface, scanner triage, PR review), `pentest-ops` attacks a running system you own with your explicit consent, `app-quality-ops` exercises the running app like a user across every angle and serves product, marketing, support and customer success as much as engineering, `test-quality-ops` judges whether the test suite would catch a defect. They share one finding engine (severity with CVSS v4.0, reproducible proof, file and line, a fix and the test that covers it, top three issues first, a non-technical summary) and one set of rules of engagement. Every run leaves an immutable, dated evidence bundle in the `audit_evidence` folder (report, `security-findings.json`, raw output, a `manifest.json` with a sha256 per file and for the bundle, append-only, no secret in clear), so an audit is provable after the fact; `data-room-ops` reads finished audits from there. The skills produce data and reports, not dashboards: the security and quality posture dashboard and the trend between two audits are rendered by `engineering-report` in its Live view from the findings and the evidence bundles. One shared bridge lets them feed `engineering-report` (its mode H delegates to security-audit-ops automatically, read-only, and offers the live skills under consent) or run standalone. They call Anthropic security-guidance and spec-security-review on the code-as-you-write-it ground and cover what those do not; provenance of adapted material is in `THIRD-PARTY.md`.
 
-**Status:** all nineteen skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1). pentest-ops and app-quality-ops never touch a system that is not yours, never write to production, and run full exercises only on a local copy.
+**Status:** all twenty-one skills are built and packaged. workspace-ops is advice-only in v1.0 (its Execute mode, safe batch moves, lands in v1.1). pentest-ops and app-quality-ops never touch a system that is not yours, never write to production, and run full exercises only on a local copy.
 
 ### workspace-ops (the substrate) - built, advice-only v1.0
 
@@ -116,14 +118,13 @@ Exec-OS is designed to grow into a full COO operations suite. Skills under consi
 - **customer-success-ops** - onboarding, health scoring, and retention operations (consumes the churn signals Founder-OS product-design surfaces).
 - **vendor-ops** - vendor/tooling inventory, contract renewals, spend, TCO across companies.
 - **process-ops** - SOPs, RACI, and runbooks for the operations that repeat across companies.
-- **security-ops / iam-ops** - identity and access management, Google Workspace and directory governance (groups, org units, roles, security policies). Consumes the governance signals workspace-ops's Architect surfaces, and owns the IAM decisions workspace-ops deliberately does not.
 - **reporting-ops** - a recurring-reporting engine if board and investor reporting outgrows being a mode inside investor-management-ops.
 
-These are intentionally *not* built yet. The repo ships the nineteen skills above first and earns each addition.
+These are intentionally *not* built yet. The repo ships the twenty-one skills above first and earns each addition.
 
 ## Repository layout
 
-This repo is a self-contained Claude plugin (and a one-plugin marketplace), so it installs directly. The nineteen skills ship as one plugin; each also ships as a standalone `.skill` for one-click install.
+This repo is a self-contained Claude plugin (and a one-plugin marketplace), so it installs directly. The twenty-one skills ship as one plugin; each also ships as a standalone `.skill` for one-click install.
 
 ```
 Exec-OS/                                 # repo root = the plugin AND the marketplace
@@ -150,6 +151,8 @@ Exec-OS/                                 # repo root = the plugin AND the market
 │   ├── engineering-report/              # safe-operation, security-review, discovery, explain-and-vertical, system-model, views-by-architecture, signals; scripts/ (repo_facts, build_system_view)
 │   ├── workspace-ops/                   # advice-only v1.0
 │   ├── functional-hr-ops/
+│   ├── people-access-ops/               # setup-and-matrix, onboard-and-move, offboard, access-review, handbook-and-training; scripts/ (build_access_register, access_review)
+│   ├── email-calendar-ops/              # briefing-and-answers, calendar, drafts, cleanup, filing-and-vault, sensitive-holdings, chat-report-style, profile-schema
 │   ├── security-audit-ops/              # repo-detection, code-sast, dependencies, secrets, infra-config, ai-app, threat-model, attack-surface, scanner-triage, ci-pr-review + shared engine
 │   ├── pentest-ops/                     # scope-and-consent, perimeter, tokens-jwt, authz-idor, csrf-cors, injection, limits; scripts/ (the kit)
 │   ├── app-quality-ops/                 # usability, visual-checks, design-system-conformance, visual-review, design-parity, coverage-and-states, texts-and-languages, closing-criterion, onboarding, features-and-formats, devices-and-offline, business-rules, performance, resilience, customer-feedback, improvements; scripts/
@@ -179,7 +182,7 @@ Open the relevant `.skill` file from [`dist/`](./dist) (e.g. `dist/investor-pitc
 /plugin install exec-os@exec-os
 ```
 
-The first command registers this repo as a marketplace; the second installs the plugin with all nineteen skills.
+The first command registers this repo as a marketplace; the second installs the plugin with all twenty-one skills.
 
 ### Option C - manual / local
 
@@ -224,6 +227,6 @@ MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Aron Clementi.
 
 **Download [`guide/exec-os-explorer.html`](./guide/exec-os-explorer.html) and open it in a browser.** GitHub shows HTML as source, so use the download button. One self-contained file, no dependencies, and it ships inside every skill package.
 
-It is organised by **the job you are doing**, not by the skill. Four tabs: the 10 jobs with their chains, the rules that make each work and what breaks it · the 19 skills as cards with clickable boundaries · how it holds together · a glossary of 90 terms, one line each.
+It is organised by **the job you are doing**, not by the skill. Four tabs: the 10 jobs with their chains, the rules that make each work and what breaks it · the 21 skills as cards with clickable boundaries · how it holds together · a glossary of 90 terms, one line each.
 
 **For everything about one skill, open its `SKILL.md`.** The explorer is how they fit together and deliberately does not restate them.

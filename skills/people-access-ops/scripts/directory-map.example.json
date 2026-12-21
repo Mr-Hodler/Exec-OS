@@ -1,0 +1,24 @@
+{
+  "columns": {
+    "account": ["Sign-in name"],
+    "person": ["Display name"],
+    "status": ["Account state"],
+    "last_sign_in": ["Last activity"],
+    "mfa": ["Second step"],
+    "admin": ["Rights"],
+    "groups": ["Member of"],
+    "type": ["Kind"]
+  },
+  "active": ["enabled"],
+  "inactive": ["suspended", "deleted"],
+  "mfa_on": ["yes"],
+  "mfa_off": ["no"],
+  "admin_yes": ["super"],
+  "admin_no": ["standard"],
+  "admin_groups": ["administrators"],
+  "types": {"shared": ["mailbox"], "service": ["robot"], "guest": ["visitor"]},
+  "never": ["never"],
+  "groups_separator": "|",
+  "date_formats": ["%d.%m.%Y"],
+  "domains": ["company-a.example"]
+}

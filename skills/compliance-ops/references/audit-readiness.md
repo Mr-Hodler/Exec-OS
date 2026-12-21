@@ -29,7 +29,7 @@ Two things are asked per control, as separate rows in `Evidence`:
 | | Shows | Typical items |
 |---|---|---|
 | **Design** | the control exists and is assigned | a policy or procedure in force, with owner and approval date; a configuration; a contract clause |
-| **Operation** | it was actually done, across the period | dated records: access reviews, change approvals, onboarding and leaving checklists, training records, incident logs, restore tests, supplier reviews, meeting minutes |
+| **Operation** | it was actually done, across the period | dated records: access reviews, change approvals, onboarding and leaving checklists and training records (`people-access-register.xlsx` of `people-access-ops`: `Steps`, `Training`, and its access review note), incident logs, restore tests, supplier reviews, meeting minutes |
 
 - For a period report, operation needs records spread over the whole period. A control that started late is evidenced only from that date: say so, do not backfill.
 - Where the examiner samples, note the population (how many events in the period) so a sample can be drawn.

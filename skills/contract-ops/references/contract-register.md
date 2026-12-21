@@ -21,7 +21,7 @@
 | `Lead` | days of warning wanted: from the profile, else the house default of the `Calendar` kind (`corporate-legal/references/calendar.md` §3) |
 | `Owner` · `Status` | the role that acts on the dates · `draft`, `out for signature`, `in force`, `expired`, `terminated`, `superseded` |
 | `Data` · `Filed` · `Amends` | `yes` when personal data is processed · a link on the document's name · for an amendment, the row it changes |
-| `Conf` `IP` `DP` `NC` `NS` | people rows only (`people-protections.md` §6) |
+| `Conf` `IP` `DP` `AI` `Sys` `Pol` `Exit` `NC` `NS` | people rows only (`people-protections.md` §5) |
 
 Helper columns at the right end feed the opening tab (`opening-tab.md` §2).
 

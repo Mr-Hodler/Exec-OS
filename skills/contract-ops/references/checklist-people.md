@@ -1,6 +1,6 @@
 # Clause checklist: contracts with people
 
-**Read this before** drafting or reviewing an employment contract, a consultant mandate, an internship, an advisory agreement or a termination. Then read `people-protections.md`: it applies to every document here.
+**Read this before** drafting or reviewing an employment contract, a consultant mandate, an internship, an advisory agreement or a termination. Then read `people-protections.md`: it applies to every document here. An incentive or award agreement: `checklist-incentive-award.md`.
 
 **Mandatory terms are read, not remembered**: minimum notice, probation, holiday, working time, sick pay, social contributions, form requirements and any collective agreement come from the official source for the place of work (`standards/legal-sources.md`), cited with article and date. Pay, equity and dates come from the user; none is suggested.
 
@@ -20,7 +20,7 @@ Mixed facts go to counsel. A consultant contract over facts that point to employ
 
 ## 2. In every contract with a person
 
-Parties with identity and address · the role or the services · start · pay or fee and when it is paid · place · term and how it ends · the five protections · governing law and venue · changes in writing · the whole agreement.
+Parties with identity and address · the role or the services · start · pay or fee and when it is paid · place · term and how it ends · the protections of `people-protections.md` · governing law and venue · changes in writing · the whole agreement.
 
 ## 3. Per document
 
@@ -32,14 +32,12 @@ Parties with identity and address · the role or the services · start · pay or
 | **Advisor** | services and time expected; cash, equity or both; for equity: instrument, number, vesting, cliff, what happens when the mandate ends or the company is sold; expenses on prior approval; independence, no employee benefits; conflicts with other mandates; either side may end it | an equity promise the plan or the board has not approved; a percentage lifted from a published table without the owner's decision |
 | **Termination and waiver** | which agreement ends, on which date; notice in the form and period the contract and the law require; what is paid until then, holiday and expenses outstanding; vested and unvested equity; return of equipment, accounts and files; **what survives, said in the text: confidentiality, the IP assignment with a list of the work, any restriction**; a release of claims as far as the law allows one | a waiver that ends everything, and with it the confidentiality and assignment duties; a release the law does not let a worker give; notice given in a protected period |
 
-**Equity is never granted in a contract.** The contract refers to the option plan and the approval; the grant, its numbers and the register entry belong to `corporate-legal`.
-
-**Where the company uses AI tools**, employment and consultant contracts say: which tools may be used for our work is set by company policy; confidential information and personal data never go into a tool the company has not approved; work made with a tool is assigned like any other.
+**Equity and awards are never granted in a contract.** The contract refers to the plan and the approval; the grant, its numbers and the register entry belong to `corporate-legal`. The award agreement that follows is checked with `checklist-incentive-award.md`.
 
 ## 4. When someone leaves
 
 1. The end date and any restriction that starts then go to the register (`Contracts`, `Terms`) and to `Calendar` (`signed-terms.md` §3).
-2. Accounts, repositories and folders to close are listed for the user: this skill removes no access.
+2. The hand-over to `people-access-ops`, which runs the offboarding: `checklist-people-tools.md` §4. This skill removes no access.
 3. The assignment is confirmed for work in progress, with a list.
 4. Pay, equity and personal data stay out of every message and hand-over: these contracts are **restricted**.
 
@@ -48,6 +46,6 @@ Parties with identity and address · the role or the services · start · pay or
 - [ ] The facts of the relationship written before the template was chosen; mixed facts sent to counsel.
 - [ ] Every mandatory term cited with article and date, or `not verified`.
 - [ ] One duration option; cross-references resolve; no clause from another template.
-- [ ] The five protections checked (`people-protections.md`).
-- [ ] Equity by reference to the plan and its approval only.
+- [ ] Every protection marked `present`, `weak` or `absent` (`people-protections.md`).
+- [ ] Equity and awards by reference to the plan and its approval only.
 - [ ] A termination says what survives.

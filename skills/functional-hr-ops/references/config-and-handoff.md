@@ -28,7 +28,7 @@ One company per run. Resolve from the request, else the active folder's mapping 
 - **Founder-OS (upstream).** Reads company and product strategy to design the org around them; does not write strategy.
 - **Financials.** Checks hire affordability against the data room or Founder-OS financials where available; does not produce the financial model.
 - **Legal.** Employment contracts, employment-law, and termination specifics route to a legal skill or counsel. functional-hr-ops provides structure and drafts, never legal advice.
-- **Future security-ops / iam-ops.** When org-level identity exists, groups and org units should mirror the Organization Model; functional-hr-ops owns team structure, security-ops owns identity and access provisioning.
+- **`people-access-ops`.** Groups and org units should mirror the Organization Model; functional-hr-ops owns team structure and roles, `people-access-ops` owns the access matrix by role, onboarding, offboarding and the access review.
 
 ## The advisory boundary
 

@@ -36,7 +36,11 @@ An absent clause is a finding, as much as a wrong one.
 
 Needed whenever either side processes personal data on behalf of the other. Its own checklist: `checklist-dpa.md`.
 
-## 4. For the register
+## 4. Where AI is involved
+
+Our product or service uses a model, or we buy an AI service or tool: `checklist-ai-clauses.md` is run as well, in the direction that fits.
+
+## 5. For the register
 
 Every term that will matter after signature is marked in the draft so that the Register mode extracts it: a price, a discount, exclusivity, a minimum, a notice period, a data location, a change of control right.
 
@@ -44,6 +48,6 @@ Every term that will matter after signature is marked in the draft so that the R
 
 - [ ] Type and side fixed before reading.
 - [ ] Every row of §1 present, absent or unusual; the rows of §2 for the type.
-- [ ] Personal data processed for the other side: `checklist-dpa.md` run.
+- [ ] Personal data processed for the other side: `checklist-dpa.md` run. AI involved: `checklist-ai-clauses.md` run.
 - [ ] No service level, price or cap figure supplied by this skill.
 - [ ] Terms for the register marked.

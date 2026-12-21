@@ -51,7 +51,7 @@ Also defects:
 
 - a signature, a date, a page or an annex missing;
 - a party name that differs from the official register;
-- a protection missing in a contract with a person (`people-protections.md`);
+- a protection `absent` or `weak` in a contract with a person (`people-protections.md`);
 - a contract still performed after its `End`.
 
 **The executed document is never edited.** `Fix` names what repairs it: an amendment or a confirmation signed by both sides, prepared for counsel. Any open defect produces a cover note of one page: each defect, its clause, what it puts at risk, its fix.

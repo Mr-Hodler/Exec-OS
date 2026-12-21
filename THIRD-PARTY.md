@@ -61,3 +61,10 @@ Derivazione per file, dal plugin `legal`:
 - `compliance-ops/references/legal-risks.md`, `disputes-and-notices.md`: da `skills/legal-risk-assessment`. `responses.md`, `no-template-list.md`: da `skills/canned-responses`, `commands/respond`. `briefs.md`: da `commands/brief`.
 - `compliance-ops/references/audit-readiness.md`, `rows-and-evidence.md`: dal plugin `operations`, `skills/compliance-tracking`.
 - `funding-round-ops`, `ip-legal`, `ma-ops`: nessun file del plugin.
+
+## Persone e accessi (v0.27.0)
+
+| Fonte | Licenza | Uso |
+|---|---|---|
+| Plugin `human-resources` (v1.3.0), skill `onboarding` | stesso repository dei plugin `legal` e `operations`; licenza da confermare sul repository prima di distribuire | Struttura a fasi dell'inserimento, riscritta in `people-access-ops/references/onboard-and-move.md`. Nessuna dipendenza |
+| `email-calendar-ops` | propria | Spostata da Founder OS |

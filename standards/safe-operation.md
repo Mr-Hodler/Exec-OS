@@ -38,13 +38,14 @@ A skill drafts and prepares, and stops.
 
 - Only the folders, threads, workspaces and accounts the user named. One subject, one organisation: what else a connector can see is not listed, summarised or remembered.
 - From a mailbox, only the thread the user names and its attachments. It is never searched at large, and nothing is marked, archived, answered or forwarded. A message about signing in is never opened.
+- **One exception, for `email-calendar-ops` alone:** it reads whole the mailboxes and calendars its profile names and, without asking, may only bin machine junk from its closed list, file and archive finished mail, save attachments to the vault, create drafts of its automatic set, mark evident phishing as spam and write its log; it never answers, forwards or sends, and uses no code or link from a message about signing in. An unsubscribe happens only on a yes, through the mail client's own operation.
 - No browser session is used to reach an internal resource. A connector on the wrong account stops that source: the user reconnects it or hands the files over.
 - No credential is asked for, read from the environment, stored or pasted. No token, link or webhook is created.
 - Files that usually hold secrets (`.env`, keys and certificates, wallet and recovery files, password exports, the folders of a credential store or a browser profile) are never opened, hashed or compared: they are listed by name, size and date.
 
 ## R5. File actions
 
-- Nothing is deleted. Nothing is moved, renamed or overwritten without the plan shown and the user's go for that batch.
+- Nothing is deleted. Nothing is moved, renamed or overwritten without the plan shown and the user's go for that batch. (Mail moved to the recoverable bin by `email-calendar-ops` under R4 is not a deletion; the bin is never emptied.)
 - A move that lets more people read a file than before is confirmed on its own, and listed first.
 - A plan is replayed only if it is the plan that was confirmed.
 - The keys of the configuration that set a skill's own limits are never written by a skill.
@@ -52,7 +53,7 @@ A skill drafts and prepares, and stops.
 
 ## R6. Unattended runs
 
-A scheduled run reads only the sources already named, drafts into its working folder, and does nothing else: no send, no share, no sync into a room, no move, no new schedule. Registering a schedule needs the user's go, with what it will read and write.
+A scheduled run reads only the sources already named, drafts into its working folder, and does nothing else: no send, no share, no sync into a room, no move, no new schedule. Registering a schedule needs the user's go, with what it will read and write. One exception, for `email-calendar-ops` alone: its scheduled run may also do the closed list of its own file (bin machine junk, file and archive, save attachments to the vault, create drafts in the mail client, mark evident phishing as spam, write its log), and nothing outside it.
 
 ## R7. Nothing leaves to third parties
 

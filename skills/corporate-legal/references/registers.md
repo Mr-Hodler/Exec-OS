@@ -1,6 +1,6 @@
 # Registers: share register, option plan, signing authority
 
-**Read this before** the Registers mode. The cap table workbook itself is specified in `cap-table.md`; the `Authority` tab sits in the corporate register (`corporate-register.md`).
+**Read this before** the Registers and books mode. The cap table workbook is specified in `cap-table.md`; the `Authority` tab sits in the corporate register (`corporate-register.md`); the commercial register, the other books and where each is kept are in `company-books.md`.
 
 ## 1. Three records of ownership that must agree
 
@@ -14,7 +14,7 @@
 
 ## 2. The share register
 
-`corporate-share-register`, one document per entity, drafted for the board to sign. What it holds, per holder:
+`corporate-share-register`, one document per entity, drafted for the board to sign, with its row in `Books`. Per holder:
 
 - name and address (a company: its name, seat and register number);
 - number of shares, class, nominal value, how much is paid in;
@@ -41,8 +41,7 @@ Lives in the cap table workbook, tabs `Option Pool (ESOP)` and `Vesting Schedule
 - A grant with no resolution is not a grant: it is a promise, listed as a `critical` gap.
 - Each cliff and each end of an exercise window is a row of `Calendar`, kind `vesting`.
 - Issuing shares on exercise needs capital to issue them from: run the reserved matters check before a grant, not at exercise.
-- **Tax and social charges on a grant are questions for the tax adviser** (`tax-map.md`), never stated here.
-- Holders appear by ID on anything that leaves the restricted folder.
+- **Tax and social charges on a grant are questions for the tax adviser** (`tax-map.md`).
 
 ## 4. The signing authority matrix
 

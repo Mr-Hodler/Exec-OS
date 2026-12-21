@@ -1,6 +1,6 @@
 # Group and holding
 
-**Read this before** the Group and holding mode: designing or reviewing a structure of more than one company, adding or closing an entity.
+**Read this before** the Group and holding mode: designing or reviewing a structure of more than one company, adding or closing an entity. Putting a structure to the people who must agree: `group-proposal.md`. Changing one: `restructuring.md`.
 
 ## 1. Why a holding: the questions that decide
 
@@ -63,15 +63,7 @@ Facts and claimed tax residence pointing to different countries: a question at t
 
 ## 6. Changing the structure
 
-A new entity, a transfer of shares or assets inside the group, a merger, a liquidation:
-
-1. the business reason in one line, and the purpose of each entity after the change;
-2. the reserved matters check, at each level that must approve;
-3. the tax questions, answered by the adviser **before** the step;
-4. what moves with it: contracts (`contract-ops`), IP (`ip-legal`), people, permits (`compliance-ops`), insurance (`insurance.md`);
-5. `Entities`, `Authority`, `Intercompany`, `Calendar` and the chart updated the day the official register shows the change.
-
-A third party buying or selling is `ma-ops`.
+A new entity, a transfer of shares or assets inside the group, a merger, a liquidation: first the business reason in one line and the purpose of each entity after the change; then the plan in phases of `restructuring.md`, where the consents, the tax answers, what moves and the registers to update are one row per step. A third party buying or selling is `ma-ops`.
 
 ## 7. Output
 
