@@ -252,6 +252,7 @@ followed by the counted lines of `standards/safe-operation.md`, R9.
 - **What is built, a system map, an engineering dashboard**: `engineering-report`.
 - **Deciding what the product is, its roadmap, the state of a feature**: Founder-OS `product-design`, `product-manager`, `roadmap-ops`.
 - **Testing a running application as a user would**: `app-quality-ops`.
+- **Designing, reviewing or fixing the flows and screens of the real product**: `ux-ui-design-ops`. It asks this skill for a clickable prototype when a decision needs one.
 
 ---
 

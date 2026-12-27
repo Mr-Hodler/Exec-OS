@@ -2,6 +2,26 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.29.0] - 2026-12 - `ux-ui-design-ops`, the design desk
+
+**New skill `ux-ui-design-ops`.** The owner asked whether any skill covers GUI, UX, UI and the design system. None did: Founder OS defines the product and draws the brand, `app-quality-ops` measures the finished application and by rule never redesigns, and nobody designed the path screen by screen or carried a fix to the end. Built from two field briefs written after real work on two products, with every case turned into a rule and its check, in neutral words.
+
+- **Seven modes, one entry, in proportion to the request:** Flow, Structure, Screen, Redesign, Review, Fix loop, System. A request about one button never starts the whole arc.
+- **The flow before the screen.** A flow file answers fourteen mandatory questions (no access, missing data, permission denied, expired link, double submit, back, resume tomorrow, a link from outside, another person changed the same thing, and more); `scripts/check_flows.py` says which flows are ready to become screens.
+- **Every state, every role, real words.** A screen spec lists the states of the screen and of each control; a state that does not apply is written `not applicable`, so it reads apart from one forgotten.
+- **Simplify without removing.** A redesign counts the functions before and after; removing one is the owner's decision.
+- **The project's design system wins** over the skill's taste and over any other design skill. A missing token is proposed, never invented. A divergence has three outcomes (the code is behind, the drawing is behind, nobody knows) and only the third goes to the owner.
+- **It measures by calling `app-quality-ops`**, never by copying its scripts, and says so when the visual scripts are missing. It changes code only in the fix loop or when asked: on a working branch, in small groups, each fixed defect pinned by a test; never a push, a merge or a deploy.
+- **A closing line that is counted**, never "all good": roles covered, flows walked, screens looked at, open problems by harm, consecutive clean rounds, what was not verified. Nothing is called usable that nobody used.
+- **Standards read at the source on 2026-12-27:** WCAG 2.2 level AA (W3C Recommendation of 5 October 2023; the 24 by 24 CSS pixel target of 2.5.8 is the AA minimum, 44 is a project threshold) and the Core Web Vitals thresholds at the 75th percentile.
+- Three scripts with a selftest: `check_flows.py`, `actions_diff.py` (actions declared in flows and specs against what the application shows), `before_after.py` (two screenshots at one width).
+
+**Neighbours point to it.** `app-quality-ops`, `test-quality-ops`, `product-demo` and `engineering-report` each say what they hand over. The cover's fourth desk is now Design and engineering. Twenty-two skills.
+
+**Tried blind, and rewritten once.** Fourteen of the sixteen acceptance cases were answered by one agent with the skill and by one without, from the same written settings, and graded by a third that did not know which was which. Without the skill: 4 of 14. With it: 11 of 14, then 14 of 14 after `references/replies.md` was added. The grader also found the replies with the skill less plain than the unaided ones (3.5 against 4.1 out of 5): a mode label on top, file excerpts, a block of counts. `replies.md` exists for that: the reply is the message to the owner, eight lines for a question about one control, always something to act on, no count and no file the owner cannot open.
+
+**Not verified.** The last tightening of `replies.md` was not run again. Cases 2 and 6 need a running application with planted defects and were not run. The skill has not been used on a live product yet.
+
 ## [v0.28.0] - 2026-12 - names that say what is inside; what may be signed apart; incentive plans that are not equity
 
 **`people-access-ops` is renamed `onboarding-ops`.** The owner did not like the name and could not tell from it what the skill does. Same method, plainer words: it brings a person in, moves them, takes them out, and keeps the list of who can reach what. The workbook is `team-access-register.xlsx`, opening on `Team and access at a glance`; the configuration key is `onboarding_ops`. **It now owns the list of approved AI tools**: the rows of `Systems` of kind `AI tool`, with the highest tier of data that may go in. A contract's AI clause cites that list.

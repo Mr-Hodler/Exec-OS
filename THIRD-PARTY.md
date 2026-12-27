@@ -68,3 +68,14 @@ Derivazione per file, dal plugin `legal`:
 |---|---|---|
 | Plugin `human-resources` (v1.3.0), skill `onboarding` | stesso repository dei plugin `legal` e `operations`; licenza da confermare sul repository prima di distribuire | Struttura a fasi dell'inserimento, riscritta in `onboarding-ops/references/onboard-and-move.md`. Nessuna dipendenza |
 | `email-calendar-ops` | propria | Spostata da Founder OS |
+
+## Design (v0.29.0)
+
+| Fonte | Licenza | Uso |
+|---|---|---|
+| Due documenti di feedback del proprietario (27.12.2026) | propria | Requisiti e casi di `ux-ui-design-ops`, riscritti in parole neutre. Nessun nome, dato o schermata dei prodotti di origine |
+| W3C, "What's New in WCAG 2.2" | materiale W3C, citato con link | Criteri nuovi della 2.2 citati per numero in `ux-ui-design-ops/references/accessibility-and-speed.md`. Letto il 27.12.2026 |
+| web.dev, "How the Core Web Vitals metrics thresholds were defined" | CC BY 4.0 | Le tre soglie al 75° percentile, citate con link. Letto il 27.12.2026 |
+| `ui-ux-pro-max` (nextlevelbuilder), `frontend-design` (Anthropic), Impeccable, Interface Design, Vercel web-design-guidelines, skill di Emil Kowalski, Taste Skill | varie, non verificate | Letti come confronto. Nessun testo, dato o script copiato. Se installati, possono alimentare una proposta di direzione solo dove non esiste un design system |
+| `unslop`, plugin `design` | dei rispettivi autori | Richiamati come liste dentro un passo. Nessun testo copiato |
+

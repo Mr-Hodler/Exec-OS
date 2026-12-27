@@ -94,6 +94,7 @@ L'ordine utile: prima coverage (veloce, dice dove le prove non arrivano), poi mu
 - **security-audit-ops** e **pentest-ops**: ogni correzione che propongono chiede "quale prova la copre". Questa skill scrive quella prova e verifica che fallisca davvero se il difetto torna.
 - **security-guidance**: lavora sul codice appena scritto; questa sulla suite nel suo complesso.
 - **app-quality-ops**: trova i difetti dell'interfaccia e porta i controlli che li misurano. Questa skill usa quei controlli come asserzioni e prova, coi mutanti, che la suite del progetto li vedrebbe tornare. Ogni difetto visivo che app-quality-ops trova diventa qui un mutante.
+- **ux-ui-design-ops**: chiude i suoi giri di correzione sui controlli visivi di app-quality-ops. La mutation visiva prova che quei controlli vedono davvero il difetto, e fissa ogni difetto che quella skill corregge.
 
 ---
 

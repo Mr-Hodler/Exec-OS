@@ -131,6 +131,7 @@ Un giro è completo con la passata automatica completa, la revisione visiva di o
 - **Non giudica le prove automatiche**: mutation, property, coverage sono `test-quality-ops`.
 - **Non legge il codice a riposo**: è `security-audit-ops`.
 - **Non scrive codice né corregge**: propone il miglioramento, non lo applica.
+- **Non riprogetta e non sistema l'interfaccia**: flussi, schermate, riprogettazione e correzioni sono `ux-ui-design-ops`. Qui si misura e si elenca.
 
 ---
 
@@ -139,6 +140,7 @@ Un giro è completo con la passata automatica completa, la revisione visiva di o
 - **engineering-report**: quando aggiorni il dossier, il modo H (security review) tira dentro security-audit-ops; app-quality-ops si offre allo stesso modo per la parte prodotto, ma siccome esercita l'app vera parte solo con il tuo via (copia di prova). Emette lo stesso `security-findings.json` e una sezione pronta da incastonare, oppure il suo report da sola. Vedi `references/engineering-report-bridge.md`, `references/evidence-and-retention.md`.
 - **Le altre due di sicurezza**: di base le quattro fanno un report solo; app-quality-ops è quella che più spesso gira da sola, per product, marketing, support e customer success.
 - **pentest-ops**: condivide il kit e la copia di prova; là gli attacchi, qui l'uso.
+- **ux-ui-design-ops**: chiama questa skill come misuratore del suo ciclo di correzione, senza copiarne gli script. Qui arrivano i suoi criteri di accettazione; da qui escono i difetti e il registro dei giri.
 
 ---
 
