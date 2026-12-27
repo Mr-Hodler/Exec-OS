@@ -9,7 +9,7 @@ description: >-
   impact; the playbook of standard positions; the signature packet with a placeholder scan; the
   contract register with notice deadlines computed and signed terms handed over as decided;
   the status of one counterparty. Use when the user says: review this contract, triage this NDA,
-  employment contract, IP assignment, AI clause, incentive award, redline, playbook, ready for
+  employment contract, IP assignment, AI clause, award agreement, redline, playbook, ready for
   signature, what did we sign, contract register, notice deadline, controlla il contratto,
   prepara un NDA, cosa abbiamo firmato. Prepared for counsel, never signs or sends. Never uses
   em dashes.
@@ -33,16 +33,16 @@ It does not own corporate documents and intercompany agreements (`corporate-lega
 
 Rules that override everything else:
 
-1. **The shared rules come first.** `standards/legal-desk.md` and `standards/legal-sources.md` are read before the first output: cited here, never restated.
+1. **The shared rules come first.** `standards/legal-desk.md` and `standards/legal-sources.md` are read before the first output: cited, never restated.
 2. **Template first** (`legal-desk.md` §6): the company's template, then the jurisdiction's model documentation, then the clause checklist, marked `drafted without a template`. A template's text never enters a repository.
 3. **The playbook decides, not this skill.** A clause is judged against the company's recorded position. With none it is `no position recorded` and `YELLOW`: the owner decides once and the answer is saved. No market figure is supplied from memory.
-4. **A person who works for the company: the full set of protections, every time.** Employee, consultant, intern or advisor: confidentiality; IP assignment; data protection; AI and tools; company systems and devices; policies and training; the end; and, where used, non-compete and non-solicitation within what the local law allows, read at run time. Each is `present`, `weak` or `absent`, read in the clauses: a consultant form commonly has no IP assignment. **An absence is a finding with the annex or clause that fixes it** (`references/people-protections.md`).
-5. **A signed term is an input, not a decision to reopen.** It is handed, as decided, to the skill that would otherwise decide it again (`references/signed-terms.md`).
+4. **A person who works for the company: the full set of protections, every time.** Employee, consultant, intern or advisor: confidentiality; IP assignment; data protection; AI and tools; company systems and devices; policies and training; the end; and, where used, non-compete and non-solicitation as the local law allows, read at run time. Each is `present`, `weak` or `absent`, read in the clauses; a house rule signed apart is `elsewhere` (`references/protections-signed-apart.md`), never confidentiality or IP. **An absence is a finding with the annex or clause that fixes it** (`references/people-protections.md`).
+5. **A signed term is an input, not a decision to reopen.** It is handed, as decided, to the skill that would decide it again (`references/signed-terms.md`).
 6. **Placeholders are hunted twice**: before signature and on every executed copy (`scripts/scan_placeholders.py`). An executed document is never edited: a defect is reported with its clause and repaired by a new signed document.
-7. **The notice deadline is computed and written**, never left to be worked out from the end date.
+7. **The notice deadline is computed and written**, never worked out later from the end date.
 8. **A missing clause is a finding**, as much as a wrong one: every review runs in both directions.
-9. **Agnostic of tools.** The e-signature tool and the storage are whatever the legal profile names. With none, the packet is prepared for the user to send.
-10. **Prepared, never done.** Nothing is signed, sent, shared or filed by this skill (`standards/safe-operation.md` R2). Every output ends with the counsel line and **What counsel must confirm** (`legal-desk.md` §2).
+9. **Agnostic of tools.** The e-signature tool and the storage are whatever the legal profile names. With none, the user sends the packet.
+10. **Prepared, never done.** This skill signs, sends, shares and files nothing (`standards/safe-operation.md` R2). Every output ends with the counsel line and **What counsel must confirm** (`legal-desk.md` §2).
 
 ### Hard formatting bans
 
@@ -123,7 +123,7 @@ Written in `contract-register.xlsx`, owned by the role in each row's `Owner`, ch
 | With | What passes |
 |---|---|
 | `corporate-legal` | This skill **reads** `Authority` and `Insurance` in `corporate-register.xlsx`, and asks its reserved matters check before a signature that may need a consent. It **writes** every `Notice by`, `End` and dated obligation to `Calendar`, as its own rows, on a go. Equity in a contract refers to its option plan; an award agreement is checked here, its plan and grants register stay there |
-| `people-access-ops` | Owns onboarding, offboarding and the access register. This skill writes the clauses, and hands it each people contract's start, end and what must be returned |
+| `onboarding-ops` | Owns onboarding, offboarding and the access register. This skill writes the clauses, and hands it each people contract's start, end and what must be returned |
 | `ip-legal` | Reads `Secrets` in `ip-register.xlsx` for an NDA's definition, and its open source policy. Reports every signed people contract and every `weak` or `absent` in `IP` for `Chain of title`; drafts the document that closes each gap it hands back |
 | `compliance-ops` | A data processing agreement is drafted and reviewed here with `compliance-ops/references/processor-agreement-checklist.md`. It reads `Contracts` (`Data`), `Terms` (`obligation`) and `Deviations` into `compliance-register.xlsx`; a gap (data shared with no agreement) is reported to it; its law watch says when a rule behind a clause or a position changed; its obligations register says which AI rules bind us, and in which role |
 | `partnership-ops` | It owns the partner deal and its terms sheet. This skill drafts and reviews the agreement, prepares the signature packet and registers the signed copy |
@@ -145,7 +145,7 @@ A value that differs from its owner's is printed, and the owner is updated first
 mode: <mode> · counterparty: <name or role> · family: <NDA | people | commercial> · our side: <side>
 template: <company's | model documentation, edition | drafted without a template> · departures listed: <n>
 playbook: <dated | none> · positions used <n> · no position recorded <n> (asked <n>, saved <n>)
-person: confidentiality · IP · data protection · AI and tools · systems · policies · end: each <present|weak|absent> · restrictions <present|not used> · gaps: <list, each with its fix>
+person: confidentiality · IP · data protection · AI and tools · systems · policies · end: each <present|elsewhere|weak|absent> · restrictions <present|not used> · gaps: <list, each with its fix>
 AI: <none | we sell | we buy | both> · clauses present <n> · absent <n> · rules cited <n> · not verified <n>
 review: both directions run · absent clauses <n> · redlines <n>, each with impact and priority · negotiation points <n, at most 5>
 scan: files <n> · placeholders <n> · signature blocks <n> · tracked changes, comments, hidden text <n>
@@ -162,6 +162,7 @@ Followed by the legal desk counts (`standards/legal-desk.md` §12) and the safe-
 - `references/checklist-nda.md`: the NDA family.
 - `references/checklist-people.md`: employee or independent; each people document.
 - `references/people-protections.md`: the protections and how a gap is written.
+- `references/protections-signed-apart.md`: what may be signed apart, on what proof.
 - `references/checklist-people-tools.md`: AI and tools, systems, policies, the end.
 - `references/checklist-incentive-award.md`: incentive and award agreements.
 - `references/checklist-ip-assignment.md`: the IP assignment.

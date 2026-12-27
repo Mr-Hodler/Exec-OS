@@ -1,6 +1,6 @@
-# The people and access register
+# The team and access register
 
-**Read this before** any mode writes `people-access-register.xlsx`. It is built once by `scripts/build_access_register.py`, then updated in place: people may have edited it.
+**Read this before** any mode writes `team-access-register.xlsx`. It is built once by `scripts/build_access_register.py`, then updated in place: people may have edited it.
 
 ## 1. Tabs and columns
 
@@ -21,7 +21,7 @@ One table per tab, header in row 1, house look (`standards/print-and-build.md`).
 - **`People`, `Check`**: `still has access`, `confirm removal`, `steps late`, `ok`. **`Access`, `Check`**: `no person`, `leaver`, `beyond matrix`, `exception`, `shared`, `guest`, `removed`, `ok`. Every word is explained on `Notes`.
 - A row is live until its `Removed`, `Closed` or `Returned` date is written. **Rows are never deleted**: a leaver stays as the record.
 
-## 2. The opening tab: `People and access at a glance`
+## 2. The opening tab: `Team and access at a glance`
 
 One page, every value a formula.
 
@@ -40,7 +40,7 @@ One page, every value a formula.
 
 ```
 python3 scripts/build_access_register.py --template > rows.json
-python3 scripts/build_access_register.py --out people-access-register.xlsx --data rows.json
+python3 scripts/build_access_register.py --out team-access-register.xlsx --data rows.json
 ```
 
 - `--template` prints the fields of every tab. `--sample` fills invented rows, for a first look.
@@ -52,8 +52,8 @@ python3 scripts/build_access_register.py --out people-access-register.xlsx --dat
 ## 4. Updating it
 
 ```
-python3 scripts/build_access_register.py --update people-access-register.xlsx --data rows.json
-python3 scripts/build_access_register.py --update people-access-register.xlsx --data rows.json --write
+python3 scripts/build_access_register.py --update team-access-register.xlsx --data rows.json
+python3 scripts/build_access_register.py --update team-access-register.xlsx --data rows.json --write
 ```
 
 - The first command prints the plan: tab, row, field, old and new value. **Show it, then write.**

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Build the people and access register of one company.
+"""Build the team and access register of one company.
 
-    python3 build_access_register.py --out people-access-register.xlsx --company "Company A"
-    python3 build_access_register.py --out people-access-register.xlsx --data rows.json
+    python3 build_access_register.py --out team-access-register.xlsx --company "Company A"
+    python3 build_access_register.py --out team-access-register.xlsx --data rows.json
     python3 build_access_register.py --template            # the JSON of rows to fill, on stdout
-    python3 build_access_register.py --update people-access-register.xlsx --data rows.json          # the plan
-    python3 build_access_register.py --update people-access-register.xlsx --data rows.json --write
+    python3 build_access_register.py --update team-access-register.xlsx --data rows.json          # the plan
+    python3 build_access_register.py --update team-access-register.xlsx --data rows.json --write
     python3 build_access_register.py --out demo.xlsx --sample --as-of 2027-01-15
     python3 build_access_register.py --scan page.html plan.md   # secrets, invitation links, phone numbers
     python3 build_access_register.py --selftest            # structure checks, no office suite needed
     python3 build_access_register.py --selftest --recalc   # plus a LibreOffice recalculation
 
-Tabs, in this order: People and access at a glance, People, Systems, Matrix, Access, Steps, Training,
+Tabs, in this order: Team and access at a glance, People, Systems, Matrix, Access, Steps, Training,
 Devices, Exceptions, Notes.
 
 The script builds the register once. After that rows are written in place with --update, in the typed
@@ -68,10 +68,10 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("build_access_register.py needs openpyxl: pip install openpyxl\n")
     sys.exit(2)
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 DASH, PEOPLE, SYS, MATRIX, ACCESS, STEPS, TRAIN, DEV, EXC, NOTES = (
-    "People and access at a glance", "People", "Systems", "Matrix", "Access", "Steps", "Training",
+    "Team and access at a glance", "People", "Systems", "Matrix", "Access", "Steps", "Training",
     "Devices", "Exceptions", "Notes")
 TABS = (DASH, PEOPLE, SYS, MATRIX, ACCESS, STEPS, TRAIN, DEV, EXC, NOTES)
 LISTS = TABS[1:-1]
@@ -87,7 +87,8 @@ LIVE = {PEOPLE: "person", SYS: "system", MATRIX: "role", ACCESS: "account", STEP
 PERSON_TYPES = ("employee", "contractor", "intern", "advisor", "other")
 PEOPLE_STATUS = ("joining", "active", "leaving", "left")
 SYSTEM_KINDS = ("directory", "single sign-on", "mail and files", "chat", "code", "finance",
-                "people records", "password manager", "device management", "customer data", "other")
+                "people records", "password manager", "device management", "customer data", "AI tool",
+                "other")
 SIGN_IN = ("single sign-on", "own sign-in", "shared account")
 SYSTEM_MFA = ("enforced", "optional", "not available", "not known")
 TIERS = ("public", "confidential", "restricted")
@@ -670,7 +671,7 @@ def write_dashboard(ws, n):
     train_ok = count(TRAIN, "state", "done", "due")
 
     put(ws, 1, 1, (
-        f'="People and access of "&Company&" as of "&{iso.format("AsOf")}&": "'
+        f'="Team and access of "&Company&" as of "&{iso.format("AsOf")}&": "'
         f'&({count(PEOPLE, "status", "active")})&" active, "&({count(PEOPLE, "status", "joining")})'
         f'&" joining, "&({count(PEOPLE, "status", "leaving")})&" leaving, "'
         f'&({count(PEOPLE, "check", "still has access")})&" left and still with access, "&{no_mfa}'
@@ -1571,8 +1572,8 @@ def selftest(with_recalc=False, keep=None):
 
 
 def parser():
-    p = argparse.ArgumentParser(description="Build the people and access register.")
-    p.add_argument("--out", help="the workbook to write, people-access-register.xlsx")
+    p = argparse.ArgumentParser(description="Build the team and access register.")
+    p.add_argument("--out", help="the workbook to write, team-access-register.xlsx")
     p.add_argument("--company", default="the company", help="the name shown on the opening tab")
     p.add_argument("--data", help="a JSON file of rows (see --template)")
     p.add_argument("--sample", action="store_true", help="fill the register with invented example rows")

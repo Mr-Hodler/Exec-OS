@@ -12,11 +12,18 @@
     python3 build_corporate_register.py --selftest --recalc           # plus a LibreOffice recalculation
 
 Tabs, in this order: Company at a glance, Entities, Books, Resolutions, Authority, Intercompany,
-Restructuring, Tax map, Insurance, Calendar, Notes.
+Restructuring, Tax map, Insurance, Incentive plans, Awards, Calendar, Notes.
 
 Each register tab is one table: header in row 1, one row per record, room for 300 records. Facts are
 typed; every Timing column, every rank column and the whole opening tab are formulas. The opening tab
 reads the date in Notes (As of), which is TODAY() unless --as-of fixes it.
+
+Incentive plans holds one row per plan of any instrument. Awards holds one row per award that is not
+equity (cash, phantom shares, an asset in kind): an option or share grant stays in the cap table
+workbook, where it counts in the fully diluted total. Vested, unvested, the next vesting date and what
+is still owed are formulas on the typed schedule. What is owed is counted in the award's own currency or
+unit, or at a typed reference value that carries its source and date, and is never added across
+currencies or units. Check says in words what is wrong with a plan or an award.
 
 --data is a JSON object: "notes" (company, jurisdiction, reference_standard, last_health_check, profile)
 and one list of rows per tab, each row an object of header to value. Dates are "YYYY-MM-DD". Formula
@@ -64,14 +71,18 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("build_corporate_register.py needs openpyxl: pip install openpyxl\n")
     sys.exit(2)
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 NAME = "build_corporate_register.py"
 
 TAB_DASH, TAB_ENT, TAB_RES, TAB_AUTH = "Company at a glance", "Entities", "Resolutions", "Authority"
 TAB_IC, TAB_TAX, TAB_INS, TAB_CAL, TAB_NOTES = "Intercompany", "Tax map", "Insurance", "Calendar", "Notes"
 TAB_BOOKS, TAB_RST = "Books", "Restructuring"
-ADDED_TABS = (TAB_BOOKS, TAB_RST)       # added in 1.1.0: an older register lacks them until carried over
-TABS = (TAB_DASH, TAB_ENT, TAB_BOOKS, TAB_RES, TAB_AUTH, TAB_IC, TAB_RST, TAB_TAX, TAB_INS, TAB_CAL, TAB_NOTES)
+TAB_PLANS, TAB_AWARDS = "Incentive plans", "Awards"
+# Books and Restructuring came in 1.1.0, the incentive tabs in 1.2.0: an older register lacks them until
+# it is carried over.
+ADDED_TABS = (TAB_BOOKS, TAB_RST, TAB_PLANS, TAB_AWARDS)
+TABS = (TAB_DASH, TAB_ENT, TAB_BOOKS, TAB_RES, TAB_AUTH, TAB_IC, TAB_RST, TAB_TAX, TAB_INS, TAB_PLANS,
+        TAB_AWARDS, TAB_CAL, TAB_NOTES)
 DATA_TABS = TABS[1:-1]
 
 CAP = 300                       # records a tab holds; rows 2 to CAP + 1
@@ -86,11 +97,16 @@ C_TEXT, C_HEADER, C_BAND, C_LINK = "000000", "E3E8EF", "F7F9FB", "1155CC"
 C_ACCENT, C_GREY = "1F2933", "B8C2CC"
 CHIPS = {"green": ("D9EAD3", "274E13"), "amber": ("FCE8B2", "7F6000"), "red": ("F4CCCC", "990000")}
 FMT_DATE, FMT_INT, FMT_NUM, FMT_PCT = "yyyy-mm-dd", "0", "#,##0", "0.0%"
+FMT_DEC, FMT_PCT3 = "#,##0.00##", "0.000%"     # an amount or a fraction of a unit; a share of a schedule
 FORBIDDEN_FUNCTIONS = ("FILTER", "LET", "XLOOKUP", "XMATCH", "SEQUENCE", "UNIQUE", "SORT", "SORTBY",
                        "LAMBDA", "TEXTJOIN", "IFS", "SWITCH", "ARRAYFORMULA", "QUERY", "TEXT")
 
-SLOTS = {"needs": 9, "res": 6, "group": 10, "next": 6, "ins": 6, "months": 12, "phases": 4}
+SLOTS = {"needs": 9, "res": 6, "group": 10, "next": 6, "ins": 6, "months": 12, "phases": 4, "units": 4}
 STEP_OPEN = ("open", "late", "no due date", "ruling first")   # Timing of a restructuring step still to do
+INSTRUMENTS = ("options", "shares with vesting", "phantom shares", "cash plan", "award in kind")
+EQUITY = INSTRUMENTS[:2]        # counted in the cap table workbook, never as a commitment here
+PURPOSES = ("retain", "reward a result", "share in an exit", "align with owners")
+IN_ORDER = "in order"           # what Check reads when nothing is wrong
 
 
 class RegisterError(Exception):
@@ -101,7 +117,8 @@ class RegisterError(Exception):
 # The tabs: columns, allowed words, formulas
 # --------------------------------------------------------------------------------------------------
 # In a formula: [Header] is the cell of that column in the same row, [[Header]] the whole column,
-# [[Tab|Header]] a column of another tab, ASOF the date every Timing reads.
+# [[^Header]] that column from its first row down to this one, [[Tab|Header]] a column of another tab,
+# ASOF the date every Timing reads.
 
 def col(header, width, kind="text", **extra):
     return dict(h=header, w=width, kind=kind, **extra)
@@ -111,6 +128,59 @@ def recheck(next_check, last):
     """The date a check falls due: the typed next check, else one year after the last one."""
     return f'IF({next_check}="",{last}+{RECHECK_DAYS},{next_check})'
 
+
+def checked(first, checks):
+    """The Issues and Check formulas of a tab: how many conditions hold, and which, in words."""
+    count = "=IF([%s]=\"\",\"\",%s)" % (first, "+".join(f"IF({c},1,0)" for c, _ in checks))
+    words = "&".join(f'IF({c},"; {m}","")' for c, m in checks)
+    return count, f'=IF([{first}]="","",IF([Issues]=0,"{IN_ORDER}",MID({words},3,600)))'
+
+
+_EQUITY = "OR(" + ",".join(f'[Instrument]="{w}"' for w in EQUITY) + ")"
+_OF_PLAN = "[[Awards|Plan]],[Plan]"
+_SAME_UNIT = _OF_PLAN + ",[[Awards|Unit]],[Unit]"
+_DROPPED = ',[[Awards|Status]],"dropped"'
+# What is wrong with a plan, in the order it is read out.
+PLAN_CHECKS = [
+    ('[Instrument]=""', "no instrument"),
+    ('[Purpose]=""', "purpose not stated"),
+    ('AND(OR([Status]="in force",N([Awards])>0),OR([Resolution]="",[Approved on]=""))', "no approval recorded"),
+    ('AND(N([Awards])>0,[Status]<>"in force",[Status]<>"closed")', "awards under a plan not in force"),
+    (f'AND(NOT({_EQUITY}),OR([Pool]="",[Unit]=""))', "no pool or unit"),
+    ('ROUND(N([Unallocated]),6)<0', "awarded above the pool"),
+    (f'AND([Unit]<>"",N([Awards])>COUNTIFS({_SAME_UNIT})-COUNTIFS({_SAME_UNIT}{_DROPPED}))',
+     "an award is in another unit than the pool"),
+    ('[Leavers]<>"all stated"', "leaver cases not all stated"),
+    ('[Rules]<>"complete"', "plan rules incomplete or not read"),
+    ('AND(OR([Instrument]="phantom shares",[Instrument]="award in kind"),[Valuation]="")', "no valuation rule"),
+    ('[Owner]=""', "no owner"),
+]
+# A reference value counts only with its currency, its source and its date.
+_VALUED = 'AND([Reference value]<>"",[Value in]<>"",[Source]<>"",[As of]<>"")'
+_STOPPED = 'OR([Ended on]<>"",[Status]="ended")'
+_BEFORE_CLIFF = "[Months]<N([Cliff (months)])"
+_WHOLE_MONTHS = "((YEAR([To date])-YEAR([Vest start]))*12+MONTH([To date])-MONTH([Vest start]))"
+# What is wrong with an award, in the order it is read out.
+AWARD_CHECKS = [
+    ('[Plan]=""', "no plan recorded"),
+    (f'AND([Plan]<>"",ISNA(MATCH([Plan],[[{TAB_PLANS}|Plan]],0)))', f"plan not on {TAB_PLANS}"),
+    (_EQUITY, "equity award: its home is the cap table"),
+    ('OR([Resolution]="",[Approved on]="")', "no approval recorded"),
+    ('OR([Employer]="",[Grantor]="")', "no employer or grantor recorded"),
+    ('AND([Employer]<>"",[Grantor]<>"",[Employer]<>[Grantor],OR([Recharge]="",ISNA(MATCH([Recharge],'
+     f'[[{TAB_IC}|Agreement]],0))))', "grantor is not the employer and no recharge recorded"),
+    ('[Signed]=""', "agreement not signed"),
+    ('[Leavers]<>"all stated"', "leaver cases not all stated"),
+    ('OR([Units]="",[Unit]="")', "no units or unit"),
+    ('[Vest start]=""', "no vesting schedule"),
+    ('AND([Sched. %]<>"",ROUND(N([Sched. %]),6)<>1)', "schedule does not sum to 100 percent"),
+    (f'AND([Reference value]<>"",NOT({_VALUED}))', "reference value without source, date or currency"),
+    ('AND([Vested]<>"",ROUND(N([Settled])-N([Vested]),6)>0)', "settled above vested"),
+    ('AND([Status]="ended",[Ended on]="")', "ended with no date"),
+    ('[Owner]=""', "no owner"),
+]
+PLAN_ISSUES, PLAN_CHECK = checked("Plan", PLAN_CHECKS)
+AWARD_ISSUES, AWARD_CHECK = checked("Award", AWARD_CHECKS)
 
 SPECS = {
     TAB_ENT: dict(
@@ -297,6 +367,97 @@ SPECS = {
                 f='=IF(AND([Open phase]<>"",[Filing]<>"",[Filed on]=""),IF([Due]="",99999,[Due])*1000+ROW(),"")'),
             col("File", 10, "link", label="file"), col("URL", 30, "url"),
         ]),
+    TAB_PLANS: dict(
+        what="One row per incentive plan, whatever the instrument: what it is for, its pool or budget "
+             "in its own currency or unit, who is eligible, how it vests, whether every leaver case is "
+             "stated, how value is measured, the approval, the owner. The pool and the grants of an "
+             "option or share plan stay in the cap table workbook.",
+        cols=[
+            col("Plan", 24), col("Instrument", 18, "list", words=INSTRUMENTS),
+            col("Purpose", 16, "list", words=PURPOSES), col("Entity", 18),
+            col("Pool", 13, "num", fmt=FMT_DEC), col("Unit", 14), col("Eligible", 24, "long"),
+            col("Vesting", 28, "long"),
+            col("Leavers", 13, "list", words=("all stated", "some missing", "not read")),
+            col("Valuation", 28, "long"), col("Rules", 11, "list", words=("complete", "gaps", "not read")),
+            col("Gaps", 28, "long"), col("Resolution", 24, "long"), col("Approved on", 12, "date"),
+            col("Owner", 14), col("Next check", 12, "date"),
+            col("Status", 10, "list", words=("draft", "in force", "closed")),
+            col("Awards", 8, "formula", fmt=FMT_INT,
+                f=f'=IF([Plan]="","",COUNTIFS({_OF_PLAN})-COUNTIFS({_OF_PLAN}{_DROPPED}))'),
+            col("Awarded", 13, "formula", fmt=FMT_DEC,
+                f=f'=IF(OR([Plan]="",[Unit]=""),"",SUMIFS([[Awards|Units]],{_SAME_UNIT})'
+                  f'-SUMIFS([[Awards|Units]],{_SAME_UNIT}{_DROPPED}))'),
+            col("Unallocated", 13, "formula", fmt=FMT_DEC,
+                f='=IF(OR([Pool]="",[Awarded]=""),"",[Pool]-[Awarded])'),
+            col("Timing", 11, "formula", f='=IF([Plan]="","",IF([Status]="closed","closed",IF(AND([Status]<>'
+                '"in force",N([Awards])=0),"draft",IF([Issues]>0,"fix",IF('
+                + recheck("[Next check]", "[Approved on]") + '<ASOF,"check","in force")))))',
+                chips={"in force": "green", "check": "amber", "draft": "amber", "fix": "red"}),
+            col("Issues", 8, "formula", fmt=FMT_INT, f=PLAN_ISSUES),
+            col("Check", 48, "formula", f=PLAN_CHECK, wrap=True, flag=True, chips={IN_ORDER: "green"}),
+            col("File", 10, "link", label="plan"), col("URL", 30, "url"),
+        ]),
+    TAB_AWARDS: dict(
+        what="One row per award that is not equity: the plan, the holder by ID, the employer and the "
+             "company that grants, the recharge between them, the units in their own currency or unit, "
+             "the schedule, the approval, the signed agreement, and a reference value with its source "
+             "and date. Vested, unvested, the next vesting date and what is still owed are computed. "
+             "An option or share grant is typed in the cap table workbook, not here.",
+        cols=[
+            col("Award", 20), col("Plan", 22),
+            col("Instrument", 16, "formula", f=f'=IF([Plan]="","",IFERROR(INDEX([[{TAB_PLANS}|Instrument]],'
+                f'MATCH([Plan],[[{TAB_PLANS}|Plan]],0))&"",""))'),
+            col("Holder ID", 10), col("Employer", 18), col("Grantor", 18), col("Recharge", 22),
+            col("Units", 13, "num", fmt=FMT_DEC), col("Unit", 14), col("Granted", 12, "date"),
+            col("Vest start", 12, "date"), col("Cliff (months)", 8, "int"),
+            col("Cliff %", 9, "pct", fmt=FMT_PCT3), col("Step (months)", 8, "int"), col("Steps", 7, "int"),
+            col("Step %", 9, "pct", fmt=FMT_PCT3), col("Condition", 24, "long"),
+            col("Leavers", 13, "list", words=("all stated", "some missing", "not read")),
+            col("Resolution", 24, "long"), col("Approved on", 12, "date"), col("Signed", 12, "date"),
+            col("Reference value", 13, "num", fmt=FMT_DEC), col("Value in", 9), col("Source", 26, "long"),
+            col("As of", 12, "date"), col("Settled", 13, "num", fmt=FMT_DEC), col("Ended on", 12, "date"),
+            col("Owner", 14), col("Status", 10, "list", words=("live", "ended", "settled", "dropped")),
+            col("Sched. %", 10, "formula", fmt=FMT_PCT3, f='=IF(OR([Award]="",AND([Cliff %]="",[Step %]="")),'
+                '"",N([Cliff %])+N([Steps])*N([Step %]))'),
+            col("Vested", 13, "formula", fmt=FMT_DEC,
+                f=f'=IF(OR([Months]="",[Units]="",[Status]="dropped"),"",[Units]*IF({_BEFORE_CLIFF},0,'
+                  'MIN(1,N([Cliff %])+[Steps done]*N([Step %]))))'),
+            col("Unvested", 13, "formula", fmt=FMT_DEC,
+                f=f'=IF([Vested]="","",IF({_STOPPED},0,[Units]-[Vested]))'),
+            col("Next vesting", 12, "formula", fmt=FMT_DATE,
+                f=f'=IF(OR([Vested]="",{_STOPPED},[Status]="settled"),"",IF(AND({_BEFORE_CLIFF},'
+                  'N([Cliff %])>0),EDATE([Vest start],N([Cliff (months)])),IF(AND(N([Step (months)])>0,'
+                  '[Steps done]<N([Steps])),EDATE([Vest start],N([Cliff (months)])+([Steps done]+1)'
+                  '*[Step (months)]),"")))'),
+            col("Open units", 13, "formula", fmt=FMT_DEC,
+                f='=IF(OR([Award]="",[Units]=""),"",IF(OR([Status]="settled",[Status]="dropped"),0,'
+                  f'IF({_STOPPED},MAX(0,N([Vested])-N([Settled])),[Units]-N([Settled]))))'),
+            col("Commitment", 14, "formula", fmt=FMT_DEC,
+                f=f'=IF(OR([Open units]="",{_EQUITY}),"",[Open units]*IF({_VALUED},[Reference value],1))'),
+            col("Commit. in", 14, "formula",
+                f=f'=IF(OR([Commitment]="",N([Commitment])=0),"",IF({_VALUED},[Value in],[Unit])&"")'),
+            col("Vested open", 13, "formula", fmt=FMT_DEC,
+                f='=IF([Commitment]="","",MIN([Open units],MAX(0,N([Vested])-N([Settled])))'
+                  f'*IF({_VALUED},[Reference value],1))'),
+            col("Timing", 11, "formula", f='=IF([Award]="","",IF([Status]="dropped","dropped",IF([Status]='
+                f'"settled","settled",IF([Issues]>0,"fix",IF({_STOPPED},"ended",IF([Next vesting]="",'
+                f'"vested",IF([Next vesting]<=ASOF+{NEXT_DAYS},"vests soon","vesting")))))))',
+                chips={"settled": "green", "vests soon": "amber", "fix": "red"}),
+            col("Issues", 8, "formula", fmt=FMT_INT, f=AWARD_ISSUES),
+            col("Check", 52, "formula", f=AWARD_CHECK, wrap=True, flag=True, chips={IN_ORDER: "green"}),
+            col("To date", 12, "formula", fmt=FMT_DATE, f='=IF(OR([Award]="",[Vest start]=""),"",'
+                'IF([Ended on]="",ASOF,MIN(ASOF,[Ended on])))'),
+            col("Months", 8, "formula", fmt=FMT_INT, f='=IF([To date]="","",IF([To date]<[Vest start],-1,'
+                f'{_WHOLE_MONTHS}-IF(EDATE([Vest start],{_WHOLE_MONTHS})>[To date],1,0)))'),
+            col("Steps done", 10, "formula", fmt=FMT_INT,
+                f=f'=IF([Months]="","",IF(OR({_BEFORE_CLIFF},N([Step (months)])=0),0,MIN(N([Steps]),'
+                  'INT(([Months]-N([Cliff (months)]))/[Step (months)]))))'),
+            col("Unit no.", 8, "formula", fmt=FMT_INT,
+                f='=IF([Unit key]="","",COUNTIF([[Unit key]],"<"&[Unit key])+1)'),
+            col("Unit key", 9, "formula", fmt=FMT_INT,
+                f='=IF([Commit. in]="","",IF(COUNTIF([[^Commit. in]],[Commit. in])=1,ROW(),""))'),
+            col("File", 10, "link", label="agreement"), col("URL", 30, "url"),
+        ]),
 }
 assert CAP + 1 < 500, "the rank keys of Calendar and Resolutions would collide"
 
@@ -304,7 +465,8 @@ assert CAP + 1 < 500, "the rank keys of Calendar and Resolutions would collide"
 # next occurrence of a yearly date is a new row and the history stays.
 KEYS = {TAB_ENT: ("Entity",), TAB_RES: ("Decision", "Entity", "Date"), TAB_AUTH: ("Act", "Entity", "Who"),
         TAB_IC: ("Agreement",), TAB_TAX: ("Tax", "Entity", "On what"), TAB_INS: ("Policy", "Entity"),
-        TAB_CAL: ("What", "Entity", "From"), TAB_BOOKS: ("Book", "Entity"), TAB_RST: ("Step", "Phase")}
+        TAB_CAL: ("What", "Entity", "From"), TAB_BOOKS: ("Book", "Entity"), TAB_RST: ("Step", "Phase"),
+        TAB_PLANS: ("Plan",), TAB_AWARDS: ("Award",)}
 
 NOTE_KEYS = ("company", "jurisdiction", "reference_standard", "last_health_check", "profile")
 NOTE_LABELS = {"company": "Company or group", "jurisdiction": "Main jurisdiction",
@@ -314,7 +476,8 @@ NOTE_DEFAULTS = {"company": "Company A", "jurisdiction": "not set", "reference_s
                  "last_health_check": None, "profile": "none, roles used"}
 
 WORDS = [
-    ("in order", "green", "Housekeeping: nothing to act on and nothing to watch in the area."),
+    ("in order", "green", "Housekeeping: nothing to act on and nothing to watch in the area. Check: "
+                          "nothing wrong was found on the row."),
     ("watch", "amber", "Housekeeping: something is due soon or incomplete."),
     ("act", "red", "Housekeeping: something is late, missing or without a basis."),
     ("no data yet", None, "Housekeeping: the tab has no row."),
@@ -336,13 +499,15 @@ WORDS = [
     ("no support", "amber", "Intercompany: nothing on file supports the price."),
     ("review", "amber", "Intercompany: the yearly review of the agreement and its price is due."),
     ("reviewed", "green", "Intercompany: signed, supported and reviewed inside the year."),
-    ("ended", None, "Intercompany and Insurance: no longer in force. The row stays."),
+    ("ended", None, "Intercompany and Insurance: no longer in force. The row stays. Awards: vesting "
+                    "stopped on Ended on; what vested and is not settled is still owed."),
     ("open question", "amber", "Tax map: a question for the tax adviser with no answer yet."),
     ("not verified", "amber", "Tax map: the rule could not be read from the official source."),
     ("adviser confirmed", "green", "Tax map: answered by the tax adviser, with the date."),
     ("expired", "red", "Insurance: the period has ended and the policy is not marked ended."),
     ("renew", "amber", "Insurance: the date to decide the renewal is inside its lead time."),
-    ("in force", "green", "Insurance: inside its period, renewal not yet due."),
+    ("in force", "green", "Insurance: inside its period, renewal not yet due. Incentive plans: "
+                          "approved, nothing wrong found, inside its check date."),
     ("no end date", "amber", "Insurance: the end of the period was not recorded."),
     ("reconciled", "green", "Books: kept, and reconciled inside its check date."),
     ("not reconciled", "amber", "Books: kept, never compared with the official register and our records."),
@@ -351,6 +516,13 @@ WORDS = [
     ("ruling first", "amber", "Restructuring: the tax answer or ruling this step waits on is not in hand."),
     ("in progress", "amber", "Restructuring: the phase has a step done or under way."),
     ("not started", None, "Restructuring: no step of the phase is done or under way."),
+    ("fix", "red", "Incentive plans and Awards: something is wrong. The Check column says what, in words."),
+    ("draft", "amber", "Incentive plans: not yet in force, and no award under it."),
+    ("closed", None, "Incentive plans: no new award, nothing left to vest or settle. The row stays."),
+    ("vesting", None, "Awards: part is still to vest, the next date more than 90 days away."),
+    ("vests soon", "amber", "Awards: the next vesting date is inside 90 days."),
+    ("vested", None, "Awards: nothing left to vest, and not yet settled in full."),
+    ("settled", "green", "Awards: delivered or paid in full. Nothing is owed."),
 ]
 
 
@@ -371,6 +543,7 @@ def resolve(formula, tab, row, asof):
     """Turn the [Header] notation of SPECS into cell references for one row."""
     own = letters(tab)
     out = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", lambda m: rng(m.group(1), m.group(2)), formula)
+    out = re.sub(r"\[\[\^([^\]]+)\]\]", lambda m: f"${own[m.group(1)]}${FIRST}:${own[m.group(1)]}{row}", out)
     out = re.sub(r"\[\[([^\]]+)\]\]", lambda m: f"${own[m.group(1)]}${FIRST}:${own[m.group(1)]}${LAST}", out)
     out = re.sub(r"\[([^\]]+)\]", lambda m: f"${own[m.group(1)]}{row}", out)
     return out.replace("ASOF", asof)
@@ -712,26 +885,34 @@ FORMATS = {"date": FMT_DATE, "int": FMT_INT, "num": FMT_NUM, "pct": FMT_PCT}
 def write_table(ws, tab, rows, asof):
     cols = SPECS[tab]["cols"]
     own = letters(tab)
-    numeric = [i for i, c in enumerate(cols) if c["kind"] in ("int", "num", "pct") or c.get("fmt")]
+    numeric = [i for i, c in enumerate(cols)
+               if c["kind"] in ("int", "num", "pct") or c.get("fmt") not in (None, FMT_DATE)]
     header(ws, 1, 1, [c["h"] for c in cols], right=numeric)
     for r in range(FIRST, LAST + 1):
         record = rows[r - FIRST] if r - FIRST < len(rows) else {}
         for i, c in enumerate(cols, 1):
             kind = c["kind"]
             if kind == "formula":
-                put(ws, r, i, resolve(c["f"], tab, r, asof), fmt=c.get("fmt"), right=bool(c.get("fmt")))
+                fmt = c.get("fmt")
+                put(ws, r, i, resolve(c["f"], tab, r, asof), fmt=fmt, right=fmt not in (None, FMT_DATE),
+                    wrap=bool(c.get("wrap")))
             elif kind == "link":
                 u = own["URL"]
                 put(ws, r, i, f'=IF(${u}{r}="","",HYPERLINK(${u}{r},"{c["label"]}"))', link=True)
             else:
                 value = record.get(c["h"])
-                put(ws, r, i, value, fmt=FORMATS.get(kind), wrap=kind == "long",
+                put(ws, r, i, value, fmt=c.get("fmt") or FORMATS.get(kind), wrap=kind == "long",
                     right=kind in ("int", "num", "pct"), text=isinstance(value, str))
     for i, c in enumerate(cols, 1):
         ws.column_dimensions[L(i)].width = max(c["w"], len(c["h"]) + 3)
         cells = f"{L(i)}{FIRST}:{L(i)}{LAST}"
         if c.get("chips"):
             chips(ws, cells, c["chips"])
+        if c.get("flag"):               # a Check that names a problem reads as a red chip
+            bg, fg = CHIPS["red"]
+            ws.conditional_formatting.add(cells, FormulaRule(
+                formula=[f'AND(${L(i)}{FIRST}<>"",${L(i)}{FIRST}<>"{IN_ORDER}")'], fill=_fill(bg),
+                font=Font(color=fg)))
         if kind_words := c.get("words"):
             dv = DataValidation(type="list", formula1='"' + ",".join(kind_words) + '"', allow_blank=True,
                                 showErrorMessage=False)
@@ -773,11 +954,16 @@ def write_notes(ws, book, cfg, notes):
     r = 2 + len(rows)
     tabs = [(TAB_DASH, "The one page to read: the state of the housekeeping by area, what needs you, the "
                        "open resolutions, the group, the next dates, the insurance renewals, the "
-                       "restructuring in progress. Every value is a formula: nothing is typed on it.")]
+                       "restructuring in progress, the incentives and what is still owed on them. Every "
+                       "value is a formula: nothing is typed on it.")]
     tabs += [(tab, SPECS[tab]["what"]) for tab in DATA_TABS]
-    tabs += [("Rank and key columns", "Needs you no., Open no., Next no., Renewal no., Phase no., Open phase "
-                                      "and the key columns order the rows for the opening tab. Do not "
+    tabs += [("Rank and key columns", "Needs you no., Open no., Next no., Renewal no., Phase no., Open phase, "
+                                      "Unit no. and the key columns order the rows for the opening tab; To "
+                                      "date, Months and Steps done carry the vesting of an award. Do not "
                                       "type in them."),
+             ("Commitment", "Awards: the units not yet settled, times the reference value when it has its "
+                            "currency, source and date, otherwise in the award's own unit. Commit. in "
+                            "names the currency or unit. Nothing is added across currencies or units."),
              ("Links", "Paste the address in URL, the last column. The link column beside it shows a word.")]
     for i, (name, what) in enumerate(tabs):
         fill = C_BAND if (len(rows) + i) % 2 else None
@@ -832,6 +1018,8 @@ def write_dashboard(ws, book):
     res_open = f"COUNT({rng(TAB_RES, 'Open key')})"
     needs = f"(COUNT({rng(TAB_CAL, 'Needs key')})+COUNT({rng(TAB_RES, 'Needs key')}))"
     gap = f'{rng(TAB_CAL, "Kind")},"gap",{rng(TAB_CAL, "Timing")}'
+    n_plans = f'({records(TAB_PLANS)}-{count(TAB_PLANS, "closed")})'
+    n_awards = f'({records(TAB_AWARDS)}-{count(TAB_AWARDS, "dropped")}-{count(TAB_AWARDS, "settled")})'
 
     # Housekeeping: one row per area.
     hk = 3
@@ -857,6 +1045,9 @@ def write_dashboard(ws, book):
         ("Insurance", "act: expired. watch: renewal due",
          f'{records(TAB_INS)}-{count(TAB_INS, "ended")}', count(TAB_INS, "expired"),
          f'{count(TAB_INS, "renew")}+{count(TAB_INS, "no end date")}'),
+        ("Incentives", "act: a check fails. watch: vesting soon", f"{n_plans}+{n_awards}",
+         f'{count(TAB_PLANS, "fix")}+{count(TAB_AWARDS, "fix")}',
+         f'{count(TAB_AWARDS, "vests soon")}+{count(TAB_PLANS, "check")}+{count(TAB_PLANS, "draft")}'),
         ("Dated obligations", "act: late. watch: inside lead time", cal_open,
          count(TAB_CAL, "late"), f'{count(TAB_CAL, "due")}+{count(TAB_CAL, "no date")}'),
         ("Health check gaps", "act: late. watch: open",
@@ -1097,6 +1288,36 @@ def write_dashboard(ws, book):
     d["rst_next"] = f"{L(RIGHT)}{rs_end + 1}"
     blocks.append(("Restructuring", rs, RIGHT, rs_end + 1, RIGHT + 5))
 
+    # Incentives: the counts in the title, then what is still owed on awards that are not equity, one
+    # row per currency or unit. Nothing is added across them.
+    inc = ms_end + 2
+    cin, uno = rng(TAB_AWARDS, "Commit. in"), rng(TAB_AWARDS, "Unit no.")
+    n_units = f"COUNT({rng(TAB_AWARDS, 'Unit key')})"
+    n_vest = f'COUNTIF({rng(TAB_AWARDS, "Next vesting")},"<="&({asof}+{NEXT_DAYS}))'
+    title(inc, LEFT, f'="Incentives. Plans: "&{n_plans}&". Awards: "&{n_awards}&". Vesting inside {NEXT_DAYS} '
+                     f'days: "&{n_vest}&". Awards with a check failing: "&{count(TAB_AWARDS, "fix")}'
+                     f'&IF({n_units}>{SLOTS["units"]}," (first {SLOTS["units"]} units shown)","")')
+    d["inc_title"] = f"A{inc}"
+    header(ws, inc + 1, LEFT, ["Owed, not equity, in", "Counted as", "Outstanding", "Awards", "Of it vested"],
+           right=(2, 3, 4))
+    for k in range(1, SLOTS["units"] + 1):
+        r = inc + 1 + k
+        has = f"ISNUMBER(MATCH({k},{uno},0))"
+        at_value = f'SUMPRODUCT(({cin}=$A{r})*({rng(TAB_AWARDS, "Unit")}<>$A{r}))'
+        none = '"None recorded"' if k == 1 else '""'
+        put(ws, r, 1, f'=IFERROR(INDEX({cin},MATCH({k},{uno},0))&"",{none})')
+        put(ws, r, 2, f'=IF({has},IF({at_value}=0,"as awarded",IF({at_value}=COUNTIF({cin},$A{r}),'
+                      f'"at a reference value","awarded and at a reference value")),"")')
+        put(ws, r, 3, f'=IF({has},SUMIF({cin},$A{r},{rng(TAB_AWARDS, "Commitment")}),"")', fmt=FMT_DEC,
+            right=True)
+        put(ws, r, 4, f'=IF({has},COUNTIF({cin},$A{r}),"")', fmt=FMT_INT, right=True)
+        put(ws, r, 5, f'=IF({has},SUMIF({cin},$A{r},{rng(TAB_AWARDS, "Vested open")}),"")', fmt=FMT_DEC,
+            right=True)
+    inc_end = inc + 1 + SLOTS["units"]
+    band_rows(ws, inc + 2, inc_end, 1, 5)
+    d["inc"] = (inc + 2, inc_end)
+    blocks.append(("Incentives", inc, 1, inc_end, 5))
+
     # State line and closing line.
     areas_rng = f"F{hk + 2}:F{hk_end}"
     put(ws, 1, 1, f'={book["notes"][NOTE_LABELS["company"]]}&", as of "&{ymd(asof)}&". Needs you: "&{needs}'
@@ -1104,13 +1325,13 @@ def write_dashboard(ws, book):
                   f'&". Dates in the next {NEXT_DAYS} days: "&{n_next}&"."'
                   f'&IF({steps_all}=0,""," Restructuring: "&{progress}&".")', bold=True)
     d["state"] = "A1"
-    close = max(ms_end, rs_end + 1) + 2
+    close = max(inc_end, rs_end + 1) + 2
     put(ws, close, LEFT, f'={book["notes"]["Closing line"]}')
     d["closing"] = f"{L(LEFT)}{close}"
     blocks.append(("State", 1, 1, 1, 13))
     blocks.append(("Closing line", close, LEFT, close, LEFT + 5))
 
-    for i, w in enumerate((40, 34, 14, 11, 12, 12, 3, 32, 14, 12, 14, 12, 14), 1):
+    for i, w in enumerate((40, 34, 14, 11, 14, 12, 3, 32, 14, 12, 14, 12, 14), 1):
         ws.column_dimensions[L(i)].width = w
     last = max(ms_end, close)
     for r in range(1, last + 1):
@@ -1338,7 +1559,80 @@ SAMPLE = {
         {"Step": "Move the seat of Services C", "Phase": 3, "No.": 9, "Kind": "move of seat",
          "Entity": "Services C", "Owner": "Counsel", "Status": "dropped"},
     ],
+    TAB_PLANS: [
+        {"Plan": "Option plan 1", "Instrument": "options", "Purpose": "align with owners",
+         "Entity": "Holding A", "Eligible": "Employees and advisers of the group",
+         "Vesting": "Four years, a cliff at one year, monthly after it", "Leavers": "all stated",
+         "Rules": "complete", "Resolution": "Shareholders of Holding A, pool and plan rules",
+         "Approved on": "2025-12-01", "Owner": "CFO", "Status": "in force"},
+        {"Plan": "Cash plan 1", "Instrument": "cash plan", "Purpose": "retain", "Entity": "Operating B",
+         "Pool": 300000, "Unit": "EUR", "Eligible": "Senior team of Operating B",
+         "Vesting": "Three instalments a year apart, in service on each date", "Leavers": "all stated",
+         "Rules": "complete", "Resolution": "Board of Operating B, plan and budget",
+         "Approved on": "2025-11-20", "Owner": "CFO", "Next check": "2027-06-30", "Status": "in force"},
+        {"Plan": "Phantom plan 1", "Instrument": "phantom shares", "Purpose": "share in an exit",
+         "Entity": "Holding A", "Pool": 10000, "Unit": "phantom shares", "Eligible": "Team of Operating B",
+         "Vesting": "Four years, a cliff at one year, quarterly after it; paid at an exit",
+         "Leavers": "some missing",
+         "Valuation": "Price per share of the last closed round, as recorded in the cap table",
+         "Rules": "gaps", "Gaps": "No line for death or disability; no clawback",
+         "Resolution": "Board of Holding A, plan rules", "Approved on": "2026-06-20", "Owner": "CFO",
+         "Status": "in force"},
+        {"Plan": "In kind plan 1", "Instrument": "award in kind", "Purpose": "retain",
+         "Entity": "Holding A", "Unit": "units of Asset A", "Owner": "CEO", "Status": "draft"},
+        {"Plan": "Cash plan 0", "Instrument": "cash plan", "Purpose": "reward a result",
+         "Entity": "Operating B", "Pool": 20000, "Unit": "EUR", "Leavers": "all stated", "Rules": "complete",
+         "Resolution": "Board of Operating B", "Approved on": "2024-01-15", "Owner": "CFO",
+         "Status": "closed"},
+    ],
+    TAB_AWARDS: [
+        {"Award": "Award 1", "Plan": "Cash plan 1", "Holder ID": "H-01", "Employer": "Operating B",
+         "Grantor": "Operating B", "Units": 60000, "Unit": "EUR", "Granted": "2025-12-01",
+         "Vest start": "2026-01-01", "Cliff (months)": 12, "Cliff %": 0.4, "Step (months)": 12, "Steps": 2,
+         "Step %": 0.3, "Leavers": "all stated", "Resolution": "Board of Operating B, awards of the year",
+         "Approved on": "2025-11-20", "Signed": "2025-12-05", "Settled": 24000, "Owner": "CFO",
+         "Status": "live"},
+        {"Award": "Award 2", "Plan": "Cash plan 1", "Holder ID": "H-02", "Employer": "Operating B",
+         "Grantor": "Operating B", "Units": 45000, "Unit": "EUR", "Granted": "2026-02-15",
+         "Vest start": "2026-03-01", "Cliff (months)": 12, "Cliff %": 0.4, "Step (months)": 12, "Steps": 2,
+         "Step %": 0.3, "Leavers": "all stated", "Resolution": "Board of Operating B, awards of the year",
+         "Approved on": "2026-02-10", "Signed": "2026-02-20", "Owner": "CFO", "Status": "live"},
+        {"Award": "Award 3", "Plan": "Phantom plan 1", "Holder ID": "H-03", "Employer": "Operating B",
+         "Grantor": "Holding A", "Units": 2000, "Unit": "phantom shares", "Granted": "2026-06-25",
+         "Vest start": "2025-07-01", "Cliff (months)": 12, "Cliff %": 0.25, "Step (months)": 3, "Steps": 12,
+         "Step %": 0.0625, "Condition": "Paid only at an exit", "Leavers": "some missing",
+         "Resolution": "Board of Holding A, first awards", "Approved on": "2026-06-20",
+         "Signed": "2026-06-30", "Reference value": 12.5, "Value in": "EUR",
+         "Source": "Price per share of the last closed round, cap table", "As of": "2026-06-30",
+         "Owner": "CFO", "Status": "live"},
+        {"Award": "Award 4", "Plan": "In kind plan 1", "Holder ID": "H-04", "Employer": "Services C",
+         "Grantor": "Holding A", "Units": 1.5, "Unit": "units of Asset A", "Granted": "2026-01-20",
+         "Vest start": "2026-02-01", "Cliff (months)": 12, "Cliff %": 0.25, "Step (months)": 1, "Steps": 36,
+         "Step %": 0.0208, "Leavers": "not read", "Reference value": 40000, "Owner": "CEO",
+         "Status": "live"},
+        {"Award": "Award 5", "Plan": "Cash plan 1", "Holder ID": "H-05", "Employer": "Operating B",
+         "Grantor": "Operating B", "Units": 30000, "Unit": "EUR", "Granted": "2025-05-20",
+         "Vest start": "2025-06-01", "Cliff (months)": 12, "Cliff %": 0.4, "Step (months)": 12, "Steps": 2,
+         "Step %": 0.3, "Leavers": "all stated", "Resolution": "Board of Operating B, awards of the year",
+         "Approved on": "2025-05-15", "Signed": "2025-05-25", "Ended on": "2026-09-30", "Owner": "CFO",
+         "Status": "ended"},
+        {"Award": "Award 6", "Plan": "Cash plan 0", "Holder ID": "H-01", "Employer": "Operating B",
+         "Grantor": "Operating B", "Units": 20000, "Unit": "EUR", "Vest start": "2024-02-01",
+         "Cliff (months)": 12, "Cliff %": 1.0, "Leavers": "all stated", "Resolution": "Board of Operating B",
+         "Approved on": "2024-01-15", "Signed": "2024-01-20", "Settled": 20000, "Owner": "CFO",
+         "Status": "settled"},
+        {"Award": "Award 7", "Plan": "Option plan 1", "Holder ID": "H-06", "Units": 5000, "Unit": "options",
+         "Owner": "CFO", "Status": "live"},
+        {"Award": "Award 8", "Plan": "Plan nobody adopted", "Holder ID": "H-07", "Employer": "Operating B",
+         "Grantor": "Operating B", "Units": 10000, "Unit": "USD", "Vest start": "2026-10-01",
+         "Cliff (months)": 6, "Cliff %": 0.5, "Step (months)": 6, "Steps": 1, "Step %": 0.5,
+         "Leavers": "all stated", "Signed": "2026-10-05", "Owner": "CEO", "Status": "live"},
+    ],
 }
+# The five defects the incentive tabs exist to name: the sample must show each of them.
+MUST_SHOW = ("schedule does not sum to 100 percent", "no approval recorded",
+             "grantor is not the employer and no recharge recorded", "agreement not signed",
+             "leaver cases not all stated")
 
 
 class Checks:
@@ -1353,6 +1647,136 @@ class Checks:
 
     def same(self, got, expected, message):
         self.ok(got == expected, f"{message}: workbook {got!r}, expected {expected!r}")
+
+
+def add_months(day, months):
+    """The same day of the month, that many months on; the last day where the month is shorter."""
+    y, m = divmod(day.year * 12 + day.month - 1 + months, 12)
+    last = (dt.date(y + (m == 11), (m + 1) % 12 + 1, 1) - dt.timedelta(days=1)).day
+    return dt.date(y, m + 1, min(day.day, last))
+
+
+def incentives(rows, as_of):
+    """Plans and awards computed in Python: what each formula column must show, row by row."""
+    def day(row, key):
+        return _date(row[key], key) if row.get(key) else None
+
+    def same(a, b):                     # a spreadsheet compares text without regard to case
+        return str(a or "").lower() == str(b or "").lower()
+
+    plans, awards = rows[TAB_PLANS], rows[TAB_AWARDS]
+    agreements = [r.get("Agreement") for r in rows[TAB_IC]]
+    out_awards = []
+    for r in awards:
+        plan = next((p for p in plans if same(p["Plan"], r.get("Plan"))), None) if r.get("Plan") else None
+        inst = (plan or {}).get("Instrument", "")
+        units, settled, status = r.get("Units"), r.get("Settled", 0), r.get("Status", "")
+        start, ended = day(r, "Vest start"), day(r, "Ended on")
+        cliff, cliff_pct = r.get("Cliff (months)", 0), r.get("Cliff %", 0)
+        step, steps, step_pct = r.get("Step (months)", 0), r.get("Steps", 0), r.get("Step %", 0)
+        sched = cliff_pct + steps * step_pct if "Cliff %" in r or "Step %" in r else None
+        months = done = vested = unvested = nxt = None
+        if start:
+            to = min(as_of, ended) if ended else as_of
+            whole = (to.year - start.year) * 12 + to.month - start.month
+            months = -1 if to < start else whole - (add_months(start, whole) > to)
+            done = 0 if months < cliff or not step else min(steps, (months - cliff) // step)
+        stopped = bool(ended) or status == "ended"
+        if months is not None and units is not None and status != "dropped":
+            vested = units * (0 if months < cliff else min(1, cliff_pct + done * step_pct))
+            unvested = 0 if stopped else units - vested
+            if not stopped and status != "settled":
+                if months < cliff and cliff_pct > 0:
+                    nxt = add_months(start, cliff)
+                elif step and done < steps:
+                    nxt = add_months(start, cliff + (done + 1) * step)
+        open_units = None if units is None else 0 if status in ("settled", "dropped") else \
+            max(0, (vested or 0) - settled) if stopped else units - settled
+        valued = all(r.get(k) not in (None, "") for k in ("Reference value", "Value in", "Source", "As of"))
+        factor = r["Reference value"] if valued else 1
+        commitment = None if open_units is None or inst in EQUITY else open_units * factor
+        commit_in = "" if not commitment else r["Value in"] if valued else r.get("Unit", "")
+        vested_open = None if commitment is None else min(open_units, max(0, (vested or 0) - settled)) * factor
+        wrong = {
+            "no plan recorded": not r.get("Plan"),
+            f"plan not on {TAB_PLANS}": bool(r.get("Plan")) and plan is None,
+            "equity award: its home is the cap table": inst in EQUITY,
+            "no approval recorded": not r.get("Resolution") or not r.get("Approved on"),
+            "no employer or grantor recorded": not r.get("Employer") or not r.get("Grantor"),
+            "grantor is not the employer and no recharge recorded":
+                bool(r.get("Employer")) and bool(r.get("Grantor")) and not same(r["Employer"], r["Grantor"])
+                and not any(same(a, r.get("Recharge")) for a in agreements if r.get("Recharge")),
+            "agreement not signed": not r.get("Signed"),
+            "leaver cases not all stated": r.get("Leavers") != "all stated",
+            "no units or unit": units is None or not r.get("Unit"),
+            "no vesting schedule": not start,
+            "schedule does not sum to 100 percent": sched is not None and round(sched, 6) != 1,
+            "reference value without source, date or currency": "Reference value" in r and not valued,
+            "settled above vested": vested is not None and round(settled - vested, 6) > 0,
+            "ended with no date": status == "ended" and not ended,
+            "no owner": not r.get("Owner"),
+        }
+        said = [m for _, m in AWARD_CHECKS if wrong[m]]
+        timing = status if status in ("dropped", "settled") else "fix" if said else "ended" if stopped else \
+            "vested" if not nxt else "vests soon" if nxt <= as_of + dt.timedelta(days=NEXT_DAYS) else "vesting"
+        out_awards.append(dict(instrument=inst, vested=vested, unvested=unvested, next=nxt,
+                               commitment=commitment, commit_in=commit_in, vested_open=vested_open,
+                               timing=timing, check="; ".join(said) or IN_ORDER, valued=valued))
+    out_plans = []
+    for p in plans:
+        mine = [a for a in awards if same(a.get("Plan"), p["Plan"]) and a.get("Status") != "dropped"]
+        in_unit = [a for a in mine if same(a.get("Unit"), p.get("Unit"))] if p.get("Unit") else []
+        awarded = sum(a.get("Units", 0) for a in in_unit) if p.get("Unit") else None
+        unallocated = None if awarded is None or p.get("Pool") is None else p["Pool"] - awarded
+        inst, status = p.get("Instrument", ""), p.get("Status", "")
+        wrong = {
+            "no instrument": not inst,
+            "purpose not stated": not p.get("Purpose"),
+            "no approval recorded": (status == "in force" or bool(mine))
+                and (not p.get("Resolution") or not p.get("Approved on")),
+            "awards under a plan not in force": bool(mine) and status not in ("in force", "closed"),
+            "no pool or unit": inst not in EQUITY and (p.get("Pool") is None or not p.get("Unit")),
+            "awarded above the pool": unallocated is not None and round(unallocated, 6) < 0,
+            "an award is in another unit than the pool": bool(p.get("Unit")) and len(mine) > len(in_unit),
+            "leaver cases not all stated": p.get("Leavers") != "all stated",
+            "plan rules incomplete or not read": p.get("Rules") != "complete",
+            "no valuation rule": inst in ("phantom shares", "award in kind") and not p.get("Valuation"),
+            "no owner": not p.get("Owner"),
+        }
+        said = [m for _, m in PLAN_CHECKS if wrong[m]]
+        if status == "closed":
+            timing = "closed"
+        elif status != "in force" and not mine:
+            timing = "draft"
+        elif said:
+            timing = "fix"
+        else:
+            due = day(p, "Next check") or day(p, "Approved on") + dt.timedelta(days=RECHECK_DAYS)
+            timing = "check" if due < as_of else "in force"
+        out_plans.append(dict(awards=len(mine), awarded=awarded, unallocated=unallocated, timing=timing,
+                              check="; ".join(said) or IN_ORDER))
+    # The block of the opening tab: one line per currency or unit, in the order each first appears.
+    units = []
+    for a in out_awards:
+        if a["commit_in"] and not any(same(a["commit_in"], u) for u in units):
+            units.append(a["commit_in"])
+    block = []
+    for u in units:
+        mine = [(a, r) for a, r in zip(out_awards, awards) if same(a["commit_in"], u)]
+        at_value = sum(1 for a, r in mine if not same(r.get("Unit"), u))
+        block.append((u, "as awarded" if not at_value else "at a reference value"
+                      if at_value == len(mine) else "awarded and at a reference value",
+                      sum(a["commitment"] for a, _ in mine),
+                      len(mine), sum(a["vested_open"] for a, _ in mine)))
+    horizon = as_of + dt.timedelta(days=NEXT_DAYS)
+    n_plans = sum(1 for p in out_plans if p["timing"] != "closed")
+    n_awards = sum(1 for a in out_awards if a["timing"] not in ("dropped", "settled"))
+    title = (f"Incentives. Plans: {n_plans}. Awards: {n_awards}. Vesting inside {NEXT_DAYS} days: "
+             f"{sum(1 for a in out_awards if a['next'] and a['next'] <= horizon)}. Awards with a check "
+             f"failing: {sum(1 for a in out_awards if a['timing'] == 'fix')}"
+             + (f" (first {SLOTS['units']} units shown)" if len(units) > SLOTS["units"] else ""))
+    return dict(plans=out_plans, awards=out_awards, block=block, title=title, n_plans=n_plans,
+                n_awards=n_awards)
 
 
 def reference(rows, notes, as_of):
@@ -1424,6 +1848,9 @@ def reference(rows, notes, as_of):
                   "ruling first" if r.get("Ruling") in ("to ask", "asked", "not verified") else
                   "no due date" if not day(r, "Due") else "late" if day(r, "Due") < as_of else "open"
                   for r in rows[TAB_RST]]
+    inc = incentives(rows, as_of)
+    t[TAB_PLANS] = [p["timing"] for p in inc["plans"]]
+    t[TAB_AWARDS] = [a["timing"] for a in inc["awards"]]
 
     def n(tab, *words):
         return sum(1 for x in t[tab] if x in words)
@@ -1495,6 +1922,8 @@ def reference(rows, notes, as_of):
         "Tax map": (len(rows[TAB_TAX]), 0, n(TAB_TAX, "open question", "not verified", "check", "no date")),
         "Insurance": (len(rows[TAB_INS]) - n(TAB_INS, "ended"), n(TAB_INS, "expired"),
                       n(TAB_INS, "renew", "no end date")),
+        "Incentives": (inc["n_plans"] + inc["n_awards"], n(TAB_PLANS, "fix") + n(TAB_AWARDS, "fix"),
+                       n(TAB_AWARDS, "vests soon") + n(TAB_PLANS, "check", "draft")),
         "Dated obligations": (len(cal) - n(TAB_CAL, "done", "dropped"), n(TAB_CAL, "late"),
                               n(TAB_CAL, "due", "no date")),
         "Health check gaps": (sum(1 for g in gaps if g in ("late", "due", "later", "no date")),
@@ -1504,7 +1933,7 @@ def reference(rows, notes, as_of):
     status = {a: "no data yet" if v[0] == 0 else "act" if v[1] else "watch" if v[2] else "in order"
               for a, v in areas.items()}
     return dict(timing=t, needs=needs, open_res=open_res, next=nxt, ins=ins, months=months, areas=areas,
-                phases=phases, rst_title=rst_title, rst_next=rst_next, progress=progress,
+                phases=phases, rst_title=rst_title, rst_next=rst_next, progress=progress, incentives=inc,
                 status=status, jurisdictions=len({r.get("Jurisdiction") for r in rows[TAB_ENT]
                                                  if r.get("Jurisdiction")}))
 
@@ -1660,11 +2089,42 @@ def check_values(path, book, ck, tag, work, as_of):
           f"{tag}: group title reads {v(d['group_title'])!r}")
     ck.ok(str(v(d["needs_title"])).startswith(f"Needs you: {n_needs}"), f"{tag}: needs title")
     ck.same(v(d["closing"]), CLOSING, f"{tag}: closing line")
+    # Incentives: every computed column of the two tabs, then the block of the opening tab.
+    inc = ref["incentives"]
+
+    def cell(tab, header, i):
+        x = wb[tab][f"{letters(tab)[header]}{FIRST + i}"].value
+        if isinstance(x, dt.datetime):
+            return x.date()
+        return "" if x is None else round(float(x), 6) if isinstance(x, (int, float)) else x
+
+    def want(x):
+        return "" if x is None else round(float(x), 6) if isinstance(x, (int, float)) else x
+
+    for i, p in enumerate(inc["plans"]):
+        ck.same((cell(TAB_PLANS, "Awards", i), cell(TAB_PLANS, "Awarded", i), cell(TAB_PLANS, "Unallocated", i),
+                 cell(TAB_PLANS, "Check", i)),
+                (want(p["awards"]), want(p["awarded"]), want(p["unallocated"]), p["check"]),
+                f"{tag}: plan {i + 1}, awards, awarded, unallocated, check")
+    for i, a in enumerate(inc["awards"]):
+        ck.same(tuple(cell(TAB_AWARDS, h, i) for h in ("Instrument", "Vested", "Unvested", "Next vesting",
+                                                        "Commitment", "Commit. in", "Vested open", "Check")),
+                (a["instrument"], want(a["vested"]), want(a["unvested"]), want(a["next"]),
+                 want(a["commitment"]), a["commit_in"], want(a["vested_open"]), a["check"]),
+                f"{tag}: award {i + 1}, instrument, vesting, commitment, check")
+    ck.same(v(d["inc_title"]), inc["title"], f"{tag}: incentives title")
+    first, last = d["inc"]
+    got = [tuple(want(v(f"{L(1 + j)}{r}")) for j in range(5)) for r in range(first, last + 1)]
+    lines = [tuple(want(x) for x in line) for line in inc["block"]] or [("None recorded", "", "", "", "")]
+    ck.same(got, (lines + [("", "", "", "", "")] * SLOTS["units"])[:SLOTS["units"]],
+            f"{tag}: owed on awards that are not equity, by currency or unit")
     total = sum(m[1] + m[2] for m in ref["months"])
     ck.ok(str(v(d["chart_title"])).startswith(f"Dates by month: {total} open"),
           f"{tag}: chart title reads {v(d['chart_title'])!r}")
+    owed = "; ".join(f"{line[2]:,.2f} {line[0]} ({line[1]})" for line in inc["block"]) or "nothing"
     return dict(state=state, housekeeping=v(d["housekeeping_title"]), chart=v(d["chart_title"]),
-                restructuring=f'{v(d["rst_title"])}. {v(d["rst_next"])}')
+                restructuring=f'{v(d["rst_title"])}. {v(d["rst_next"])}',
+                incentives=f'{v(d["inc_title"])}. Owed, not equity: {owed}')
 
 
 def selftest(with_recalc=False, keep=None):
@@ -1685,7 +2145,25 @@ def selftest(with_recalc=False, keep=None):
             if with_recalc:
                 got = check_values(path, book, ck, tag, work, AS_OF)
                 report += [f"{tag}: {got['state']}", f"{tag}: {got['housekeeping']}", f"{tag}: {got['chart']}",
-                           f"{tag}: {got['restructuring']}"]
+                           f"{tag}: {got['restructuring']}", f"{tag}: {got['incentives']}"]
+        # The incentive tabs: the sample shows each defect they exist to name, in words; amounts in
+        # two currencies and one unit stay three lines; an equity grant typed here is sent back.
+        inc = incentives(resolve_data(json.loads(json.dumps(SAMPLE)))[1], AS_OF)
+        said = {m for a in inc["awards"] for m in a["check"].split("; ")}
+        for message in MUST_SHOW:
+            ck.ok(message in said, f"the sample shows no award with: {message}")
+        ck.same([line[0] for line in inc["block"]], ["EUR", "units of Asset A", "USD"],
+                "what is owed is kept apart by currency and unit")
+        ck.same([a["commitment"] for a in inc["awards"]][6], None, "an equity award carries no commitment")
+        ck.ok("equity award: its home is the cap table" in inc["awards"][6]["check"],
+              "an equity grant typed on Awards is not sent back to the cap table")
+        ck.ok(inc["awards"][3]["commit_in"] == "units of Asset A" and not inc["awards"][3]["valued"],
+              "a reference value with no source or date was used")
+        ck.same((inc["awards"][0]["vested"], inc["awards"][0]["next"]), (24000.0, dt.date(2028, 1, 1)),
+                "vesting of the first award")
+        ck.same(add_months(dt.date(2026, 1, 31), 1), dt.date(2026, 2, 28), "a month added to the 31st")
+        ck.ok(all(m for _, m in PLAN_CHECKS + AWARD_CHECKS) and len({m for _, m in AWARD_CHECKS})
+              == len(AWARD_CHECKS), "a check has no words, or two checks share them")
         # A live build reads TODAY(); the same arguments give the same bytes; no silent overwrite.
         a, b = os.path.join(work, "same-a.xlsx"), os.path.join(work, "same-b.xlsx")
         book = make(a, data=json.loads(json.dumps(SAMPLE)), date=date, force=True)
@@ -1724,12 +2202,19 @@ def selftest(with_recalc=False, keep=None):
                  TAB_RST: [{"Step": "Put the tax questions to the adviser", "Phase": 1, "Status": "done",
                             "Done on": "2027-01-14"}],
                  TAB_BOOKS: [{"Book": "Share register", "Entity": "Operating B", "Status": "kept",
-                              "Reconciled": "2027-01-14"}]}
+                              "Reconciled": "2027-01-14"}],
+                 # The recharge is written down and the leaver cases read: the third award is in order.
+                 TAB_IC: [{"Agreement": "Recharge of awards", "Type": "other", "Provider": "Holding A",
+                           "Recipient": "Operating B", "Price": "cost of each award as settled",
+                           "Owner": "CFO", "Status": "draft"}],
+                 TAB_AWARDS: [{"Award": "Award 3", "Recharge": "Recharge of awards", "Leavers": "all stated"}],
+                 TAB_PLANS: [{"Plan": "Cash plan 2", "Instrument": "cash plan", "Purpose": "reward a result",
+                              "Entity": "Operating B", "Owner": "CFO", "Status": "draft"}]}
         upd = os.path.join(work, "updated.xlsx")
         book = make(upd, data=json.loads(json.dumps(SAMPLE)), date=date, as_of=AS_OF, force=True)
         before = hashlib.sha256(open(upd, "rb").read()).hexdigest()
         plan = update(upd, json.loads(json.dumps(patch)))
-        ck.same(len(plan), 10, "update plan: three new rows and seven changed cells")
+        ck.same(len(plan), 14, "update plan: five new rows and nine changed cells")
         ck.ok(before == hashlib.sha256(open(upd, "rb").read()).hexdigest(), "a plan without --write wrote")
         update(upd, json.loads(json.dumps(patch)), write=True, date=date)
         ck.same(update(upd, json.loads(json.dumps(patch))), [], "a second update finds nothing to change")
@@ -1739,14 +2224,18 @@ def selftest(with_recalc=False, keep=None):
         ck.same(dump(upd).get(TAB_CAL), after[TAB_CAL], "dump after update, Calendar")
         if with_recalc:
             got = check_values(upd, book, ck, "updated", work, AS_OF)
-            report += [f"updated: {got['state']}", f"updated: {got['restructuring']}"]
+            report += [f"updated: {got['state']}", f"updated: {got['restructuring']}",
+                       f"updated: {got['incentives']}"]
+        fixed = incentives(book["rows"], AS_OF)
+        ck.same((fixed["awards"][2]["check"], fixed["awards"][2]["timing"], fixed["plans"][-1]["timing"]),
+                (IN_ORDER, "vests soon", "draft"), "after the update: the third award, the new plan")
         try:
             update(a, {TAB_CAL: [{"What": "x", "Timing": "late"}]})
             ck.ok(False, "update accepted a formula column")
         except RegisterError:
             ck.ok(True, "")
-        # A register built before Books and Restructuring existed: other skills can still write their
-        # dates; a row for a tab it lacks asks for the carry over.
+        # A register built before Books, Restructuring and the incentive tabs existed: other skills can
+        # still write their dates; a row for a tab it lacks asks for the carry over.
         old = os.path.join(work, "older.xlsx")
         make(old, data=json.loads(json.dumps(SAMPLE)), date=date, force=True)
         wb_old = load_workbook(old)
@@ -1756,11 +2245,12 @@ def selftest(with_recalc=False, keep=None):
         plan = update(old, {TAB_CAL: [{"What": "Domain renewal", "Entity": "Holding A", "From": "ip-legal",
                                        "Kind": "renewal", "Date": "2027-05-01", "Status": "open"}]})
         ck.same(len(plan), 1, "an older register takes a Calendar row")
-        try:
-            update(old, {TAB_RST: [{"Step": "x", "Phase": 1}]})
-            ck.ok(False, "an older register accepted a row for a tab it lacks")
-        except RegisterError:
-            ck.ok(True, "")
+        for lacking in ({TAB_RST: [{"Step": "x", "Phase": 1}]}, {TAB_AWARDS: [{"Award": "x"}]}):
+            try:
+                update(old, lacking)
+                ck.ok(False, "an older register accepted a row for a tab it lacks")
+            except RegisterError:
+                ck.ok(True, "")
         ck.ok(TAB_ENT in dump(old) and TAB_RST not in dump(old), "dump of an older register")
         shape = template()
         ck.same([k for k in shape if k != "notes"], list(DATA_TABS), "template lists every register tab")
@@ -1771,7 +2261,11 @@ def selftest(with_recalc=False, keep=None):
                     {TAB_CAL: [{"What": "x", "Timing": "late"}]}, {TAB_ENT: [{"Entity": "x", "% held": 60}]},
                     {TAB_INS: [{"Policy": "x", "URL": "example.com"}]}, {"notes": {"owner": "x"}},
                     {TAB_RES: [{"Decision": "a \u2014 b"}]}, {TAB_RST: [{"Step": "x", "Kind": "swap"}]},
-                    {TAB_RST: [{"Step": "x", "Phase": 1.5}]}, {TAB_BOOKS: [{"Book": "x", "Status": "lost"}]}):
+                    {TAB_RST: [{"Step": "x", "Phase": 1.5}]}, {TAB_BOOKS: [{"Book": "x", "Status": "lost"}]},
+                    {TAB_PLANS: [{"Plan": "x", "Instrument": "warrants"}]}, {TAB_PLANS: [{"Purpose": "retain"}]},
+                    {TAB_AWARDS: [{"Award": "x", "Cliff %": 25}]}, {TAB_AWARDS: [{"Award": "x", "Units": "ten"}]},
+                    {TAB_AWARDS: [{"Award": "x", "Instrument": "cash plan"}]},
+                    {TAB_AWARDS: [{"Award": "x", "Commitment": 1}]}):
             try:
                 resolve_data(bad)
                 ck.ok(False, f"bad data accepted: {bad}")
@@ -1802,9 +2296,9 @@ def parser():
     p = argparse.ArgumentParser(
         prog=NAME,
         description="Build the corporate register workbook: Company at a glance, Entities, Books, "
-                    "Resolutions, Authority, Intercompany, Restructuring, Tax map, Insurance, Calendar, "
-                    "Notes. Facts are typed on the register tabs; every Timing and the whole opening tab "
-                    "are formulas.",
+                    "Resolutions, Authority, Intercompany, Restructuring, Tax map, Insurance, Incentive "
+                    "plans, Awards, Calendar, Notes. Facts are typed on the register tabs; every Timing, "
+                    "every Check and the whole opening tab are formulas.",
         epilog="A register that exists is edited in place. To rebuild one, --dump it and pass the JSON "
                "back with --data and --force.")
     p.add_argument("--out", metavar="PATH.xlsx", help="the workbook to write")

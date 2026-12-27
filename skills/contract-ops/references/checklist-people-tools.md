@@ -1,10 +1,10 @@
 # Clause checklist: AI, tools, systems, policies and the end
 
-**Read this before** marking four of the protections of `people-protections.md` in a contract with a person: AI and tools, company systems and devices, policies and training, the end. That file holds the set, the classes and how a gap is written; this one holds the lines of each. A line missing or vague makes the protection `weak`.
+**Read this before** marking four of the protections of `people-protections.md` in a contract with a person: AI and tools, company systems and devices, policies and training, the end. That file holds the set, the classes and how a gap is written; this one holds the lines of each. A line missing or vague makes the protection `weak`. The lines are read where they are: in the contract, or in the policy set the person signed apart (`protections-signed-apart.md`).
 
 ## 1. AI and tools
 
-The contract names no tool: tools change faster than contracts. It cites the company's AI policy and its list of approved tools, as §3 asks.
+The contract names no tool: tools change faster than contracts. It cites the company's AI policy and its list of approved tools (`onboarding-ops`: `Systems`, kind `AI tool`), as §3 asks.
 
 | Line | Says | Watch |
 |---|---|---|
@@ -34,7 +34,7 @@ Whether work with no human author is protected is read in `ip-legal/references/a
 | **Acknowledgement** | in writing, and again for a new version that changes what the person must do; whether a new version binds without it is read at run time | an acknowledgement nobody can produce |
 | **Training** | security, data protection and AI training completed by a stated date | no date; no record |
 
-`people-access-ops` keeps the acknowledgements and the training record: the contract says they are owed, that skill shows they happened.
+`onboarding-ops` keeps the acknowledgements and the training record: the contract says they are owed, that skill shows they happened.
 
 ## 4. At the end
 
@@ -44,7 +44,7 @@ Whether work with no human author is protected is read in `ip-legal/references/a
 | **Access** | every account and access ends with the contract, or earlier on release from work | access kept "for the handover" with no end date |
 | **What continues** | confidentiality and the IP assignment continue, confirmed in writing at the exit | a termination that ends everything (`checklist-people.md` §3) |
 
-`people-access-ops` owns onboarding, offboarding and the access register. This skill writes the clause and the termination document and hands it the end date and what the contract says must be returned. It removes no access.
+`onboarding-ops` owns onboarding, offboarding and the access register. This skill writes the clause and the termination document and hands it the end date and what the contract says must be returned. It removes no access.
 
 ## 5. For a consultant or an adviser
 
@@ -56,4 +56,4 @@ The same lines apply as far as the person is given an account, a device or our d
 - [ ] AI-assisted work covered by the words of the assignment.
 - [ ] Monitoring: the rule read and cited, or `not verified`.
 - [ ] Every policy with a version, a place and a written acknowledgement; training with a date.
-- [ ] Return, access and what continues all stated; the end handed to `people-access-ops`.
+- [ ] Return, access and what continues all stated; the end handed to `onboarding-ops`.

@@ -15,7 +15,7 @@ Per account: the account, the person or email, active or not, the last sign-in, 
 ## 3. The script
 
 ```
-python3 scripts/access_review.py --people people-access-register.xlsx \
+python3 scripts/access_review.py --people team-access-register.xlsx \
     --directory export.csv --system "Directory" --map map.json --rows review-rows.json
 ```
 

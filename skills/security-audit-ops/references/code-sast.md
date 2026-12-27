@@ -30,7 +30,7 @@ Sei categorie, ognuna con i suoi pattern e file di riferimento (presi da insecur
 
 ## 3. API fragili per linguaggio (sharp-edges)
 
-API e configurazioni facili da usare male, giudicate contro tre figure: il mascalzone, lo sviluppatore pigro, lo sviluppatore confuso. Carica solo i file del linguaggio in ambito: `lang-javascript.md`, `lang-typescript`, `lang-python.md`, `lang-php.md`, `lang-go`, `lang-java`, più `config-patterns.md`, `auth` e `crypto-apis.md`. Esempi generici: `eval` e `Function` su input, deserializzazione non sicura (`pickle.load`, `yaml.load`, `torch.load(weights_only=False)`), `innerHTML` grezzo, SQL costruito per concatenazione, path costruiti con input utente.
+API e configurazioni facili da usare male, giudicate contro tre figure: il mascalzone, lo sviluppatore pigro, lo sviluppatore confuso. Dove è installata una skill di sharp-edges, carica solo i suoi file del linguaggio in ambito (JavaScript, TypeScript, Python, PHP, Go, Java), più quelli su configurazione, autenticazione e crittografia; qui non sono inclusi. Esempi generici: `eval` e `Function` su input, deserializzazione non sicura (`pickle.load`, `yaml.load`, `torch.load(weights_only=False)`), `innerHTML` grezzo, SQL costruito per concatenazione, path costruiti con input utente.
 
 ### Scorciatoie da rifiutare
 

@@ -32,7 +32,7 @@ Lives in the cap table workbook, tabs `Option Pool (ESOP)` and `Vesting Schedule
 
 | Part | What to settle or record |
 |---|---|
-| **Rules** | the kind (options, phantom rights, restricted shares); the pool and the resolution that created it; who is eligible; vesting period, cliff, what speeds it up; exercise price and window; what a leaver keeps; what happens at a sale; who administers the plan |
+| **Rules** | the kind (options, restricted shares; phantom rights: `incentive-plans.md`); the pool and the resolution that created it; who is eligible; vesting period, cliff, what speeds it up; exercise price and window; what a leaver keeps; what happens at a sale; who administers the plan |
 | **Grants** | one row per grant: holder ID, date, number, price, vesting start, cliff, end, **the board resolution** (a row of `Resolutions`), the signed grant letter (a row of `contract-register.xlsx`) |
 | **Vesting** | computed from the grant, never typed: vested to date, unvested, the next vesting date |
 | **Exercise** | the notice, the payment, the shares issued and from which capital, the entry in the share register |

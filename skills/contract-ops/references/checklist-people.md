@@ -37,7 +37,7 @@ Parties with identity and address · the role or the services · start · pay or
 ## 4. When someone leaves
 
 1. The end date and any restriction that starts then go to the register (`Contracts`, `Terms`) and to `Calendar` (`signed-terms.md` §3).
-2. The hand-over to `people-access-ops`, which runs the offboarding: `checklist-people-tools.md` §4. This skill removes no access.
+2. The hand-over to `onboarding-ops`, which runs the offboarding: `checklist-people-tools.md` §4. This skill removes no access.
 3. The assignment is confirmed for work in progress, with a list.
 4. Pay, equity and personal data stay out of every message and hand-over: these contracts are **restricted**.
 
@@ -46,6 +46,6 @@ Parties with identity and address · the role or the services · start · pay or
 - [ ] The facts of the relationship written before the template was chosen; mixed facts sent to counsel.
 - [ ] Every mandatory term cited with article and date, or `not verified`.
 - [ ] One duration option; cross-references resolve; no clause from another template.
-- [ ] Every protection marked `present`, `weak` or `absent` (`people-protections.md`).
+- [ ] Every protection marked `present`, `elsewhere`, `weak` or `absent` (`people-protections.md`).
 - [ ] Equity and awards by reference to the plan and its approval only.
 - [ ] A termination says what survives.

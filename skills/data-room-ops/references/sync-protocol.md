@@ -9,7 +9,7 @@ Sync is **hybrid**: index everything by reference, copy only the approved finals
 | Source | How it is read |
 |---|---|
 | A **Founder-OS project** (`linked_founder_os_repos`) | `START-HERE` first, then the numbered subject folders (`00-strategy` to `11-brand`). The index row gives path, content, producing skill and a stale mark |
-| **Exec-OS outward documents** | written by `investor-pitch-ops`, `collateral-pitch-ops` and `investor-management-ops`: in the `09-narratives/` folder of a Founder-OS project, otherwise beside the subject's brief; each embeds its spine, ledger and model version |
+| **Exec-OS outward documents** | written by `investor-pitch-ops`, `collateral-pitch-ops` and `investor-relations-ops`: in the `09-narratives/` folder of a Founder-OS project, otherwise beside the subject's brief; each embeds its spine, ledger and model version |
 | A **real estate project folder** in the RealEstate-OS layout (`deal-intake.yml`, the model, the claims ledger), for a subject that is not a project of the company that owns RealEstate-OS (those stay in `realestate-os:dd-dataroom`) | its project folder and `deal-intake.yml` |
 | **Any folder, drive, Notion space or connector** the user names | listed, then classified by content |
 | **Email attachments** and files the user hands over in the session | classified by content, `source_skill: manual` |
@@ -30,7 +30,7 @@ For each candidate file, decide:
 | Founder-OS folder | Room folder |
 |---|---|
 | `09-narratives/`: investor deck, teaser, memo, credit memo, business plan, one-pager, sales deck (written by the Exec-OS pitch skills) | `00_Overview` |
-| `09-narratives/`: board deck and investor letters (written by `investor-management-ops`) | `01_Corporate_&_Governance/Board_Minutes` for the board pack, `09_Traction_&_Metrics` for investor letters |
+| `09-narratives/`: board deck and investor letters (written by `investor-relations-ops`) | `01_Corporate_&_Governance/Board_Minutes` for the board pack, `09_Traction_&_Metrics` for investor letters |
 | `06-legal/corporate/` (bylaws, SHA, cap table, live terms) | `01_Corporate_&_Governance`, cap table to `08_Cap_Table_&_Financing` |
 | `04-revenue-business-model/financials/` (statements, budget, use of funds) | `02_Financials` |
 | `04-revenue-business-model/` (business model, pricing) | `07_Market_&_Commercial` |

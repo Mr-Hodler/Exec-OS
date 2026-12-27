@@ -24,14 +24,14 @@ FOOT_LEFT = "Presents, operates and delivers. Nothing is sent, shared or signed 
 FOOT_RIGHT = "Founder OS decides and designs"
 THEME = {"bg": "#17181A", "ink": "#ECEAE4", "soft": "#B3AFA6", "muted": "#827E75", "line": "#2E2F33", "accent": "#E2743E"}
 COLUMNS = [  # (heading, what the desk does, the skills in it)
-    ("Capital", "raise it and report on it", ["investor-pitch-ops", "investor-management-ops", "data-room-ops"]),
+    ("Capital", "raise it and report on it", ["investor-pitch-ops", "investor-relations-ops", "data-room-ops"]),
     ("Market", "what customers and partners see", ["collateral-pitch-ops", "product-demo", "partnership-ops"]),
     ("Legal", "prepared for counsel", ["corporate-legal", "funding-round-ops", "contract-ops", "ip-legal",
                                        "ma-ops", "compliance-ops"]),
     ("Engineering", "what is built and what runs", ["engineering-report"]),
     ("Security and quality", "audit it, attack it, use it", ["security-audit-ops", "pentest-ops",
                                                             "app-quality-ops", "test-quality-ops"]),
-    ("Company", "files, team, access, inbox", ["workspace-ops", "functional-hr-ops", "people-access-ops",
+    ("Company", "files, team, access, inbox", ["workspace-ops", "functional-hr-ops", "onboarding-ops",
                                                  "email-calendar-ops"]),
 ]
 # -----------------------------------------------------------------------------------------------

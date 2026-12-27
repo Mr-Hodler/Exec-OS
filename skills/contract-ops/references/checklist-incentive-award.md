@@ -30,7 +30,7 @@ A group's standard form signed by a local employee carries clauses written for a
 ## 4. After signature
 
 - A row in `Contracts`, family `people`, type `award`; each vesting and settlement date is an `obligation` row in `Terms` and goes to `Calendar` (`signed-terms.md` §3). Amounts stay in the document.
-- The signed award is reported to `corporate-legal` for its grants register: no copy of the grant is kept here.
+- The signed award is reported to `corporate-legal`, which registers it: an option or share grant in `Option Pool (ESOP)` of `corporate-cap-table.xlsx`, any other award in `Awards` of `corporate-register.xlsx` (`corporate-legal/references/incentive-plans.md`). No copy of the grant is kept here.
 
 ## Checks for this file
 
