@@ -1,0 +1,66 @@
+{
+  "about": "The project file of ux-ui-design-ops. It holds only what the kit config of app-quality-ops does not: viewports, themes, languages, tokens and their context rules, state pairs, the route map and the design map stay in kit.config.json and are read from there. Copy this file beside the project as ux-ui-design.project.json and fill it by reading the repository (references/project-file.md).",
+  "project": "example-app",
+  "repository": ".",
+  "kit_config": "kit.config.json",
+  "platforms": ["web application", "web on a phone"],
+  "sources_order": ["decisions", "product_model", "design_system", "designs", "code"],
+  "sources": {
+    "decisions": "docs/design/design-decisions.md",
+    "product_model": "docs/product/use-cases.md",
+    "design_system": {
+      "guide": "docs/design-system.md",
+      "tokens": ["src/styles/tokens/*.css"],
+      "components": "src/components/ui",
+      "forbidden": "docs/design-system.md, section Never"
+    },
+    "designs": "design/",
+    "code": "src/"
+  },
+  "roles": [
+    { "name": "admin", "main_task": "see what needs a decision today and take it", "lands_on": "#home" },
+    { "name": "low", "main_task": "find one item and act on it", "lands_on": "#list" },
+    { "name": "visitor", "main_task": "understand what the product does and sign in", "lands_on": "/" }
+  ],
+  "objects": {
+    "item": {
+      "states": {
+        "draft": ["edit", "publish", "delete"],
+        "published": ["unpublish", "share"],
+        "archived": []
+      },
+      "meaning": {
+        "draft": "only its author sees it",
+        "published": "everyone with access sees it",
+        "archived": "read only, kept for the record"
+      }
+    }
+  },
+  "host_brand": {
+    "applies": false,
+    "pages": [],
+    "the_host_changes": ["header", "colours", "fonts"],
+    "stays_the_product": ["states", "trust marks", "actions", "error and system pages"],
+    "host_colour_passes_contrast": "checked on every page that carries it"
+  },
+  "project_thresholds": {
+    "target_size_px": 44,
+    "target_size_note": "the project's own threshold; the AA minimum of WCAG 2.2 (2.5.8) is 24 by 24 CSS pixels",
+    "widths_note": "the widths are the viewports of kit.config.json: three phone widths and three desktop widths"
+  },
+  "deliverables": {
+    "folder": "docs/design",
+    "decisions": "docs/design/design-decisions.md",
+    "flows": "docs/design/flows",
+    "screens": "docs/design/screens",
+    "structure": "docs/design/structure.md",
+    "interaction_rules": "docs/design/interaction-rules.md",
+    "system_gaps": "docs/design/system-gaps.md",
+    "problems": "docs/design/problems.md",
+    "acceptance": "docs/design/acceptance.md",
+    "rounds": "docs/design/rounds.md",
+    "images": "docs/design/images"
+  },
+  "outside_services_allowed": [],
+  "never_verified_here": ["real phones", "browsers other than the one of the test environment", "real users"]
+}
