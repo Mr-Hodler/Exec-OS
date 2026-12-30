@@ -25,7 +25,7 @@ Clearance runs **while there are still several candidates**, on the naming recor
 6. **The result per name**, one of three: `no conflict found in what was searched`, `risk`, `conflict`. Never "available", never "free".
 7. **The search log**: register, address, query, date, results. Then **Not searched**, always present: marks used and never registered; applications not yet published; languages not covered; similarity of images; anything behind a login (`needs the user`).
 
-**Logos.** The leading direction arrives from Founder-OS `visual-identity`. Similarity between images cannot be searched reliably here: the note says so and names a professional search as the next step.
+**Logos.** The leading direction arrives from Founder-OS `brand-system` (Identity mode). Similarity between images cannot be searched reliably here: the note says so and names a professional search as the next step.
 
 A `conflict` returns the name to `brand-system` with the hit that caused it. The date goes to `Marks`, `Searched on`; a clearance is re-run before filing.
 
@@ -35,7 +35,7 @@ What counsel needs to file without a second meeting:
 
 | Part | Content |
 |---|---|
-| **The mark** | exactly as filed: the word, or the image from the filing kit of `visual-identity`, in black and white or with a colour claim, and why |
+| **The mark** | exactly as filed: the word, or the image from the filing kit of `brand-system` (Identity mode), in black and white or with a colour claim, and why |
 | **The applicant** | the entity that will own it, read from the profile and the official company register with the date. Never a founder personally |
 | **Chain of title** | who designed the logo or coined the name, and the assignment that covers it (`chain-of-title.md`) |
 | **Goods and services** | what we sell, in our words, per class, for counsel to turn into the office's wording |

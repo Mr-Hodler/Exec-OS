@@ -14,6 +14,8 @@ The check fails when:
   the header lacks the role, the task, the entry or the success
   there is no step table, or a step has an empty "If it goes wrong" or "Way back"
   a mandatory question is missing from the Questions table, or its answer is empty
+    (the last one added: "Dangerous action", how a delete, an overwrite or a send for good
+    is confirmed and undone, references/dangerous-actions.md)
   the Diagram, the Measure (it must carry a number) or the Other channels section is missing or empty
 "not applicable" followed by a reason is an answer. An empty cell, a dash, a question mark, "tbd",
 "todo" and a bare "not applicable" or "n/a" are not.
@@ -50,6 +52,7 @@ LABELS = {
             "Arrives from an outside link midway",
             "Changes language or device",
             "Someone else changed the same item",
+            "Dangerous action",
             "Next step",
         ],
     },
@@ -74,6 +77,7 @@ LABELS = {
             "Arriva da un link esterno a metà",
             "Cambia lingua o dispositivo",
             "Un altro ha modificato lo stesso elemento",
+            "Azione pericolosa",
             "Il passo dopo",
         ],
     },
@@ -314,6 +318,7 @@ flowchart TD
 | Arrives from an outside link midway | the link opens the item, signed in or not |
 | Changes language or device | the saved list follows the account |
 | Someone else changed the same item | the saved list shows the item as it is now |
+| Dangerous action | removing a saved item is undone in place, with no confirmation |
 | Next step | open the saved list |
 
 ## Measure
@@ -366,6 +371,7 @@ Lista, scelta del collega, conferma sul posto.
 | Arriva da un link esterno a metà | il link apre il lavoro |
 | Cambia lingua o dispositivo | stesso stato |
 | Un altro ha modificato lo stesso elemento | dice chi lo ha preso, senza toccare quello che si sta scrivendo |
+| Azione pericolosa | togliere l'assegnazione si annulla sul posto, senza conferma |
 | Il passo dopo | il collega riceve la notifica |
 
 ## Misura
@@ -391,7 +397,7 @@ def selftest():
     lab = LABELS["en"]
     bad, counts = check_text(GOOD, lab)
     check("a complete flow has no finding", bad == [])
-    check("the ok line counts 14 questions, 2 not applicable", "questions 14 of 14 (not applicable 2)" in counts)
+    check("the ok line counts 15 questions, 2 not applicable", "questions 15 of 15 (not applicable 2)" in counts)
     bad, _ = check_text(BAD, lab)
     joined = " | ".join(bad)
     check("a missing role is found", 'the header has no "Role"' in joined)
@@ -399,6 +405,9 @@ def selftest():
     check("an empty answer is found", 'question "Sent twice": the answer is empty' in joined)
     check("not applicable with no reason is found", 'question "Permission denied": the answer says "not applicable" with no reason' in joined)
     check("a missing question is found", 'question "Next step" is not in the Questions table' in joined)
+    no_danger = GOOD.replace("| Dangerous action | removing a saved item is undone in place, with no confirmation |\n", "")
+    check("a flow that does not answer for its dangerous actions is found",
+          'question "Dangerous action" is not in the Questions table' in " | ".join(check_text(no_danger, lab)[0]))
     check("a measure with no number is found", 'the section "Measure" carries no number' in joined)
     check("exactly six findings on the broken flow", len(bad) == 6)
     check("no section is found", any("no section" in b for b in check_text(GOOD.split("## Other channels")[0], lab)[0]))
@@ -442,7 +451,13 @@ def main():
     labels = {k: dict(v) for k, v in LABELS.items()}
     if a.labels:
         for lang, lab in json.load(open(a.labels, encoding="utf-8")).items():
-            labels[lang] = {**labels.get(lang, LABELS["en"]), **lab}
+            base = labels.get(lang, LABELS["en"])
+            merged = {**base, **lab}
+            if "questions" in lab and len(lab["questions"]) < len(base["questions"]):
+                print(f"FAIL the label set {lang} has {len(lab['questions'])} mandatory questions, the built-in set has "
+                      f"{len(base['questions'])}: a project may rename or add a question, never remove one")
+                return 2
+            labels[lang] = merged
     if a.print_labels:
         print(json.dumps(labels, indent=2, ensure_ascii=False))
         return 0

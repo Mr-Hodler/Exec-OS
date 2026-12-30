@@ -2,6 +2,25 @@
 
 All notable changes to Exec-OS are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.30.0] - 2026-12 - the craft of the interface; a safety net of tests and alerts
+
+**`ux-ui-design-ops` gains its craft, and no longer needs another design skill.** A reading of the best public interface skills found ours ahead on process and behind on craft: it named hierarchy and rhythm and gave no method, and for the signs of a generic interface it sent the reader to a third-party skill the owner no longer wants to use. Twelve craft references, all in our own words, each rule with its check, and every number a default that applies only where the project has no token:
+
+- **Forms** (labels, when to validate, the error under its field and a summary that takes focus, input kept after a failure, a submit that is never disabled in advance, the unsaved-changes guard).
+- **Dangerous actions**, asked by the owner by name: a ladder by how hard the action is to reverse and how much it touches (undo; a confirmation with the count and the names; a confirmation with the consequence and the safe choice as default; typing the object's name). Never "Are you sure?": the dialog says what is deleted, how many, what goes with it, whether it can be recovered. The control says the action and the object, sits apart from the primary one, is never the default of the Enter key. A flow file now answers a fifteenth mandatory question on it, and `check_flows.py` fails without it; a project's own label file may rename or add a question, never remove one.
+- **Hierarchy and layout**, **type**, **colour and depth**, **tables and charts**, **worst-case data** (symptom, cause, fix, and one choice per field: truncate, wrap, truncate in the middle or clamp), **motion and speed** (a frequency gate, a named purpose, duration bands, speed by cause), **overlays and icons**, **state in the address, locale and plurals**.
+- **The signs of a generic, machine-made interface**, each with its fix, with what is not a sign and a triage (many, few, none: "never change a good screen to make it different"). Adapted from `unslop` by Damir Sokolovsky (CC BY 4.0), rewritten and regrouped, credited in the file.
+- **A direction where no design system exists**: five lines from what the product does, one direction on one screen, then the stop for the owner's yes. Palette and typeface go to Founder OS `brand-system`, Identity mode, which now has a library of candidates.
+- **The order of the passes** in Redesign and Fix loop, and what passes to and from `product-demo` and `app-quality-ops` (`references/hand-overs.md`).
+
+**`test-quality-ops`: Safety net mode.** The owner kept a prompt he pasted whenever a product needed its tests and its production alerts. It is now a mode, agnostic of product and stack. A plan first, and the run stops for the owner's yes: what is covered, what is missing, risks by severity, every formula found in the code restated in plain words, and the rules that are unclear, which the owner confirms and nobody deduces. Then one pull request per phase: tests on calculations, saved states, permissions for every role and with no session, the database; browser tests per role; the pipeline that blocks a merge on red; production alerts that only observe. Hard rules, each counted: never against production (an allow-list of test hosts, checked by `scripts/safety_net_guard.py`, which also refuses an address with no host; its limits are written beside the rule: it reads only the variables it is given, and a local tunnel to production is production), fake data only, no secret or private address in code, logs or pull request text, an expected value never changed to pass, the application's behaviour unchanged. After each phase the new tests are judged by the skill's own modes, so green is not taken for protection. The end of the owner's prompt was cut off: the browser, pipeline and alert phases are inferred from its goal line.
+
+**Founder OS `visual-identity` is now `brand-system`, Identity mode**: every citation here follows.
+
+**Reviewed by a second reader before release.** It found the guard passing an address with no host and a rule that let an expected value change under the label "wrong test": both fixed, with the other findings.
+
+**Not verified.** The eight new acceptance cases on craft and the Safety net mode were not run in a trial. Nothing in this release was used on a live product.
+
 ## [v0.29.0] - 2026-12 - `ux-ui-design-ops`, the design desk
 
 **New skill `ux-ui-design-ops`.** The owner asked whether any skill covers GUI, UX, UI and the design system. None did: Founder OS defines the product and draws the brand, `app-quality-ops` measures the finished application and by rule never redesigns, and nobody designed the path screen by screen or carried a fix to the end. Built from two field briefs written after real work on two products, with every case turned into a rule and its check, in neutral words.

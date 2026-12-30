@@ -125,7 +125,7 @@ Rules that override everything else. `standards/legal-desk.md` and `standards/sa
 
 | With | What passes |
 |---|---|
-| Founder-OS `brand-system`, `visual-identity` | Candidate names arrive with the naming record **before a name is adopted**, the leading logo for clearance, the final mark as a filing kit. A `conflict` sends the name back with its reason |
+| Founder-OS `brand-system` (Identity mode for the logo) | Candidate names arrive with the naming record **before a name is adopted**, the leading logo for clearance, the final mark as a filing kit. A `conflict` sends the name back with its reason |
 | Founder-OS `product-design` | It owns **the licensing decision** (open, closed, dual). This skill supplies the licence families and their consequences and records the decision in `Assets` |
 | Founder-OS `market-discovery`, `market-intel-gap` | Read: the prior art and what is ours; the patents flagged per competitor |
 | `contract-ops` | It drafts **assignment clauses, stand-alone assignments and licence agreements** (`contract-ops/references/checklist-ip-assignment.md` §2) and reports each signed people contract and each `no` in the `IP` column of `Contracts`, `contract-register.xlsx`. This skill hands it each gap: who, which work, which period, which document |

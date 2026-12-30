@@ -652,7 +652,9 @@
     "A page is confusing or too full, and nothing may be removed",
     "A screen has to be specified so that it can be built: every state, role and real text",
     "Design, design system and code say different things",
-    "Fix the interface until two full rounds come back clean"
+    "Fix the interface until two full rounds come back clean",
+    "A screen looks generic or machine-made, with or without a design system",
+    "A delete, an overwrite or a send for good can be done by mistake"
    ],
    "nf": [
     {
@@ -661,7 +663,7 @@
     },
     {
      "w": "logo, palette, type and the brand",
-     "o": "founder-os:visual-identity, founder-os:brand-system"
+     "o": "founder-os:brand-system"
     },
     {
      "w": "measuring the running app",
@@ -682,7 +684,8 @@
     "A redesign with before and after and the functions counted",
     "Problems ordered by harm to the person, each with its fix",
     "Fixes on a working branch, each pinned by a test; a closing line that is counted",
-    "The decisions register, and the tokens and components the design system lacks"
+    "The decisions register, and the tokens and components the design system lacks",
+    "Craft rules as defaults under the project's design system: forms, dangerous actions, hierarchy, type, colour, tables, worst-case data, motion, the signs of a generic interface"
    ],
    "rule": "<b>The project's design system wins over the skill's taste.</b> The flow comes before the screen, automatic green does not prove a design, and nothing is called usable that nobody used. It changes code only in the fix loop or when asked, on a working branch, and never pushes, merges or deploys.",
    "feeds": [
@@ -832,12 +835,13 @@
   {
    "n": "test-quality-ops",
    "g": "Security",
-   "q": "Do the tests actually catch a defect, or are they only green?",
+   "q": "Do the tests actually catch a defect, or are they only green? And where there are none, how is the safety net built?",
    "reach": [
     "Coverage is high and bugs still reach production",
     "A calculation or a transformation is tested with a handful of examples",
     "You need to know which parts of the code no test would defend",
-    "The visual tests are pixel diffs that would approve a wrong baseline forever"
+    "The visual tests are pixel diffs that would approve a wrong baseline forever",
+    "There are few or no automated tests, and errors in production are found by customers"
    ],
    "nf": [
     {
@@ -858,11 +862,13 @@
     "Properties that should hold over generated inputs",
     "Coverage read honestly, with the test that would close each weakness",
     "Visual mutants: interface defects injected on purpose, killed or survived",
-    "Routes and roles touched by the end-to-end tests, tracked over time"
+    "Routes and roles touched by the end-to-end tests, tracked over time",
+    "Safety net: a plan to approve, then tests on every change, the pipeline and production alerts, one pull request per phase"
    ],
-   "rule": "<b>Never weakens a test to make it pass.</b> Coverage is not a quality score by itself; every weakness carries a reproducible proof.",
+   "rule": "<b>Never weakens a test to make it pass.</b> Coverage is not a quality score by itself; every weakness carries a reproducible proof. The safety net is never run against production, and an unclear business rule is confirmed by the owner, never deduced.",
    "feeds": [
-    "engineering-report"
+    "engineering-report",
+    "ux-ui-design-ops"
    ]
   },
   {
@@ -1698,7 +1704,7 @@
    "id": "Flow files, screen specs, decisions register",
    "o": "ux-ui-design-ops",
    "has": "how each role does each task, every screen with its states and real words, the numbered design decisions, the problems and the rounds",
-   "not": "the measures (app-quality-ops), the use cases (founder-os:product-design), the tokens of the brand (founder-os:visual-identity)"
+   "not": "the measures (app-quality-ops), the use cases (founder-os:product-design), the tokens of the brand (founder-os:brand-system)"
   }
  ],
  "miss": [

@@ -38,7 +38,7 @@ roles covered <n> of <m> · flows walked <n> of <m> · screens looked at <n> of 
 flows ready <n> of <m> · screens with every state <n> of <m>
 open problems: blocks a task <n> · misleads <n> · slows <n> · jars <n>
 mute controls <n> · technical codes in visible text <n> · texts cut at the declared widths <n>
-values outside the design system <n>
+dangerous actions tried <n> of <m> · values outside the design system <n>
 functions before <n> · after <n> · removed with the owner's yes <list, or none>
 consecutive clean rounds <n> · closed: yes | no (<reason>)
 not verified: <real phones, a named browser, real users, ...>
@@ -71,7 +71,7 @@ Actions are named as the application names them (its `data-action`, else the lab
 1. Every flow has its entry, its errors, its way back, its interruption and its end.
 2. Every screen has every state, or `not applicable` with the reason.
 3. Every role was walked from start to end.
-4. No mute control, no technical code in a text, no text cut at the declared widths.
+4. No mute control, no technical code in a text, no text cut at the declared widths, every dangerous action tried (`dangerous-actions.md` §5).
 5. No value invented outside the design system.
 6. In a redesign, the functions before and after are the same, save removals the owner approved.
 7. The screens were looked at, not only run by a program.
@@ -81,9 +81,7 @@ A point not met is said, with its number.
 
 ## 6. Hand-overs
 
-- To whoever builds: the screen specs and `acceptance.md`.
-- To `app-quality-ops`: `acceptance.md`, with the fixtures and context rules for the kit config.
-- To Founder-OS `interviews-testing-ops`: the tasks to try with people (`fix-loop.md` §7).
+What passes to whoever builds, to `app-quality-ops`, to `product-demo`, to Founder-OS `brand-system` and `interviews-testing-ops`, and what comes back: `hand-overs.md`.
 
 ## Checks for this file
 

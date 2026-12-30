@@ -17,6 +17,7 @@ WCAG 2.2 is a W3C Recommendation of 5 October 2023. Source: [What's new in WCAG 
 
 - **A 44 px target is a good project threshold. It is declared as the project's** (`project_thresholds` in the project file), never as AA.
 - `design:accessibility-review` is on WCAG 2.1 and lists 44 px among AA criteria: it is a grid, not copied as it is.
+- **Contrast** (1.4.3 and 1.4.11, AA since earlier versions): figures in `colour-and-depth.md` §2. Source: [Understanding WCAG 2.2, W3C](https://www.w3.org/WAI/WCAG22/Understanding/), read 2026-12-30.
 
 ## 2. What every screen covers, and who measures
 
@@ -58,14 +59,14 @@ Core Web Vitals, "good" at the 75th percentile of page views. Source: [Defining 
 | Interaction to Next Paint | at most 200 ms |
 | Cumulative Layout Shift | at most 0.1 |
 
-- **Load what is being looked at; show something useful at once.** The loading state of a screen says what appears first (`screens-and-states.md` §2).
+- **Load what is being looked at; show something useful at once.** The loading state of a screen says what appears first (`screens-and-states.md` §2). Causes and fixes: `motion-and-speed.md` §4.
 - **Measure on a slow network**, on the phone width. The measure is `app-quality-ops/references/performance.md`.
 - **The threshold is never raised to pass.**
 - A measure on the test copy is not the 75th percentile of real page views: the line says which one it is.
 
 ## 5. Native applications
 
-For iOS and Android the platform's official guidelines are read at run time, at their source, with the date read. Nothing about them is stated from memory, and what was not read is said.
+For iOS and Android the platform's official guidelines are read at run time, at their source, with the date. Nothing is stated from memory; what was not read is said.
 
 ## Checks for this file
 

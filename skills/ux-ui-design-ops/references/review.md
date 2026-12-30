@@ -1,6 +1,6 @@
 # Review
 
-**Read this before** the Review mode: "how is this screen", "check the design before the release". It ends in problems ordered by harm, each with proof and fix, a verdict, and what could not be judged.
+**Read this before** the Review mode: "how is this screen", "check the design before the release". It ends in problems by harm, a verdict, and what could not be judged.
 
 ## 1. Proportion
 
@@ -54,10 +54,10 @@ The id is for the file. A message to the owner names the screen and the harm in 
 ## 6. Grids, used and not restated
 
 - The ten items of the visual review of `app-quality-ops` (`app-quality-ops/references/visual-review.md`): each answered yes or no on each image.
-- The rules of this skill: `screen-composition.md`, `interaction-rules.md`, `interface-copy.md`, `accessibility-and-speed.md`.
-- `design:design-critique` as a grid. The list of signs of `unslop`, as things to look for and nothing more (`design-system-rules.md` §7).
+- The rules of this skill: `screen-composition.md`, `interaction-rules.md`, `interface-copy.md`, `accessibility-and-speed.md`, and the craft file of each thing the screen holds.
+- `design:design-critique` as a grid. The signs of `generic-signs.md`, each checked against the design system and the register first (`direction-and-passes.md` §1).
 
-**"Looked at" means the image was opened and each item answered.** An image saved and not opened does not count, and is not in the count of screens looked at.
+**"Looked at" means the image was opened and each item answered.** An image saved and not opened is not in the count of screens looked at.
 
 ## 7. Green is not a verdict
 

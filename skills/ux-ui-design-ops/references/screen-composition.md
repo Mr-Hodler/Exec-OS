@@ -17,6 +17,7 @@
 | **Read first, then edit.** The summary in sight; editing in a panel or a page apart. A long form where an overview was meant is a defect | the screen answers its question without scrolling a form | design parity, and the eye |
 | **Actions depend on the state.** In a row the main action; the rest in the detail | no action offered on a state that does not allow it | `shown_logic.py` |
 | **What can be chosen stands out, what cannot recedes** | the eye lands on what is available | the eye |
+| **One element wins** (`hierarchy-and-layout.md` §1) | the squint test, at every width | the eye |
 
 ## 3. States that read apart
 
@@ -32,7 +33,7 @@
 | **Text on an image only with a veil from the design system**, one that holds on any image | contrast on the worst pixels, each theme and language | `contrast_on_image.py` |
 | **Technical values become words**, in every language and every place: tables, print, embedded pages | no raw code, zero or internal name in sight | `interface-copy.md` §5, and the eye |
 | **The interface asserts nothing false when a value is missing** | each field seen with its value absent | the eye |
-| **Uncomfortable data**: long text, full dates, large numbers | nothing cut, stuck together or out of line | `overlap.py`, and the eye |
+| **Uncomfortable data**: the cases of `worst-case-data.md` | nothing cut, stuck together or out of line | `overlap.py`, and the eye |
 
 ## 5. Panels and floating parts
 

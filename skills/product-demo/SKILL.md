@@ -67,7 +67,7 @@ Read `.exec-os-config.yml` (prefer `.exec-os-config.local.yml`): `linked_founder
 | What is built in the code; the state of one feature | Exec-OS `engineering-report`; the code host or tracker, read-only | the state table of the dossier; the issue, change, branch or release, with the date read |
 | How a screen really looks | the design tool; a build on a test copy | frames and variables; screens captured with seeded data |
 | The competitor set and who does what | Founder-OS `market-intel-gap` | `product-position`: the feature matrix, with the date the players were verified |
-| The look | Founder-OS `brand-system`, `visual-identity` | the design-system tokens, the brand book |
+| The look | Founder-OS `brand-system` | the design-system tokens, the brand book |
 | The words of a post, the channel plan, publishing | Founder-OS `marketing-ops` | it receives the feature kit below |
 | A film's audience, sentence to leave, formats, languages, what not to show | Founder-OS `marketing-ops` | the approved campaign brief, its fields read by name |
 | What hurts an audience and what we offer it | Founder-OS `icp-ops` | the value proposition by customer type, with the ICP id of the register |
@@ -142,7 +142,7 @@ A **physical product** is shown on the `object` stage: parts from a closed list 
 2. **Readiness**: the owners' files with their dates, `STALE` where one predates the last decision on record. More than two stale inputs: stop and say which. For a clip, read the feature at its source now.
 3. **Intake** for what no file answers.
 4. **Write the data** as `product-demo-<slug>.json`, `product-clip-<feature>-<aspect>.json`, `product-proto-<slug>.json` or `product-film-<slug>.json`, following `references/data-schema.md`; images go in `<data file name>-assets` beside it.
-5. **Theme** from the product's own design system: variables of the design tool, then measured tokens (`visual-identity`), the brand book (`brand-system`), an existing deck, the engine's default. The owner confirms the mapping once; no brand colour is invented.
+5. **Theme** from the product's own design system: variables of the design tool, then the measured tokens and the brand book (`brand-system`), an existing deck, the engine's default. The owner confirms the mapping once; no brand colour is invented.
 6. **Check and build**:
 
    ```

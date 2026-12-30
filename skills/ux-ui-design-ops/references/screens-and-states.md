@@ -11,6 +11,7 @@
 - Roles: <who opens it>
 - Question it answers: <one>
 - Main action: <one>
+- Leads: <the one element that must win>
 - Flows: <the flow files it serves>
 
 ## Blocks              order on desktop and on the phone, with the reason where it differs
@@ -18,12 +19,14 @@
 ## States              the table of section 2
 ## Controls            the states of section 3, per control
 ## Roles and actions   the table of section 4
-## Text                the real words, in every language where a line can break
-## Keyboard and motion focus order, names for screen readers, reduced motion
+## Text                the real words, in every language where a line can break; per field, its choice for long values
+## Keyboard and motion focus order, names for screen readers, each motion with its purpose, reduced motion
 ## Acceptance          numbered criteria, for whoever builds and for app-quality-ops
 ```
 
 **One question, one main action, the rest on demand.** A movement says what it explains; one that explains nothing comes out, unless the approved design has it. A screen with no drawing is built from existing components and declared so (`divergences.md` §3).
+
+**Where the screen holds a form, a dangerous action, a table, a chart, an overlay or a motion, its craft file is read first** (the list is in `SKILL.md`).
 
 ## 2. States of the screen
 
@@ -50,8 +53,6 @@ Each state the application can show is declared as a fixture in the kit config (
 
 **Three values, never two.** Yes, no and unknown are three states. Zero, empty and missing are three too. Each field shows them apart. Check: every field seen in each case.
 
-**A new function starts off or neutral**, so nobody finds different results without knowing.
-
 ## 3. States of each control
 
 Rest, pointer, focus, pressed, disabled with its reason, in progress, done. A control with no visible focus or no in-progress state is a row left empty, and the spec is not finished.
@@ -74,7 +75,7 @@ Rest, pointer, focus, pressed, disabled with its reason, in progress, done. A co
 
 ## 5. Data that tells the truth about the screen
 
-A spec, a prototype and a test copy use data that is rich and invented: long names, full dates, large numbers, images of every tone, zero items, thousands of items. Tidy sample data hides the defects. No real person's data and nothing from another product (`standards/safe-operation.md` R8).
+A spec, a prototype and a test copy use data that is rich and invented: the cases of `worst-case-data.md`. Tidy sample data hides the defects. No real person's data and nothing from another product (`standards/safe-operation.md` R8).
 
 ## 6. Acceptance
 

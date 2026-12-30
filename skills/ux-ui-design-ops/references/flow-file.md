@@ -55,6 +55,7 @@ Each has its row in `Questions`. **`not applicable: <reason>` is an answer. An e
 | Arrives from an outside link midway | which step opens, signed in or not |
 | Changes language or device | what follows the person |
 | Someone else changed the same item | what the person sees, with their own input untouched |
+| Dangerous action | each action of the flow that deletes, overwrites or sends for good: its rung, how it is confirmed and how it is undone (`dangerous-actions.md` §1) |
 | Next step | what the person does after success |
 
 A project may add questions of its own through `--labels`. It never removes one: a question that does not concern the product is answered `not applicable`, with the reason, in every flow.
@@ -85,6 +86,6 @@ It prints one `ok` line per ready flow and one `FAIL` line per problem, then the
 
 - [ ] One file per flow, in the folder of the project file, in the user's language.
 - [ ] Header complete; every step with its wrong turn and its way back.
-- [ ] Fourteen questions answered, or `not applicable` with the reason.
+- [ ] Fifteen questions answered, or `not applicable` with the reason.
 - [ ] `check_flows.py` passes; the reply says so in plain words.
 - [ ] The previous measure kept; the decision that changed the flow cited.

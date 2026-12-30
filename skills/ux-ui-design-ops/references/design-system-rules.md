@@ -39,23 +39,24 @@ A system made for a site does not cover an application. System mode checks each 
 
 - A new meaning gets a new colour with its own name; the strong colour belongs to the data; meaning never rests on colour alone (`redesign.md` §4).
 - Two state colours too close that are both tokens are a decision for the owner, with the numbers, never a silent change.
+- Roles, contrast, depth, corners and dark mode: `colour-and-depth.md`. Type: `type.md`.
 
 ## 6. Host brand
 
 Where a page carries a customer's brand, the project file says which pages (`host_brand`). **The host changes the header, the colours and the fonts. States, trust marks, actions and system pages stay the product's.** The host's colour passes a contrast check on every page that carries it; one that fails is reported with its measure.
 
-## 7. Other design skills
+## 7. This skill's defaults, and other design skills
+
+**A default of this skill applies only where the project has no token or decision**: a spacing grid, a ceiling on weights, a naming habit. What the project decided stays (`direction-and-passes.md` §1). A standard is not a default: the WCAG figures hold whatever was decided; a token that breaks one goes to the owner, with its measure.
 
 | Skill | Use |
 |---|---|
-| `unslop` | Where a design system exists: only its list of signs, as things to look for. Its whole method only where none exists, and after the owner approved the direction |
-| Style libraries, taste packs | May feed a direction proposal only where no design system exists |
 | `design:design-critique`, `design:ux-copy`, `design:design-system`, `design:design-handoff` | Grids to use inside a step |
 | `design:accessibility-review` | It is on WCAG 2.1: this skill states 2.2 itself (`accessibility-and-speed.md`) |
 
-**Known conflicts with `unslop`, each settled for the project:** its spacing grid against the project's own scale; its ceiling on font weights against a heavier weight the design system gives to key figures; its ban on greetings in titles against an approved design that greets the person by name. Without the rule "the project wins" the two skills undo each other.
+The signs of a generic interface: `generic-signs.md`.
 
-**Without a design system.** Propose one direction on one screen and stop until the owner approves (`replies.md` §3). Palette and typeface are decided by Founder-OS `visual-identity`: the proposal is provisional and goes there.
+**Without a design system.** Five lines, one direction on one screen, then stop until the owner approves (`direction-and-passes.md` §3). Palette and typeface are decided by Founder-OS `brand-system` (Identity mode): the proposal is provisional and goes there.
 
 ## 8. Exchange format
 
@@ -72,4 +73,4 @@ The Design Tokens Format Module of the Design Tokens Community Group is a possib
 - [ ] Context rules in the kit config, from the design system document; rendered style checked after an import.
 - [ ] The eleven points of section 4 marked present, missing or not needed.
 - [ ] Host brand: what changed and what stayed; the host colour measured.
-- [ ] `unslop` and other design skills used only as section 7 allows.
+- [ ] This skill's defaults only where the project has no token or decision; other design skills as section 7 allows.
