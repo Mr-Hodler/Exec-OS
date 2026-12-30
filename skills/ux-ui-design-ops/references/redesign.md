@@ -39,10 +39,10 @@ functions before: 37 · after: 37 · moved: 12 · renamed: 3 · removed with the
 
 ## 4. Looks, inside the design system
 
-- **With a design system** ("make it more beautiful"): work on hierarchy, rhythm, density and states. No new colour, font or shadow. What the system lacks is proposed in `system-gaps.md` and waits.
-- **Without one**: five lines, a direction on one screen, and a stop for the owner's approval before touching the rest (`direction-and-passes.md` §3).
+- **With a design system** ("make it more beautiful"): work on hierarchy, rhythm, density and states. No new colour, font or shadow. What the system lacks, or could do better, is proposed in `system-gaps.md` and waits (`system-proposals.md` §3).
+- **Without a written one**: the code is read first, and coherent code is the system (`system-proposals.md` §2). With none at all: five lines, a direction on one screen, and a stop for the owner's approval before touching the rest (`direction-and-passes.md` §3).
 - **"It looks generic"**: the signs of `generic-signs.md`, triaged first (`direction-and-passes.md` §2).
-- **The look is worked in one order**: structure and spacing, colour roles, icons, copy, type, layout, details, then images and motion. Each later pass reads differently once the earlier one is right; copy length decides type size (`direction-and-passes.md` §4).
+- **The look is worked in one order** (`direction-and-passes.md` §4).
 - **A new meaning gets a new colour, with its own name from the first day.** Check: compared with every colour already in use, in both themes. The new colour is a token proposal.
 - **The strong colour belongs to the data; the ground stays neutral.** Meaning never rests on colour alone. Check: the screen in greyscale still reads.
 

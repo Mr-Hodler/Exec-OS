@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Records</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 24px; } button, a, input { font: inherit; } button { padding: 4px 10px; }
+  .layer { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); } .layer > div { background: #fff; margin: 80px auto; padding: 16px; width: 420px; } [hidden] { display: none; }
+</style></head><body>
+<!-- Proof page of overlay_focus.py. Planted: the filters panel opens without taking the focus, lets Tab walk the page
+     behind, does not close with Escape, says nothing to assistive technology, and its closing control leaves the
+     focus nowhere; the share panel holds the focus and closes with Escape, but does not give the focus back. -->
+<main><h1>Records</h1>
+<p><button type="button" id="open-filters">Filters</button> <button type="button" id="open-share">Share</button> <a href="#first">First record</a> <a href="#second">Second record</a></p></main>
+<div id="filters" class="layer" role="dialog" aria-labelledby="filters-title" hidden><div>
+  <h2 id="filters-title">Filters</h2><p><label for="f-name">Name contains</label> <input id="f-name"></p>
+  <button type="button" id="filters-apply">Apply filters</button> <button type="button" id="filters-close">Close</button></div></div>
+<div id="share" class="layer" role="dialog" aria-modal="true" aria-labelledby="share-title" hidden><div>
+  <h2 id="share-title">Share</h2><p><label for="s-to">Send to</label> <input id="s-to"></p>
+  <button type="button" id="share-send">Send link</button> <button type="button" id="share-close">Close</button></div></div>
+<script>
+const $ = id => document.getElementById(id);
+$('open-filters').addEventListener('click', () => { $('filters').hidden = false; });          // no focus moved, no keys handled
+$('filters-close').addEventListener('click', () => { $('filters').hidden = true; });           // the focus is left on a hidden control
+const share = $('share'), stops = () => [...share.querySelectorAll('input, button')];
+$('open-share').addEventListener('click', () => { share.hidden = false; $('s-to').focus(); });
+const shut = () => { share.hidden = true; };                                                    // the focus is not given back
+$('share-close').addEventListener('click', shut);
+share.addEventListener('keydown', e => { if (e.key === 'Escape') return shut(); if (e.key !== 'Tab') return;
+  const s = stops(), first = s[0], last = s[s.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } });
+</script></body></html>

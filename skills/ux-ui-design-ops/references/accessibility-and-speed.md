@@ -1,6 +1,6 @@
 # Accessibility, widths and speed
 
-**Read this before** specifying or reviewing any screen, and before writing the word "accessible" or "fast" anywhere. The thresholds here are standards read at their source by the owner on 2026-12-27; a claim about them is cited with its link, and re-read when the work depends on a detail.
+**Read this before** specifying or reviewing any screen, and before writing the word "accessible" or "fast" anywhere. The thresholds here are standards read at their source on 2026-12-27; a claim about them is cited with its link, and re-read when the work depends on a detail.
 
 ## 1. The reference: WCAG 2.2, level AA
 
@@ -30,22 +30,23 @@ WCAG 2.2 is a W3C Recommendation of 5 October 2023. Source: [What's new in WCAG 
 | An alternative to dragging | by hand |
 | A closed panel is not reachable with Tab | by hand |
 | Names for screen readers; states announced | `a11y_axe.py`, then a person with a screen reader |
-| Reduced motion respected | by hand |
+| Reduced motion respected | `motion_check.py`, then by hand |
 | Reflow at a narrow width and at zoom | `layout.py reflow` |
+| The page and the person's settings: title, headings, skip link, focus after a change of view, text size, zoom | `page-and-settings.md` |
+| Text alternatives for images | `icons-and-images.md` §2 |
 
-The scripts are those of `app-quality-ops` (`app-quality-ops/references/visual-checks.md`).
+The scripts are those of `app-quality-ops` (`app-quality-ops/references/visual-checks.md`, `app-quality-ops/references/craft-checks.md`).
 
 **"Accessible" is never written after one automatic check.** The line says what was checked, by which means, and what was not: a screen reader used by a person, real devices.
 
 ## 3. Widths, clicks and touch
 
-The widths are the `viewports` of the kit config, read from there. A project that declares only one phone and one desktop adds two more of each: a cut label appears on a large screen too.
+The widths are the `viewports` of the kit config. A project that declares one phone and one desktop adds two more of each.
 
 | Rule | Check |
 |---|---|
 | **A control added to a header makes the header checked again** | three phone widths and three desktop widths: nothing cut, nothing pushed out |
 | **A cut entry is not only a phone problem** | the same widths, with the longest names in every language |
-| **The field in use takes precedence over the space** | text being typed stays visible |
 | **Real clicks and taps.** A test that opens a panel from code is green while no click opens it | the share of clicks that land, on a sample of real targets |
 | **A small movement of the hand is still a click**, and the touch area is larger than the visible mark | a click with a slight shift, on the phone and with a pointer |
 
@@ -59,20 +60,19 @@ Core Web Vitals, "good" at the 75th percentile of page views. Source: [Defining 
 | Interaction to Next Paint | at most 200 ms |
 | Cumulative Layout Shift | at most 0.1 |
 
-- **Load what is being looked at; show something useful at once.** The loading state of a screen says what appears first (`screens-and-states.md` §2). Causes and fixes: `motion-and-speed.md` §4.
+- **Load what is being looked at; show something useful at once.** Causes, fixes and the loading indicator: `loading-and-speed.md`.
 - **Measure on a slow network**, on the phone width. The measure is `app-quality-ops/references/performance.md`.
 - **The threshold is never raised to pass.**
 - A measure on the test copy is not the 75th percentile of real page views: the line says which one it is.
 
 ## 5. Native applications
 
-For iOS and Android the platform's official guidelines are read at run time, at their source, with the date. Nothing is stated from memory; what was not read is said.
+`native-apps.md`: the platforms' own figures, each with its page and the date read. The figures of section 1 are for the web.
 
 ## Checks for this file
 
 - [ ] WCAG 2.2 AA cited with its link; the project's own target threshold declared as the project's.
-- [ ] Each point of section 2 marked measured, checked by hand, or not checked.
-- [ ] "Accessible" written only with what was checked and what was not.
-- [ ] Headers and menus tried at three phone and three desktop widths, longest names.
-- [ ] Interactions proven by real clicks, with a slight movement.
+- [ ] Each point of section 2 marked measured, checked by hand, or not checked; "accessible" written only with what was checked and what was not.
+- [ ] Headers and menus tried at three phone and three desktop widths, longest names; interactions proven by real clicks, with a slight movement.
 - [ ] Speed measured on a slow network against the three thresholds, none raised.
+- [ ] Native: the platform's figures, from `native-apps.md`, never those of section 1.

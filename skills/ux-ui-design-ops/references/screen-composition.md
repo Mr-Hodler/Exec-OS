@@ -9,6 +9,7 @@
 | **The phone is its own composition**, designed together with the desktop at the project's phone width, never the desktop shrunk | no title, text or control covered by another block | `overlap.py`, and the eye |
 | **A ceiling on the height before the content** on a phone | pixels of header and controls before the first content, against the threshold | `layout.py fold` |
 | **A control added to a header makes the header checked again** | every width of `viewports`, longest names | `accessibility-and-speed.md` §3 |
+| **In a phone browser**: viewport heights, press feedback, no scroll chaining, landscape, safe areas | `page-and-settings.md` §3 | a real phone, or not verified |
 
 ## 2. Reading and acting
 
@@ -18,6 +19,7 @@
 | **Actions depend on the state.** In a row the main action; the rest in the detail | no action offered on a state that does not allow it | `shown_logic.py` |
 | **What can be chosen stands out, what cannot recedes** | the eye lands on what is available | the eye |
 | **One element wins** (`hierarchy-and-layout.md` §1) | the squint test, at every width | the eye |
+| **In a work tool the patterns stay familiar.** A known task is done the known way; novelty goes to what only this product does | a newcomer does a common task without being shown | by hand |
 
 ## 3. States that read apart
 
@@ -45,12 +47,12 @@
 
 ## 6. The work home and the system pages
 
-- A work home answers "what do I do today?"; the getting-started list shrinks as it is completed (`structure.md` §3).
+- A work home answers "what do I do today?" (`structure.md` §3).
 - A page that says not found, no longer available or no permission is a screen of the product: its header, its language, a way on. Route coverage lists them.
 
 ## 7. Tokens in the right place
 
-A token that exists can still be in the wrong place: a font or a colour allowed in one area and used in another. The context rules live in `tokens.rules` of the kit config and `computed_tokens.py` reads the rendered style (`design-system-rules.md` §3).
+A token that exists can still be in the wrong place. The context rules live in `tokens.rules` of the kit config, and `computed_tokens.py` reads the rendered style (`design-system-rules.md` §3).
 
 ## 8. After any retouch
 

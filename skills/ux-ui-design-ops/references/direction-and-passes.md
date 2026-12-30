@@ -4,9 +4,7 @@
 
 ## 1. What is not a sign
 
-A sign is a choice nobody made. The same thing, chosen, is the project's style: it stays, and it is not reported.
-
-Not a sign:
+A sign is a choice nobody made. The same thing, chosen, is the project's style: it stays, unreported. Not a sign:
 
 - capitals on labels, a heavy weight on key figures, a greeting by name in a title, a gradient, a pill shape, **when the design system, a numbered decision or an approved drawing has it**;
 - a brand colour of a hue that fashion overuses, when the brand decided it;
@@ -29,7 +27,7 @@ The signs are counted, by group, first.
 
 ## 3. A direction, where no design system exists
 
-It comes from what the product does and for whom, never from what is in fashion.
+**First read the code**: coherent code is a design system, written down and shown to the owner (`system-proposals.md` §2). With none, the direction comes from what the product does and for whom, never from fashion.
 
 **Five lines:**
 
@@ -43,17 +41,17 @@ It comes from what the product does and for whom, never from what is in fashion.
 
 **Then stop, for the owner's yes** (`replies.md` §3). A direction changed later redoes everything.
 
-- **Palette and typeface are not chosen here.** Founder-OS `brand-system`, in its Identity mode, decides them, its library of candidates being options to show: it receives the five lines and the approved direction, and its tokens are applied as they come back (`hand-overs.md` §4). Until then every value is provisional.
-- A real brand that exists is kept; the direction is built around it. The name test of `generic-signs.md` §10 is run on the result.
+- **Palette and typeface are not chosen here.** Founder-OS `brand-system` (Identity mode) decides them: it receives the five lines and the approved direction, and its tokens are applied as they come back (`hand-overs.md` §4).
+- An existing brand is kept, the direction built around it. In a work tool the patterns stay familiar (`screen-composition.md` §2). The name test of `generic-signs.md` §10 is run on the result.
 
 ## 4. The order of the passes
 
-In Redesign and in Fix loop the work on the look goes in this order, each pass across the whole screen before the next, because each later pass reads differently once the earlier one is right:
+In Redesign and in Fix loop the look is worked in this order, each pass across the whole screen before the next:
 
 1. **Structure and spacing.** Everything reads differently once grouping and rhythm are right.
 2. **Colour roles.** On the right structure, colour shows what leads.
 3. **Icons.** They take the colour of their text role.
-4. **Copy.** The length of the words decides the size of the type and where it sits.
+4. **Copy.** Its length decides the size of the type and where it sits.
 5. **Type.** Sized on the final words.
 6. **Layout.** Proportions set on the final words and type.
 7. **Details**: corners, borders, states, focus, on a layout that no longer moves.
@@ -65,7 +63,7 @@ In Redesign and in Fix loop the work on the look goes in this order, each pass a
 
 ## Checks for this file
 
-- [ ] Each candidate checked against the design system and the register; what is decided stays.
-- [ ] Signs counted; the work sized by the triage; a screen with none left as it is.
-- [ ] No design system: five lines, no banned word, one direction on one screen, the stop; palette and typeface left to `brand-system` (Identity mode).
+- [ ] Each candidate checked against the design system and the register; what is decided stays; a default applied only where the project has no token or decision.
+- [ ] Signs counted; the work sized by the triage; a screen with none left alone.
+- [ ] The code read first. With no system: five lines, no banned word, one direction on one screen, the stop; palette and typeface left to `brand-system`.
 - [ ] Passes in order, harm first; the screen looked at after each.

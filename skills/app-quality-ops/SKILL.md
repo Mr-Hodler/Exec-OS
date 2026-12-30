@@ -54,8 +54,9 @@ Regole che vincono su tutto:
 - Ambiente: una copia locale dell'app, con dati finti (`pentest-ops/references/local-copy-setup.md` vale uguale), o un altro host che il proprietario conferma come ambiente di prova con i suoi quattro fatti (`pentest-ops/references/scope-and-consent.md`). In produzione solo osservazione passiva, mai scritture di prova.
 - Il kit gira su `kit.config.json` (da `scripts/kit.config.example.json`): URL, host di produzione (`production_hosts`) e host esterni ammessi in sola lettura (`external_hosts`), ruoli, rotte, i tipi di utente, il blocco offline.
 - Strumenti: `playwright` (clic e tocchi veri, desktop e telefono), `axe-core` (accessibilità), installati a una versione fissata e scritta una volta per progetto (`references/scripts-guide.md`). `CHROME=/percorso` usa il Chrome di sistema.
-- Le prove che scrivono o stressano (`monkey.py`, `offline.py`) partono da sole solo se il bersaglio è questa macchina (`localhost`, 127.0.0.0/8, `[::1]`, o un nome i cui indirizzi sono tutti di loopback). Ogni altro host, staging compreso, gira solo con `KIT_ALLOW_HOST=<host esatto>` sul comando stesso (mai esportata), dopo che il proprietario ha confermato per quell'host i quattro fatti di un ambiente di prova; un host elencato in `production_hosts` non si apre mai. In uscita passa solo il bersaglio (più le `GET` verso `external_hosts`): il resto è bloccato ed elencato a fine esecuzione, e una chiamata alla produzione fa fallire la prova (`references/scripts-guide.md`).
+- Le prove che scrivono, stressano o cliccano (`monkey.py`, `offline.py`, e i controlli di mestiere `danger_actions.py`, `forms_check.py`, `overlay_focus.py`, `motion_check.py` con `motion.appear`) partono da sole solo se il bersaglio è questa macchina (`localhost`, 127.0.0.0/8, `[::1]`, o un nome i cui indirizzi sono tutti di loopback). Ogni altro host, staging compreso, gira solo con `KIT_ALLOW_HOST=<host esatto>` sul comando stesso (mai esportata), dopo che il proprietario ha confermato per quell'host i quattro fatti di un ambiente di prova; un host elencato in `production_hosts` non si apre mai. In uscita passa solo il bersaglio (più le `GET` verso `external_hosts`): il resto è bloccato ed elencato a fine esecuzione, e una chiamata alla produzione fa fallire la prova (`references/scripts-guide.md`).
 - Gli script visivi sono in sola lettura e leggono dal config i blocchi del progetto: viewport, temi, lingue, rotte e sessione di ogni ruolo, fixture di stato, token e regole di contesto, coppie di stati, tabella stato e azioni, file dei messaggi, mappa delle rotte, mappa disegno e rotta, le due fonti dei token (`references/scripts-guide.md`, "Config degli script visivi"). Un blocco assente rende quel controllo non eseguito, e lo si scrive nella copertura.
+- I controlli di mestiere leggono i loro blocchi (`danger_actions`, `forms`, `overlays`, `motion`, `tables`) e toccano solo ciò che il config elenca. `danger_actions.py` preme un'azione distruttiva solo se lei o la sua fixture è marcata `"disposable": true`. Ognuno porta la sua prova, `--selftest`, su una pagina col difetto e sulla gemella pulita (`references/craft-checks.md`).
 - Strumenti esterni: la skill può nominarne uno e dire cosa non vede, mai una versione, una data o un prezzo (si leggono al momento, con la data). Uno strumento che manda le schermate a un servizio esterno parte solo col via del proprietario (`references/external-tools.md`).
 - Chi sono i tipi di utente e quali sono i loro compiti reali: chiedilo una volta se non si deduce dall'app.
 
@@ -77,13 +78,14 @@ Regole che vincono su tutto:
 | **Source comparison** | "confronta le due fonti dei token" | Due fonti in forma comune: solo da una parte, valore diverso, nome diverso stesso valore. Una lista, mai una correzione. `references/design-system-conformance.md`. |
 | **Visual review** | "revisione visiva", "guarda ogni schermata" | Ogni schermata, desktop e telefono, guardata da un modello con visione contro una checklist unica, sì o no per voce. Senza, il giro non è chiuso. `references/visual-review.md`. |
 | **Design parity** | "parità col design", "è come il canvas?" | Disegno e rotta affiancati alla stessa misura; differenze di struttura, gerarchia, testi e stati. Non un diff di pixel. `references/design-parity.md`. |
+| **Craft checks** | "azioni pericolose", "il modulo perde i dati?", "animazioni e movimento ridotto", "numeri in tabella", "focus nelle finestre" | Le regole di mestiere misurate con clic e tasti veri: un'azione distruttiva non agisce subito e non si conferma con Enter; un invio fallito tiene i valori e lega l'errore al campo; durate, `all`, layout e movimento ridotto; cifre allineate e tabellari; il focus dentro una finestra e di ritorno. `references/craft-checks.md`. |
 | **Coverage & states** | "abbiamo coperto tutto?", "tutti i ruoli", "stati vuoti e varianti" | Rotte per ruolo coperte su dichiarate, mappa delle rotte, fixture di stato, azioni mostrate contro lo stato, contatori. `references/coverage-and-states.md`. |
 | **Texts & languages** | "le traduzioni", "chiavi mancanti" | Chiavi mancanti, vuote, non tradotte, segnaposto diversi, glossario; il giro visivo in ogni lingua. `references/texts-and-languages.md`. |
 | **Resilience (break-it)** | "prova a romperlo", "monkey test" | Clic a caso ripetibili, input assurdi, due utenti, azioni premature, rete che cade. `references/resilience.md`. |
 | **Customer feedback** | "i problemi dei clienti", "dai ticket" | Trasforma ticket, recensioni e feedback in prove ripetibili, e chiude il cerchio. `references/customer-feedback.md`. |
 | **Improvements** | "come la miglioro" | Raccoglie tutto in una lista di miglioramenti concreti, prioritizzati. `references/improvements.md`. |
 
-Se non sai da dove partire: GUI & usability sui compiti principali, poi i bordi (offline, device, formati), poi performance, poi la lista miglioramenti. Per un giro sull'interfaccia: Coverage & states, poi Visual checks e Design system, poi Visual review, e si chiude col criterio.
+Se non sai da dove partire: GUI & usability sui compiti principali, poi i bordi (offline, device, formati), poi performance, poi la lista miglioramenti. Per un giro sull'interfaccia: Coverage & states, poi Visual checks, Design system e Craft checks, poi Visual review, e si chiude col criterio.
 
 ---
 
@@ -100,6 +102,11 @@ Ogni riga di un reference che dice "si controlla" ha uno script che lo fa. Stamp
 | `state_pairs.py` | Stati distinguibili, anche senza i colori |
 | `token_sources.py` | Due fonti di token a confronto |
 | `shown_logic.py` | Azioni mostrate contro lo stato, contatori contro il seme |
+| `danger_actions.py` | Azioni pericolose: conferma o annulla, focus, nome, Enter, Escape, messaggio dopo |
+| `forms_check.py` | Moduli: etichette, incolla, valori tenuti dopo un invio fallito, errore legato al campo, focus |
+| `overlay_focus.py` | Finestre e menu: focus dentro, tenuto, Escape, ritorno |
+| `motion_check.py` | Durate, `all`, layout, animazioni senza fine, movimento ridotto |
+| `table_numbers.py` | Cifre allineate e tabellari, intestazioni vere, lo stesso valore in due viste |
 | `route_coverage.py` | Rotte reali, mappa, config; rotte per ruolo coperte |
 | `i18n_keys.py` | File dei messaggi e glossario |
 | `visual_review.py` | Le schermate da guardare e la prova che sono state guardate |
@@ -140,7 +147,7 @@ Un giro è completo con la passata automatica completa, la revisione visiva di o
 - **engineering-report**: quando aggiorni il dossier, il modo H (security review) tira dentro security-audit-ops; app-quality-ops si offre allo stesso modo per la parte prodotto, ma siccome esercita l'app vera parte solo con il tuo via (copia di prova). Emette lo stesso `security-findings.json` e una sezione pronta da incastonare, oppure il suo report da sola. Vedi `references/engineering-report-bridge.md`, `references/evidence-and-retention.md`.
 - **Le altre due di sicurezza**: di base le quattro fanno un report solo; app-quality-ops è quella che più spesso gira da sola, per product, marketing, support e customer success.
 - **pentest-ops**: condivide il kit e la copia di prova; là gli attacchi, qui l'uso.
-- **ux-ui-design-ops**: chiama questa skill come misuratore del suo ciclo di correzione, senza copiarne gli script. Qui arrivano i suoi criteri di accettazione; da qui escono i difetti e il registro dei giri.
+- **ux-ui-design-ops**: chiama questa skill come misuratore del suo ciclo di correzione, senza copiarne gli script. Qui arrivano i suoi criteri di accettazione; da qui escono i difetti e il registro dei giri. Le sue regole di mestiere che un browser sa misurare (azioni pericolose, moduli, movimento, tabelle, finestre) hanno qui i loro script; il resto resta da guardare, e ogni script dice cosa non vede.
 
 ---
 
@@ -157,6 +164,7 @@ Un giro è completo con la passata automatica completa, la revisione visiva di o
   - `giro <n> del <data>: Critico · Alto · Medio · Basso`, col confronto col giro precedente, e `chiuso: sì/no (<motivo>)`.
 - Ogni controllo non eseguito (un blocco assente nel config, un ruolo senza sessione, una fixture non producibile) è nella copertura, non taciuto.
 - Nessuna versione, data o prezzo di uno strumento scritti a memoria; nessuna schermata mandata a un servizio esterno senza il via del proprietario.
+- Controlli di mestiere: ogni azione pericolosa, modulo e finestra elencati nel config è stato provato o è nella copertura con il perché; i due casi Alti di base (un'azione che agisce subito senza via di ritorno, un modulo che perde quello che era scritto) non si declassano senza motivo scritto.
 - Nessuna correzione applicata: divergenze e differenze sono elenchi.
 - Niente dati di prova in produzione. Niente trattini lunghi, niente URL nudi.
 
@@ -181,6 +189,7 @@ Di questa skill:
 - `references/design-system-conformance.md` - token calcolati, regole di contesto, coppie di stati, confronto tra due fonti.
 - `references/visual-review.md` - la checklist unica e le regole della revisione di ogni schermata.
 - `references/design-parity.md` - disegno e rotta affiancati, le quattro domande.
+- `references/craft-checks.md` - azioni pericolose, moduli, finestre e focus, movimento, numeri e tabelle: cosa misura ogni script, cosa non vede, la sua prova.
 - `references/coverage-and-states.md` - rotte per ruolo, mappa delle rotte, fixture di stato, logica mostrata, contatori.
 - `references/texts-and-languages.md` - chiavi dei messaggi, giro visivo in ogni lingua, glossario.
 - `references/closing-criterion.md` - giro completo, due giri puliti, rapporto datato, baseline.

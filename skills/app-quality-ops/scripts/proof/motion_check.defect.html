@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 24px; } button { font: inherit; padding: 6px 14px; }
+  /* Planted, one per finding of motion_check.py. */
+  #save { transition: all .6s; }                                        /* "all", and over the ceiling */
+  .link { display: inline-block; width: 120px; transition: width .2s; } /* a layout property */
+  .link:hover { width: 160px; }
+  .badge { animation: pulse 1s infinite; }                              /* without end, and nothing is in progress */
+  @keyframes pulse { 50% { opacity: .4; } }
+  .bar { display: block; width: 200px; background: #0a5cff; animation: grow .45s both; }   /* keyframes on a layout property, and over the ceiling */
+  @keyframes grow { from { height: 0; } to { height: 12px; } }
+  #panel { position: fixed; top: 0; right: 0; width: 300px; height: 100%; background: #eee; padding: 16px; box-sizing: border-box; transform: translateX(100%); transition: transform .4s; }
+  #panel.open { transform: none; }                                      /* over the ceiling, and it still slides with reduced motion */
+  #toast { visibility: hidden; opacity: 0; transition: opacity .15s; } #toast.on { visibility: visible; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { #toast { display: none; } } /* the motion is removed, and the feedback with it */
+</style></head><body>
+<main><h1>Settings</h1>
+<p><button type="button" id="save">Save changes</button> <a class="link" href="#more">More options</a> <span class="badge">New</span></p>
+<span class="bar"></span>
+<p><button type="button" id="open-panel">Details</button></p>
+<p id="toast" role="status">Changes saved.</p></main>
+<aside id="panel" aria-label="Details"><h2>Details</h2><p>Last change today.</p></aside>
+<script>
+document.getElementById('save').addEventListener('click', () => document.getElementById('toast').classList.add('on'));
+document.getElementById('open-panel').addEventListener('click', () => document.getElementById('panel').classList.add('open'));
+</script></body></html>

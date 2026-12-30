@@ -1,6 +1,6 @@
 # Rete di sicurezza: i documenti
 
-Cinque documenti accompagnano il modo Safety net. Stanno accanto al progetto, nel posto che il proprietario indica, e si **aggiornano sul posto**: un file per documento, mai una copia nuova per fase. Nessuno porta un segreto, un dato vero o un indirizzo privato (regola 3 di `safety-net-rules.md`), e l'elenco dei difetti non entra in un repository la cui visibilità non è stata letta come privata (`standards/safe-operation.md`). Il report comune (`report-format.md`) e il pacchetto di prova (`evidence-and-retention.md`) restano quelli della skill.
+Cinque documenti accompagnano il modo Safety net, più il README del progetto e il messaggio di fine fase. Stanno accanto al progetto, nel posto che il proprietario indica, e si **aggiornano sul posto**: un file per documento, mai una copia nuova per fase. Nessuno porta un segreto, un dato vero o un indirizzo privato (regola 3 di `safety-net-rules.md`), e l'elenco dei difetti non entra in un repository la cui visibilità non è stata letta come privata (`standards/safe-operation.md`). Il report comune (`report-format.md`) e il pacchetto di prova (`evidence-and-retention.md`) restano quelli della skill.
 
 ## 1. Il piano
 
@@ -11,7 +11,7 @@ Una pagina. In testa cosa è coperto e cosa no, per area e per ruolo:
 | Calcoli | coperto | non applicabile | non applicabile | due regole da confermare |
 | Permessi | coperto | scoperto | coperto | |
 
-Ogni cella è una parola: coperto, parziale, scoperto, non applicabile. Sotto la tabella: i rischi per gravità, le prove proposte per fase, le modifiche all'app da approvare, gli strumenti da aggiungere.
+Ogni cella è una parola: coperto, parziale, scoperto, non applicabile. Sotto la tabella: i rischi per gravità, le prove proposte per fase, le formule e le regole trovate nel codice in parole semplici, le modifiche all'app da approvare, gli strumenti da aggiungere.
 
 ## 2. Il registro delle prove
 
@@ -47,15 +47,20 @@ La legge chi non scrive codice. Quattro titoli, parole semplici:
 - **Cosa non copre**: aree, ruoli e casi rimasti fuori, e perché.
 - **Cosa serve da te**: le regole da confermare, i sì richiesti.
 
-In fondo: il comando per lanciare le prove e le righe contate. Niente sigle interne, niente nomi di host privati, niente dati. Il testo passa da `scripts/safety_net_guard.py text` prima di essere pubblicato.
+In fondo: i comandi per lanciare le prove, gli stessi del README, e le righe contate (`safety-net-counted-lines.md`). Niente sigle interne, niente nomi di host privati, niente dati. Il testo passa da `scripts/safety_net_guard.py text` prima di essere pubblicato.
+
+## Il README del progetto
+
+A ogni fase il README del prodotto riceve i comandi per lanciare le prove: tutte, una sola area, quelle nel browser, e cosa serve prima (il database di prova, le variabili, i dati generati). È una modifica alla documentazione del repository del prodotto, dentro la pull request della fase. I comandi sono quelli lanciati davvero in quella fase: un comando non provato non si scrive.
 
 ## Il messaggio al proprietario
 
-A fine fase, sotto le dieci righe, in quest'ordine:
+A fine fase, in poche righe (sotto le dieci), in quest'ordine:
 
 1. **L'esito**, in una frase: cosa è protetto da oggi.
-2. **Cosa è stato trovato**: i difetti per gravità, il primo detto in parole.
-3. **Cosa serve da lui**: le domande, il sì alla pull request, il sì alla fase dopo.
+2. **I difetti trovati**, per gravità, il primo detto in parole. "Nessuno" si scrive.
+3. **Cosa resta scoperto**: aree, ruoli e casi fuori dalla fase, e i buchi dichiarati.
+4. **Cosa deve decidere**: le domande, il sì alla pull request e alla fase dopo; con la fase 2 anche il controllo da rendere obbligatorio, con durata e minuti della pipeline.
 
 Niente codici interni, nessun elenco di tutto il lavoro fatto. I dettagli stanno nei documenti.
 
@@ -70,4 +75,4 @@ Niente codici interni, nessun elenco di tutto il lavoro fatto. I dettagli stanno
 
 ## Consegna
 
-I cinque documenti aggiornati e coerenti tra loro (ogni difetto e ogni domanda del registro esiste nel suo elenco), il messaggio al proprietario, le righe contate di `safety-net-rules.md`.
+I cinque documenti aggiornati e coerenti tra loro (ogni difetto e ogni domanda del registro esiste nel suo elenco), il README con i comandi, il messaggio al proprietario, le righe contate di `safety-net-counted-lines.md`.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Contact</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 24px; } form p { margin: 0 0 14px; } label { display: block; } input { font: inherit; padding: 4px; width: 280px; }
+  .hint { color: #555; font-size: 14px; margin: 2px 0 0; display: block; } .err { color: #b00020; margin: 2px 0 0; display: block; } button { font: inherit; padding: 6px 14px; }
+</style></head><body>
+<!-- Proof page of forms_check.py, the clean twin: every field labelled and typed, paste allowed, the submit control
+     never disabled, and a failed submit keeps every value, marks each invalid field, ties its error to it and moves
+     the focus to the first one. -->
+<main><h1>Contact</h1>
+<form id="contact" novalidate>
+  <p><label for="name">Name</label><input id="name" name="name" autocomplete="name"></p>
+  <p><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-hint"><span class="hint" id="email-hint">For example name@example.test</span><span class="err" id="email-error" hidden></span></p>
+  <p><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel"></p>
+  <p><label for="code">One-time code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code"><span class="err" id="code-error" hidden></span></p>
+  <p><button type="submit">Send</button></p></form></main>
+<script>
+const f = document.getElementById('contact');
+const rules = { email: v => /^\S+@\S+\.\S+$/.test(v) ? '' : 'Enter an email address like name@example.test', code: v => /^\d{6}$/.test(v) ? '' : 'Enter the six digits of the code' };
+const check = name => { const el = f[name], msg = rules[name](el.value.trim()), box = document.getElementById(name + '-error'), hint = name === 'email' ? 'email-hint ' : '';
+  box.textContent = msg; box.hidden = !msg;
+  if (msg) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', hint + name + '-error'); }
+  else { el.removeAttribute('aria-invalid'); hint ? el.setAttribute('aria-describedby', 'email-hint') : el.removeAttribute('aria-describedby'); }
+  return !msg; };
+f.addEventListener('submit', e => { e.preventDefault(); const bad = Object.keys(rules).filter(n => !check(n)); if (bad.length) f[bad[0]].focus(); });
+for (const n of Object.keys(rules)) f[n].addEventListener('input', () => { if (f[n].hasAttribute('aria-invalid')) check(n); });
+</script></body></html>

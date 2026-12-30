@@ -9,8 +9,8 @@ The scope is what was asked. A question about one control gets an answer about t
 ## 2. The order of work
 
 1. **Frame**: the sources and their order, the decisions register, the roles, the screens in scope.
-2. **Look at every screen in scope, desktop and phone, before reading the code.** The eye sees first what a person sees first.
-3. **Check each candidate against the decisions register** (`divergences.md` §1). A recorded decision is not reopened.
+2. **Look at every screen in scope, desktop and phone, before reading the code.**
+3. **Check each candidate against the decisions register** (`divergences.md` §1). A recorded decision is not reopened; a decided value that differs from a default of this skill is a proposal, never a problem (`system-proposals.md` §3).
 4. **Look for the common cause.** One wrong base rule can look like dozens of separate defects: it is one problem, with its list of places.
 5. **Order by harm** (section 4).
 
@@ -54,14 +54,14 @@ The id is for the file. A message to the owner names the screen and the harm in 
 ## 6. Grids, used and not restated
 
 - The ten items of the visual review of `app-quality-ops` (`app-quality-ops/references/visual-review.md`): each answered yes or no on each image.
-- The rules of this skill: `screen-composition.md`, `interaction-rules.md`, `interface-copy.md`, `accessibility-and-speed.md`, and the craft file of each thing the screen holds.
+- The rules of this skill: `screen-composition.md`, `interaction-rules.md`, `interface-copy.md`, `accessibility-and-speed.md`, and the craft file of each thing the screen holds (`routing.md`). A built site or landing page: `site-check.md`. A native screen: `native-apps.md`.
 - `design:design-critique` as a grid. The signs of `generic-signs.md`, each checked against the design system and the register first (`direction-and-passes.md` §1).
 
-**"Looked at" means the image was opened and each item answered.** An image saved and not opened is not in the count of screens looked at.
+**"Looked at" means the image was opened and each item answered.**
 
 ## 7. Green is not a verdict
 
-With every automatic test green, a page can still show squeezed rows, uneven spacing, a number on top of a name, a title covered on the phone. A review never closes on scripts alone, and never on a sample of screens.
+With every automatic test green, a page can still show squeezed rows, uneven spacing, a number on top of a name, a title covered on the phone. A review never closes on scripts alone (each craft file says what its check cannot see), and never on a sample of screens.
 
 ## 8. The verdict
 
@@ -77,8 +77,6 @@ One of three words: `ready`, `ready with reservations` (named), `not ready`; wit
 ## Checks for this file
 
 - [ ] Scope as asked; every screen in scope looked at, desktop and phone, before the code.
-- [ ] Each problem checked against the decisions register; common causes merged.
-- [ ] Each problem with image, harm, cause, fix and one status word.
-- [ ] The reply says what it judged from: images, the running application, the measurer.
-- [ ] What could not be judged is listed, never called verified.
+- [ ] Each problem checked against the register, common causes merged, with image, harm, cause, fix and one status word.
+- [ ] The reply says what it judged from; what could not be judged is listed, never verified.
 - [ ] Verdict in one of three words, with the counted closing line.

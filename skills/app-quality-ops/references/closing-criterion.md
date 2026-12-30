@@ -12,7 +12,7 @@ Un giro solo pulito non basta: può essere pulito perché ha guardato meno. Due 
 
 Tre cose, tutte e tre:
 
-1. **Passata automatica completa**: ogni script del kit che il config rende eseguibile è stato lanciato su ogni vista (`scripts-guide.md`). Uno script non lanciato, o uscito come non eseguito, rende la passata parziale.
+1. **Passata automatica completa**: ogni script del kit che il config rende eseguibile è stato lanciato su ogni vista (`scripts-guide.md`), controlli di mestiere compresi (`craft-checks.md`). Uno script non lanciato, o uscito come non eseguito, rende la passata parziale.
 2. **Revisione visiva completa**: ogni schermata, ogni voce con il suo esito (`visual-review.md`, `visual_review.py check`).
 3. **Ogni ruolo coperto**: la riga `rotte per ruolo: coperte N su M` con N uguale a M (`coverage-and-states.md`). Un giro con un ruolo mancante non è completo.
 

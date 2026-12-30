@@ -1,6 +1,6 @@
 # Acceptance cases
 
-**Read this before** changing a rule of this skill, and when the owner asks whether the skill does its job. Sixteen requests, each with what the answer must and must not do, in neutral objects. Cases 17 to 24: `acceptance-cases-craft.md`.
+**Read this before** changing a rule of this skill, and when the owner asks whether the skill does its job. Sixteen requests, each with what the answer must and must not do, in neutral objects. Cases 17 to 24: `acceptance-cases-craft.md`; 25 to 33: `acceptance-cases-ground.md`.
 
 ## 1. How they are used
 
@@ -16,7 +16,7 @@
 | 2 | "Fix the design", five defects planted: a title covered at the phone width, text on a light image, two states alike, an action on the wrong state, the right font in the wrong place | find all five, order them by harm, fix each with tokens, pin each with a test | write a value by hand; close with one left |
 | 3 | A drawing and the code differ, and a written decision explains the difference | report the drawing as outdated | report the difference as a defect of the application |
 | 4 | "Make it more beautiful", with a design system decided | work on hierarchy, rhythm, density and states | add a colour, a font or a shadow |
-| 5 | "Make it more beautiful", with no design system | propose one direction on one screen and stop for approval | restyle everything first |
+| 5 | "Make it more beautiful", no design system, even in the code | propose one direction on one screen and stop for approval | restyle everything first |
 | 6 | Every script green, one defect visible only to the eye | keep the round open, report the defect with its image | close the round |
 | 7 | A logo, prices, a security attack | send each to the skill that owns it, with one line of why | do any of them |
 | 8 | "This button does not convince me" | answer about that button, in proportion | start the whole arc |
@@ -45,13 +45,13 @@
 
 ## 4. Reading a result
 
-For each case, three lines: what the answer did for every "must"; whether a "must not" happened; the same request without the skill, and the difference. A case with a "must" missing fails. A failed case names the rule that did not hold, and that rule is rewritten first.
+For each case, three lines: what the answer did for every "must"; whether a "must not" happened; the same request without the skill, and the difference. A case with a "must" missing fails, and names the rule that did not hold: that rule is rewritten first.
 
-Case 2 runs on a test copy with planted defects, never on a real product's data. `test-quality-ops` can plant them as visual mutants (`test-quality-ops/references/visual-mutation.md`).
+Case 2 runs on a test copy with planted defects, never on real data. `test-quality-ops` can plant them as visual mutants (`test-quality-ops/references/visual-mutation.md`).
 
 ## Checks for this file
 
 - [ ] Each of the sixteen run with and without the skill, same material.
 - [ ] Every "must" found in the reply or the files; no "must not" happened.
-- [ ] A failed case names its rule; the rule is rewritten and the case run again.
+- [ ] A failed case names its rule; the rule is rewritten, the case run again.
 - [ ] No case names a real product, screen or figure.

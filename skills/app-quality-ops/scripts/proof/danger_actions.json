@@ -1,0 +1,540 @@
+{
+ "config": {
+  "routes": [
+   "danger_actions.html"
+  ],
+  "danger_actions": {
+   "message": {
+    "selector": "[role=status]",
+    "text": "deleted|archived"
+   },
+   "actions": [
+    {
+     "name": "row now",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=now] [data-do]",
+     "object": "[data-row=now]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true
+    },
+    {
+     "name": "row focus",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=focus] [data-do]",
+     "object": "[data-row=focus]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true
+    },
+    {
+     "name": "row enter",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=enter] [data-do]",
+     "object": "[data-row=enter]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true,
+     "type_to_confirm": {
+      "field": "#typed",
+      "text": "report"
+     }
+    },
+    {
+     "name": "row bare",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=bare] [data-do]",
+     "object": "[data-row=bare]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true
+    },
+    {
+     "name": "row esc",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=esc] [data-do]",
+     "object": "[data-row=esc]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true
+    },
+    {
+     "name": "row cancel",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=cancel] [data-do]",
+     "object": "[data-row=cancel]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true
+    },
+    {
+     "name": "row silent",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=silent] [data-do]",
+     "object": "[data-row=silent]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true
+    },
+    {
+     "name": "row word",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=word] [data-do]",
+     "object": "[data-row=word]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true
+    },
+    {
+     "name": "row native",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=native] [data-do]",
+     "object": "[data-row=native]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true
+    },
+    {
+     "name": "row typed",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=typed] [data-do]",
+     "object": "[data-row=typed]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true,
+     "type_to_confirm": {
+      "field": "#typed",
+      "text": "report"
+     }
+    },
+    {
+     "name": "row archive",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=archive] [data-do]",
+     "object": "[data-row=archive]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true,
+     "irreversible": false,
+     "undo": {
+      "name": "Undo"
+     }
+    },
+    {
+     "name": "row undo",
+     "route": "danger_actions.html",
+     "trigger": "[data-row=undo] [data-do]",
+     "object": "[data-row=undo]",
+     "word": "Delete",
+     "destructive": "#go, #plain-go",
+     "cancel": "#keep, #plain-keep",
+     "disposable": true,
+     "irreversible": false,
+     "undo": {
+      "name": "Undo"
+     }
+    }
+   ]
+  }
+ },
+ "expect": [
+  "row now: acts at once, with no confirmation and no undo in sight ([data-row=now] is gone from the page; a write left the page: DELETE /api/items/now) [High by default]",
+  "row focus: the confirmation opens with the focus on the destructive control 'Delete report'",
+  "row focus: Enter, pressed as the confirmation opens, confirms the action",
+  "row enter: Enter, pressed as the confirmation opens, confirms the action",
+  "row bare: the destructive control says a bare 'OK'",
+  "row esc: the confirmation opens and the focus stays outside it",
+  "row esc: Escape does not close the confirmation",
+  "row cancel: the safe control 'Keep report' does not close the confirmation",
+  "row silent: after confirming, the page does not say what happened",
+  "look desktop visitor danger_actions.html: row word: the destructive control says 'Proceed', without the action word 'Delete'",
+  "row native: the confirmation is the browser's own confirm dialog",
+  "row typed: the destructive control acts before the confirming text is typed",
+  "row archive: acts at once, with no confirmation and no undo in sight",
+  "row undo: the undo does not bring it back on the page"
+ ],
+ "clean_ok": [
+  "row now: asks before acting",
+  "row now: the confirmation opens with the focus on",
+  "row now: the destructive control says 'Delete report'",
+  "row now: Enter, pressed as the confirmation opens, does not confirm it",
+  "row now: Escape closes the confirmation and nothing is changed",
+  "row now: the safe control 'Keep report' closes the confirmation and nothing is changed",
+  "row now: after confirming, the page says what happened",
+  "row typed: the destructive control does not act before the confirming text is typed",
+  "row archive: acts at once and offers an undo",
+  "row archive: the undo brings it back on the page"
+ ],
+ "tail": 4,
+ "refusals": [
+  {
+   "name": "a host listed in production_hosts",
+   "set": {
+    "production_hosts": [
+     "127.0.0.1"
+    ]
+   },
+   "expect": "is listed in production_hosts in the kit config"
+  },
+  {
+   "name": "an address that is not this machine",
+   "set": {
+    "app_url": "http://192.0.2.10/",
+    "api_url": "http://192.0.2.10"
+   },
+   "expect": "is an address that is not this machine"
+  },
+  {
+   "name": "no action marked disposable",
+   "drop": "disposable",
+   "expect": "not checked: nothing was pressed"
+  },
+  {
+   "name": "every item names a viewport the config does not have",
+   "set": {
+    "danger_actions": {
+     "message": {
+      "selector": "[role=status]",
+      "text": "deleted|archived"
+     },
+     "actions": [
+      {
+       "name": "row now",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=now] [data-do]",
+       "object": "[data-row=now]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row focus",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=focus] [data-do]",
+       "object": "[data-row=focus]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row enter",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=enter] [data-do]",
+       "object": "[data-row=enter]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "type_to_confirm": {
+        "field": "#typed",
+        "text": "report"
+       },
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row bare",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=bare] [data-do]",
+       "object": "[data-row=bare]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row esc",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=esc] [data-do]",
+       "object": "[data-row=esc]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row cancel",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=cancel] [data-do]",
+       "object": "[data-row=cancel]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row silent",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=silent] [data-do]",
+       "object": "[data-row=silent]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row word",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=word] [data-do]",
+       "object": "[data-row=word]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row native",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=native] [data-do]",
+       "object": "[data-row=native]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row typed",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=typed] [data-do]",
+       "object": "[data-row=typed]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "type_to_confirm": {
+        "field": "#typed",
+        "text": "report"
+       },
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row archive",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=archive] [data-do]",
+       "object": "[data-row=archive]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "irreversible": false,
+       "undo": {
+        "name": "Undo"
+       },
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "row undo",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=undo] [data-do]",
+       "object": "[data-row=undo]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": true,
+       "irreversible": false,
+       "undo": {
+        "name": "Undo"
+       },
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "were never opened"
+  },
+  {
+   "name": "disposable written as a string",
+   "set": {
+    "danger_actions": {
+     "message": {
+      "selector": "[role=status]",
+      "text": "deleted|archived"
+     },
+     "actions": [
+      {
+       "name": "row now",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=now] [data-do]",
+       "object": "[data-row=now]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false"
+      },
+      {
+       "name": "row focus",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=focus] [data-do]",
+       "object": "[data-row=focus]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false"
+      },
+      {
+       "name": "row enter",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=enter] [data-do]",
+       "object": "[data-row=enter]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false",
+       "type_to_confirm": {
+        "field": "#typed",
+        "text": "report"
+       }
+      },
+      {
+       "name": "row bare",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=bare] [data-do]",
+       "object": "[data-row=bare]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false"
+      },
+      {
+       "name": "row esc",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=esc] [data-do]",
+       "object": "[data-row=esc]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false"
+      },
+      {
+       "name": "row cancel",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=cancel] [data-do]",
+       "object": "[data-row=cancel]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false"
+      },
+      {
+       "name": "row silent",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=silent] [data-do]",
+       "object": "[data-row=silent]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false"
+      },
+      {
+       "name": "row word",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=word] [data-do]",
+       "object": "[data-row=word]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false"
+      },
+      {
+       "name": "row native",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=native] [data-do]",
+       "object": "[data-row=native]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false"
+      },
+      {
+       "name": "row typed",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=typed] [data-do]",
+       "object": "[data-row=typed]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false",
+       "type_to_confirm": {
+        "field": "#typed",
+        "text": "report"
+       }
+      },
+      {
+       "name": "row archive",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=archive] [data-do]",
+       "object": "[data-row=archive]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false",
+       "irreversible": false,
+       "undo": {
+        "name": "Undo"
+       }
+      },
+      {
+       "name": "row undo",
+       "route": "danger_actions.html",
+       "trigger": "[data-row=undo] [data-do]",
+       "object": "[data-row=undo]",
+       "word": "Delete",
+       "destructive": "#go, #plain-go",
+       "cancel": "#keep, #plain-keep",
+       "disposable": "false",
+       "irreversible": false,
+       "undo": {
+        "name": "Undo"
+       }
+      }
+     ]
+    }
+   },
+   "expect": "not checked: nothing was pressed"
+  }
+ ]
+}

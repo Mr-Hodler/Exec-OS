@@ -1,6 +1,6 @@
 # Hierarchy, spacing and layout: the method
 
-**Read this before** composing or restyling a screen, and before naming hierarchy, rhythm or density as the cause in Redesign (`redesign.md` §1). Those words are the diagnosis; this is how to act on it. A value given here is a default, for where the project has no token (`design-system-rules.md` §7).
+**Read this before** composing or restyling a screen, and before naming hierarchy, rhythm or density as the cause in Redesign (`redesign.md` §1). A value given here is a default, for where the project has no token (`design-system-rules.md` §7).
 
 ## 1. Hierarchy, in five steps
 
@@ -26,7 +26,7 @@
 | **More space above a heading than below it.** A heading belongs to what follows | each heading measured against both neighbours |
 | **Same thing, same measure.** The rows of a list share one height, sibling cards one padding | siblings compared |
 | **Aligned edges and columns.** Text starts on a few shared lines, icons sit in one column, numbers as `tables-and-charts.md` §1 | a line drawn at each starting edge: the lines counted, fewer than before |
-| **No nudge by eye.** A value moved to hide a symptom leaves the cause in place | one-off offsets searched |
+| **No silent nudge by eye.** A value moved to hide a symptom leaves the cause in place. An optical correction is legitimate when declared: named, with its reason, in the component | one-off offsets searched: each declared, or removed |
 
 ## 3. Density, chosen per surface
 
@@ -58,9 +58,8 @@ One of these that the design system decided stays (`direction-and-passes.md` §1
 ## Checks for this file
 
 - [ ] The winner named in one line; at most four levels; one primary action per view.
-- [ ] Squint, swap and greyscale done on the image, at every declared width.
-- [ ] Highlighted elements counted before and after.
-- [ ] Every spacing value on the scale; tighter inside groups; more space above a heading than below.
-- [ ] Starting edges counted; siblings share their measures.
+- [ ] Squint, swap and greyscale done on the image, at every declared width; highlighted elements counted before and after.
+- [ ] Every spacing value on the scale; tighter inside groups than between; starting edges counted; siblings share their measures.
 - [ ] Density named for the surface, never under the target sizes.
-- [ ] No nested cards, decorative stripes or frames left, unless the design system decided them.
+- [ ] No nested cards, decorative stripes or frames left; each optical correction declared.
+- [ ] A default of this file applied only where the project has no token or decision.

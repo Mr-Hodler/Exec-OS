@@ -1,0 +1,142 @@
+{
+ "config": {
+  "routes": [
+   "forms_check.html"
+  ],
+  "forms": {
+   "list": [
+    {
+     "name": "contact",
+     "route": "forms_check.html",
+     "form": "#contact",
+     "submit": {
+      "name": "Send"
+     },
+     "fields": [
+      {
+       "field": "#name",
+       "value": "Person A",
+       "autocomplete": "name"
+      },
+      {
+       "field": "#email",
+       "value": "person.a@example.test",
+       "invalid": "not-an-email",
+       "type": "email",
+       "autocomplete": "email",
+       "paste": true
+      },
+      {
+       "field": "#phone",
+       "value": "+41 91 000 00 00",
+       "type": "tel",
+       "autocomplete": "tel"
+      },
+      {
+       "field": "#code",
+       "value": "123456",
+       "invalid": "",
+       "inputmode": "numeric",
+       "autocomplete": "one-time-code",
+       "paste": true
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "expect": [
+  "form contact: field #email: type is 'text', the config expects 'email'",
+  "form contact: field #email: autocomplete is 'absent', the config expects 'email'",
+  "form contact: field #phone: no programmatic label: it is named by a placeholder only",
+  "form contact: the submit control is disabled before anything is typed",
+  "form contact: field #code: paste is blocked",
+  "form contact: field #name: lost what was typed: sent with the invalid values, 'Person A' is gone [High by default]",
+  "form contact: field #phone: lost what was typed",
+  "form contact: field #email: sent with the invalid values, aria-invalid is not set on the invalid field",
+  "form contact: field #email: an error shows near the field ('Enter an email address like name@example.test') but is not tied to it",
+  "form contact: field #code: sent with the invalid values, aria-invalid is not set on the invalid field",
+  "form contact: field #code: sent with the invalid values, no error shows near the field",
+  "form contact: after the failed submit the focus is on nothing (the page body), not on the first invalid field (#email)"
+ ],
+ "clean_ok": [
+  "field #email: labelled 'Email', type 'email', autocomplete 'email'",
+  "the submit control is not disabled before anything is typed",
+  "field #code: paste is allowed",
+  "field #name: sent with the invalid values, it still holds what was typed",
+  "field #email: sent with the invalid values, aria-invalid is set",
+  "field #email: the error 'Enter an email address like name@example.test' is tied to the field by aria-describedby",
+  "field #code: the error 'Enter the six digits of the code' is tied to the field",
+  "after the failed submit the focus is on the first invalid field"
+ ],
+ "tail": 4,
+ "refusals": [
+  {
+   "name": "a host listed in production_hosts",
+   "set": {
+    "production_hosts": [
+     "127.0.0.1"
+    ]
+   },
+   "expect": "is listed in production_hosts in the kit config"
+  },
+  {
+   "name": "an address that is not this machine",
+   "set": {
+    "app_url": "http://192.0.2.10/",
+    "api_url": "http://192.0.2.10"
+   },
+   "expect": "is an address that is not this machine"
+  },
+  {
+   "name": "every item names a viewport the config does not have",
+   "set": {
+    "forms": {
+     "list": [
+      {
+       "name": "contact",
+       "route": "forms_check.html",
+       "form": "#contact",
+       "submit": {
+        "name": "Send"
+       },
+       "fields": [
+        {
+         "field": "#name",
+         "value": "Person A",
+         "autocomplete": "name"
+        },
+        {
+         "field": "#email",
+         "value": "person.a@example.test",
+         "invalid": "not-an-email",
+         "type": "email",
+         "autocomplete": "email",
+         "paste": true
+        },
+        {
+         "field": "#phone",
+         "value": "+41 91 000 00 00",
+         "type": "tel",
+         "autocomplete": "tel"
+        },
+        {
+         "field": "#code",
+         "value": "123456",
+         "invalid": "",
+         "inputmode": "numeric",
+         "autocomplete": "one-time-code",
+         "paste": true
+        }
+       ],
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "were never opened"
+  }
+ ]
+}

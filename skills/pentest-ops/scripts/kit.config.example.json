@@ -20,7 +20,7 @@
     "method": "PUT",
     "path": "/api/items/{id}",
     "body": { "title": "{{VALUE}}" },
-    "legit_ids": ["A123", "anna.rossi@example.test", "Lugano (TI)"],
+    "legit_ids": ["A123", "person.a@example.test", "Lugano (TI)"],
     "max_body_bytes": 204800
   },
   "seed_writes": [
@@ -57,7 +57,8 @@
     "#list": [
       { "name": "empty", "route": "#list?fixture=empty" },
       { "name": "many rows", "route": "#list?fixture=many" },
-      { "name": "error", "route": "#list", "setup_js": "() => localStorage.setItem('fixture', 'error')", "teardown_js": "() => localStorage.removeItem('fixture')" }
+      { "name": "error", "route": "#list", "setup_js": "() => localStorage.setItem('fixture', 'error')", "teardown_js": "() => localStorage.removeItem('fixture')" },
+      { "name": "one draft", "route": "#list?fixture=one-draft", "disposable": true }
     ]
   },
   "page_types": { "#detail": "detail", "#list*": "list" },
@@ -88,6 +89,44 @@
     "views": [{ "route": "#detail", "state": "draft", "scope": "main" }, { "route": "#list", "each": "[data-item]", "state_attr": "data-state" }],
     "counters": [{ "route": "#list", "selector": ".count", "seed": { "file": "seed.json", "path": "items", "where": { "state": "draft" } } }],
     "aria_dir": ""
+  },
+  "danger_actions": {
+    "confirm": "dialog[open], [role=dialog], [role=alertdialog]", "bare_names": ["OK", "Yes", "S\u00ec", "Conferma"], "cancel_names": ["Cancel", "Annulla"],
+    "message": { "selector": "[role=status], [role=alert], [aria-live]", "text": "" }, "message_ms": 3000, "wait_ms": 3000, "write_ignore": "",
+    "actions": [
+      { "name": "delete a draft", "route": "#list", "fixture": "one draft", "role": "admin", "trigger": "[data-item=draft-1] [data-action=delete]", "open_first": [],
+        "irreversible": true, "word": "Delete", "object": "[data-item=draft-1]", "destructive": { "name": "Delete draft" }, "cancel": { "name": "Keep draft" }, "message": { "text": "deleted" } },
+      { "name": "archive a draft", "route": "#list", "fixture": "one draft", "role": "admin", "trigger": { "name": "Archive" }, "irreversible": false, "object": "[data-item=draft-1]", "undo": { "name": "Undo" } },
+      { "name": "delete the test space", "route": "#settings", "role": "admin", "trigger": { "name": "Delete space" }, "word": "Delete", "acted_js": "() => location.hash === '#home'",
+        "destructive": "[data-confirm=delete]", "type_to_confirm": { "field": "input[name=confirm]", "text": "test space" }, "disposable": true }
+    ]
+  },
+  "forms": {
+    "error_attrs": ["aria-describedby", "aria-errormessage"], "near_px": 64, "summary": "[data-error-summary], .error-summary", "wait_ms": 3000,
+    "list": [
+      { "name": "new item", "route": "#detail", "role": "admin", "form": "form[data-form=item]", "submit": { "name": "Save" }, "fields": [
+        { "field": "#title", "value": "A title", "required": true },
+        { "field": "#email", "value": "person.a@example.test", "invalid": "not-an-email", "type": "email", "autocomplete": "email", "paste": true },
+        { "field": "#code", "value": "123456", "inputmode": "numeric", "autocomplete": "one-time-code", "paste": true },
+        { "field": "#passphrase", "value": "an-example-passphrase", "type": "password", "autocomplete": "new-password", "paste": true, "keep": false } ] }
+    ]
+  },
+  "overlays": {
+    "overlay": "dialog[open], [role=dialog], [role=alertdialog], [aria-modal=true]", "tabs": 20, "wait_ms": 3000,
+    "list": [
+      { "name": "filters", "route": "#list", "trigger": { "name": "Filters" }, "overlay": "#filters", "close": { "name": "Close" } },
+      { "name": "row menu", "route": "#list", "trigger": "[data-item] [aria-haspopup=menu]", "overlay": "[role=menu]", "modal": false, "viewports": ["desktop"] }
+    ]
+  },
+  "motion": {
+    "routes": [], "selector": ".badge, .chip", "ignore": [], "max_ms": 300, "max_ms_for": { "dialog, [role=dialog]": 500 }, "layout_ok": [], "infinite_ok": [".spinner", "[role=progressbar]"],
+    "reduced_max_ms": 50, "reduced_ok": [], "reduced_ok_properties": ["opacity", "visibility", "color", "background-color", "border-color", "outline-color", "fill", "stroke"], "wait_ms": 3000,
+    "appear": [{ "name": "filters panel", "route": "#list", "trigger": { "name": "Filters" }, "action": "click", "shows": "#filters" }]
+  },
+  "tables": {
+    "numeric_share": 0.8, "align_tolerance_px": 2, "tabular_features": ["tnum"], "mono_families": ["Example Mono"], "max_rows": 200,
+    "list": [{ "name": "items", "route": "#list", "fixture": "many rows", "table": "table.items", "numeric": ["Amount"], "not_numeric": ["No.", "Year"], "no_header_ok": [], "viewports": ["desktop"] }],
+    "pairs": [{ "name": "total of one item", "a": { "route": "#list", "selector": "[data-item=A123] .total" }, "b": { "route": "#detail", "selector": ".total" }, "decimals": 2 }]
   },
   "i18n": {
     "files": "messages/{lang}.json", "base": "en", "languages": ["en", "de"], "same_ok": ["^brand\\."], "risk_routes": ["#home", "#detail"],
