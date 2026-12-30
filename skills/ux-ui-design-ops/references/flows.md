@@ -1,6 +1,6 @@
 # Flows
 
-**Read this before** the Flow mode, and before a screen is specified for a path that has no flow file yet. A flow is the path of one role through one task, screen by screen, with every branch, error and way back. Its file: `flow-file.md`.
+**Read this before** the Flow mode, and before a screen is specified for a path that has no flow file yet. A flow is the path of one role through one task, with every branch, error and way back. Its file: `flow-file.md`.
 
 ## 1. Before drawing
 
@@ -17,7 +17,7 @@
 | **Intent survives the interruption.** Sign-in, consent, verification and payment return to the starting point with the action done and confirmed | start the action signed out: after signing in the person is on the same screen and the action is done |
 | **Outside services are part of the flow.** Their error pages (an expired link, a refused payment) keep the language and the brand and offer a way on | open an expired link: same language, same brand, a control that leads on |
 | **The label and what opens use the same words** | the title of each panel or form equals the control that opened it |
-| **Light actions happen in place**, with a confirmation and a change of state | the person stays on the page and the control shows the new state |
+| **Light actions happen in place**: the screen says so, state changes, no question | the person stays on the page and the control shows the new state |
 | **Counters and steps come from the real state**, never from a separate list | complete a step and reload: the count agrees with the items |
 | **The landing page depends on the role** | each role signs in and lands on its own start |
 | **Nothing unconfirmed is shown as done.** Draft, sending and sent look different | cut the network and act: the screen says not saved |
@@ -27,7 +27,7 @@
 
 ## 3. What a complete flow answers
 
-Where the person enters, a direct link included. What is needed first. What happens when a value is missing, the network drops, the permission is not there, someone else changed the same thing. How the person goes back without losing anything. What remains when they resume tomorrow. How they know they are done. What comes next. These are the mandatory questions of `flow-file.md` §2: each has a written answer, or `not applicable` with its reason.
+Where the person enters, a direct link included. What is needed first. What happens when a value is missing, the network drops, the permission is not there, someone else changed the same thing. How the person goes back without losing anything. What remains when they resume tomorrow. How they know they are done. How a dangerous action is confirmed and undone. What comes next. These are the mandatory questions of `flow-file.md` §2, each answered, or `not applicable` with its reason.
 
 ## 4. Measure
 

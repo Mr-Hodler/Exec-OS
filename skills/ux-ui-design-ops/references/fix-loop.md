@@ -1,6 +1,6 @@
 # Fix loop
 
-**Read this before** the Fix loop mode ("fix everything", "until it is perfect"), and before changing any line of a product's code. It ends in fixes applied in small groups, dated rounds, and the counted closing line.
+**Read this before** the Fix loop mode ("fix everything", "until it is perfect"), and before changing any line of a product's code.
 
 ## 1. When code may change, and how
 
@@ -27,18 +27,18 @@ An older copy inside a product's repository does not count: it may lack them. If
 2. **Look** at every screen in scope, desktop and phone, before reading the code.
 3. **Order** the problems by harm: blocks a task, misleads, slows, jars (`review.md` §4).
 4. **Find the common cause.** One wrong rule can look like dozens of defects.
-5. **Fix** in small verifiable groups.
+5. **Fix** in small verifiable groups. Harm first; then the look, in one order: structure and spacing, colour roles, icons, copy, type, layout, details, then images and motion. Each later pass reads differently once the earlier one is right; copy length decides type size (`direction-and-passes.md` §4).
 6. **Verify**: the scripts of `app-quality-ops`; then the eye on every touched screen and its neighbours; then the whole flow walked with real clicks.
 7. **Pin** each fixed defect with a test that would have failed before. Where no check sees that kind of defect yet, `test-quality-ops` proves it with a visual mutant (`test-quality-ops/references/visual-mutation.md`).
 8. **Repeat** until the closing criterion holds.
 
 ## 4. Rules learned in the field
 
-- **"Looked at" means the image opened and each item answered.** A saved image nobody opened does not count.
+- **"Looked at" means the image opened and each item answered** (`review.md` §6).
 - **Visual baselines are regenerated only in the environment of the automatic tests, and only after being looked at.** A wrong baseline approves the error for ever (`app-quality-ops/references/closing-criterion.md`).
 - **Changing a page breaks far tests that look for the old controls.** They are searched for and updated before the group is closed.
 - **Coverage is declared per role.** A green round that left out a role is a round on part of the product.
-- **Test data is rich and invented**: images of every tone, long names, full dates, large numbers. Many defects show only then.
+- **Test data is rich and invented**: the worst record of `worst-case-data.md` §3. Many defects show only then.
 - **A check reads the real page**, and is seen to fail when the thing is broken on purpose (`divergences.md` §6).
 - Lines the measurer prints as `DECIDE` belong to the owner: listed, never fixed here.
 
@@ -65,7 +65,7 @@ The severity counts are read from the measurer's record, never typed a second ti
 
 ## 7. What the loop does not prove
 
-**A model looking at screens is not people.** For a critical flow this skill prepares a test with three to five outside people and hands it to Founder-OS `interviews-testing-ops`: the task in one sentence, the starting screen, what to observe, what counts as success. It receives the results as problems. Until then the flow is "walked by the model", never "usable". Nothing here rests on real usage data either: where the product has figures on completion or abandonment, they outrank a rule of this skill.
+**A model looking at screens is not people.** For a critical flow this skill prepares a test with three to five outside people and hands it to Founder-OS `interviews-testing-ops`: the task in one sentence, the starting screen, what to observe, what counts as success. The results return as problems (`hand-overs.md` §5). Until then the flow is "walked by the model", never "usable". Figures on completion or abandonment, where the product has them, outrank a rule of this skill.
 
 ## Checks for this file
 

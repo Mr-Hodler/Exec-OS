@@ -30,7 +30,7 @@
 - **Undo for the last action, versions for the past.** A restore is itself undoable: it adds a version and deletes none.
 - It respects permissions: whoever may not write may not restore.
 - Tried as different roles and at the four timings of `standards/recovery.md` §6: right away, after a reload, the next day, after a colleague saved over it.
-- A destructive action that cannot be undone is confirmed, in words that name what is lost.
+- A destructive action that cannot be undone is confirmed, in words that name what is lost (`dangerous-actions.md`).
 
 ## 4. Two people on one item
 
@@ -58,7 +58,7 @@ Real clicks and taps prove an interaction; opening a panel from code proves noth
 
 ## 8. Writing the project's grammar
 
-The project's `interaction-rules.md` holds, in this order: the three levels with the component of the design system that carries each; the confirmation pattern; the selection pattern; undo and versions; the conflict pattern; how numbers open. A rule added there is a decision: it is in the decisions register first, and it changes every screen that the old rule shaped, in the same piece of work (`divergences.md` §4). A screen that needs an exception says so in its spec, with the reason.
+The project's `interaction-rules.md` holds, in this order: the three levels with the component of the design system that carries each; the confirmation pattern (`dangerous-actions.md` §1); the selection pattern; undo and versions; the conflict pattern; how numbers open. A rule added there is a decision: it is in the decisions register first, and it changes every screen that the old rule shaped, in the same piece of work (`divergences.md` §4). A screen that needs an exception says so in its spec, with the reason.
 
 ## Checks for this file
 

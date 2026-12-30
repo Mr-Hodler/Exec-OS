@@ -7,17 +7,16 @@
 | Skill | It owns | What passes |
 |---|---|---|
 | Founder-OS `product-design` | what the product is: jobs, use cases and their ids, the user and customer journeys, by stage | **Upstream.** Its use cases and user journey are the entry of a flow. No use case id is minted here; a journey is not redone |
-| Founder-OS `brand-system`, `visual-identity` | the brand, the voice, the name, the logo, the palette, the type, the measured tokens | **Upstream.** This skill applies the tokens and never changes them |
+| Founder-OS `brand-system`, its Identity mode included | the brand, the voice, the name, the logo, the palette, the type, the measured tokens | **Upstream.** This skill applies the tokens and never changes them (`hand-overs.md` §4) |
 | Founder-OS `icp-ops` | who the users and the customers are | Upstream: the roles' real situations |
 | Founder-OS `interviews-testing-ops` | interviews and tests with real people | This skill says what must be tried and receives the results as problems (`fix-loop.md` §7) |
 | Founder-OS `product-manager` | what is built and when | A new function found while designing is proposed there, not slipped into a screen |
-| `app-quality-ops` | testing the running application; the visual measures; the closing criterion. It never fixes or redesigns | **Downstream, the measurer of the loop.** It receives the acceptance criteria and returns defects. Its scripts are called, never copied |
+| `app-quality-ops` | testing the running application; the visual measures; the closing criterion. It never fixes or redesigns | **Downstream, the measurer of the loop.** It receives the acceptance criteria and returns defects (`hand-overs.md` §3). Its scripts are called, never copied |
 | `test-quality-ops` | whether the tests catch defects | Its visual mutation proves the checks this skill relies on, and pins a fixed defect |
-| `product-demo` | demonstrations, decision decks, clickable prototypes, video. Not production screens | A clickable prototype for a decision is asked there |
+| `product-demo` | demonstrations, decision decks, clickable prototypes, video. Not production screens | A clickable prototype for a decision is asked there (`hand-overs.md` §2) |
 | `engineering-report` | what is built and what runs | It reads the design system for its own page; it designs nothing |
 | `design:design-critique`, `design:ux-copy`, `design:design-system`, `design:design-handoff`, `design:accessibility-review` | short grids, one task at a time | Used inside a step. They do not see the running product, keep no decisions, design no flow |
-| `unslop` | removing the generic look of a screen | `design-system-rules.md` §7 |
-| A chart skill, where installed (`dataviz`, `data:data-visualization`) | charts | Called for a chart, with the data colours of the design system |
+| A chart skill, where installed (`dataviz`, `data:data-visualization`) | charts | Called for a chart, with the data colours of the design system; which chart, `tables-and-charts.md` §5 |
 
 A skill not installed is named as missing; nothing is invented in its place.
 
@@ -25,7 +24,7 @@ A skill not installed is named as missing; nothing is invented in its place.
 
 | Request | Goes to | This skill never |
 |---|---|---|
-| "Draw me a logo", a name, a palette | Founder-OS `visual-identity`, `brand-system` | draws or names |
+| "Draw me a logo", a name, a palette | Founder-OS `brand-system` (Identity mode) | draws or names |
 | "Define my product from scratch" | Founder-OS `product-design` | invents use cases |
 | Prices, plans, what to charge | Founder-OS `revenue-business-model` | sets a price on a screen |
 | A security attack, a penetration test | `pentest-ops`, `security-audit-ops` | attacks anything |
@@ -45,7 +44,7 @@ The reply names the skill, says why in one line, and stops. A part of the reques
 
 Say them when they matter to the answer:
 
-- The rules come from field work on web products with a design system. **The path with no design system is the least proven**: one direction, one screen, the owner's approval.
+- The rules come from field work on web products with a design system. **The path with no design system is the least proven**: one direction, one screen, the owner's approval (`direction-and-passes.md` §3).
 - The defects behind the rules were found by agents and an owner, not by outside users.
 - No usage data stands behind the rules on flows. Where the product has figures on completion or abandonment, they outrank a rule here.
 - A model looking at screens is not people (`fix-loop.md` §7).

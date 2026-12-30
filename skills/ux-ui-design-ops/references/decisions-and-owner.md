@@ -49,7 +49,7 @@ One file, `design-decisions.md`, where the project file says. If the project alr
 
 ## 5. The message to the owner
 
-Every message, in this order, **under ten lines**:
+Every message, in this order, **at most ten lines**:
 
 1. **The outcome**: what is done, what state it is in, with the counted line where one applies.
 2. **The decisions taken on the owner's behalf.**
@@ -66,7 +66,7 @@ Below, the two options side by side. I recommend A: nobody waits for an administ
 
 ## 6. Showing
 
-An interface is approved on images: before and after, same data, light and dark where the product has both (`redesign.md` §5). A clickable prototype, when a decision needs one, is asked of `product-demo` (`boundaries.md` §1).
+An interface is approved on images: before and after, same data, light and dark where the product has both (`redesign.md` §5). A clickable prototype, when a decision needs one, is asked of `product-demo` (`hand-overs.md` §2).
 
 ## 7. What the owner asked for, as rules
 
@@ -82,4 +82,4 @@ An interface is approved on images: before and after, same data, light and dark 
 - [ ] The answer recorded in the register before work goes on.
 - [ ] Register rows numbered, dated, with why, the alternative, who decided and the copies changed.
 - [ ] Each problem checked against the register before being reported.
-- [ ] The message: outcome, decisions, what is needed; under ten lines; no code or identifier.
+- [ ] The message: outcome, decisions, what is needed; ten lines at most; no code.

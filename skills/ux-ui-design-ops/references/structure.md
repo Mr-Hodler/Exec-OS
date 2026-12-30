@@ -30,7 +30,7 @@ One file, `structure.md` in the deliverables folder, updated in place:
 | **A ready-made choice says in one line how it differs from the standard one** | the person chooses without opening it |
 | **System pages are screens of the product**: not found, no longer available, no permission, maintenance, expired link. Same header, same language, a way on | each one opened on purpose, with the route coverage of `app-quality-ops` |
 | **Help sits in the same place on every page** (WCAG 2.2, criterion 3.2.6) | compared across the areas |
-| **The current place is always shown**, and going back keeps position and filters | three levels in, then back |
+| **The current place is always shown**, and going back keeps position and filters (`address-and-locale.md` §1) | three levels in, then back |
 | **Every entry fits at every width**, with the longest name in every language | `accessibility-and-speed.md` §3 |
 | **Depth has a reason.** Daily work is one step away | steps counted to the main task of each role |
 

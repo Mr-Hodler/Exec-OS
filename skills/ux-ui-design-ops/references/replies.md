@@ -31,7 +31,7 @@ A small request that reveals a larger problem gets its answer first, then one li
 
 - **Flow, Structure, Screen** are designed from words where nothing can be opened, and the reply says so once.
 - **A question about looks with nothing to look at** still gets the proposal: the likely cause in one line, the one change, what to compare it with. It is marked as to confirm on the screen, and the image is asked for in the last line, unless a decision is already asked: one thing asked per reply, the decision first. Never a list of checks in place of an improvement.
-- **No design system and a request to restyle:** one direction, in words, on one named screen: what leads, the roles of colour (action, selection, urgency, data, background), the type roles, the density. Then stop for the yes. Palette and typeface are decided by Founder-OS `visual-identity`: the proposal is provisional.
+- **No design system and a request to restyle:** five lines, then one direction, in words, on one named screen: what leads, the roles of colour, the type roles, the density, the depth strategy (`direction-and-passes.md` §3). Then stop for the yes. Palette and typeface are decided by Founder-OS `brand-system` (Identity mode): the proposal is provisional.
 - **One solution.** An alternative only where the owner must choose, as the question of `decisions-and-owner.md` §3.
 - **Before and after** is always there: images where a screen exists, two lines ("today", "after") where none does.
 
@@ -54,7 +54,7 @@ One line per part: who owns it, what it does in plain words, and how to start it
 | The request | Mode |
 |---|---|
 | a doubt about one existing control or screen | Review, at the size of section 2 |
-| "it is confusing", "too full", "I do not like it" | Redesign |
+| "it is confusing", "too full", "I do not like it", "it looks generic" | Redesign |
 | "compare it with the drawing", sources that disagree | System |
 | "add this" to an existing screen | Screen, as a change to its spec; code only as `fix-loop.md` §1 allows |
 

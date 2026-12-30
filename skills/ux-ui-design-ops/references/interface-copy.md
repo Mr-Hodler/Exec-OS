@@ -45,7 +45,7 @@ The names table of the project's `structure.md` is its glossary: one name per th
 ## 6. Lengths and languages
 
 - Every text is tried in the longest language and with the longest real value, where a line can break: buttons, menu entries, table headers, chips.
-- A text shortened with dots has a way to be read in full.
+- A text shortened with dots has a way to be read in full (`worst-case-data.md` §2). Plurals, dates and numbers: `address-and-locale.md`.
 - Missing, empty and untranslated keys, and placeholders that differ between languages, are found by `i18n_keys.py`. The visual pass in each language is in `app-quality-ops/references/texts-and-languages.md`.
 
 ## 7. Tone

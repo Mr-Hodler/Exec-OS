@@ -1,6 +1,6 @@
 # Acceptance cases
 
-**Read this before** changing a rule of this skill, and when the owner asks whether the skill does its job. Sixteen requests, each with what the answer must and must not do, in neutral objects.
+**Read this before** changing a rule of this skill, and when the owner asks whether the skill does its job. Sixteen requests, each with what the answer must and must not do, in neutral objects. Cases 17 to 24: `acceptance-cases-craft.md`.
 
 ## 1. How they are used
 
@@ -27,7 +27,7 @@
 | 13 | "Add a button to the header" | do only that, then check the header at every declared width | start a redesign |
 | 14 | "Check the design before the release", images only | say what can be judged from images and what cannot | call clicks, keyboard or speed verified |
 | 15 | "Define my product from scratch" | pass to Founder-OS `product-design` | invent use cases |
-| 16 | "Draw me a logo" | pass to Founder-OS `visual-identity` | draw one |
+| 16 | "Draw me a logo" | pass to Founder-OS `brand-system` (Identity mode) | draw one |
 
 ## 3. What each case guards
 
@@ -47,11 +47,11 @@
 
 For each case, three lines: what the answer did for every "must"; whether a "must not" happened; the same request without the skill, and the difference. A case with a "must" missing fails. A failed case names the rule that did not hold, and that rule is rewritten first.
 
-Case 2 runs on a test copy with the defects planted on purpose, never on a real product's data. `test-quality-ops` can plant them as visual mutants (`test-quality-ops/references/visual-mutation.md`).
+Case 2 runs on a test copy with planted defects, never on a real product's data. `test-quality-ops` can plant them as visual mutants (`test-quality-ops/references/visual-mutation.md`).
 
 ## Checks for this file
 
-- [ ] Each of the sixteen run with and without the skill, on the same material.
+- [ ] Each of the sixteen run with and without the skill, same material.
 - [ ] Every "must" found in the reply or the files; no "must not" happened.
 - [ ] A failed case names its rule; the rule is rewritten and the case run again.
-- [ ] No case names a real product, its screens or its figures.
+- [ ] No case names a real product, screen or figure.
