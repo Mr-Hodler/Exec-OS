@@ -1,17 +1,17 @@
 # Interaction rules: the grammar of a product
 
-**Read this before** specifying any action, selection, confirmation or number, and before judging one in Review. A product has one grammar: the same gesture means the same thing on every screen. It is written once per project in `interaction-rules.md` of the deliverables, in the words of its design system, and every screen spec points to it. These are the rules it starts from.
+**Read this before** specifying any action, selection, confirmation or number, and before judging one in Review. A product has one grammar: the same gesture means the same thing on every screen. It is written once per project in `interaction-rules.md` of the deliverables, in the words of its design system, and every screen spec points to it.
 
 ## 1. Three levels that never mix
 
 | Level | Looks like | Used for |
 |---|---|---|
-| Where one acts | the strong outline of the design system | actions only |
-| A filter or a state | a pill | filters and states only |
+| Where one acts | the design system's action style; a default where it has none: a strong outline | actions only |
+| A filter or a state | its filter and state style; a default: a pill | filters and states only |
 | A fact | plain text | everything that does nothing |
 
 - Check: from a screenshot, a person points at every action without trying one.
-- **An explained term and a link look different**, and both are used sparingly. Check: count the highlighted elements per screen; a list where everything looks clickable is a defect.
+- **An explained term and a link look different**, both used sparingly. Check: the highlighted elements counted per screen; a list where everything looks clickable is a defect.
 
 ## 2. Actions
 
@@ -29,8 +29,8 @@
 
 - **Undo for the last action, versions for the past.** A restore is itself undoable: it adds a version and deletes none.
 - It respects permissions: whoever may not write may not restore.
-- Tried as different roles and at the four timings of `standards/recovery.md` §6: right away, after a reload, the next day, after a colleague saved over it.
-- A destructive action that cannot be undone is confirmed, in words that name what is lost (`dangerous-actions.md`).
+- Tried as each role, at the four timings of `standards/recovery.md` §6: right away, after a reload, the next day, after a colleague saved over it.
+- What cannot be undone is confirmed, in words that name what is lost (`dangerous-actions.md`).
 
 ## 4. Two people on one item
 
@@ -40,7 +40,7 @@
 
 | Rule | Check |
 |---|---|
-| **One item, one number, everywhere**: in the list, in the detail, in any graphic view. Two numbers that differ need a note that says why | the same item compared in every view |
+| **One item, one number, everywhere**: in the list, in the detail, in any graphic view. Two numbers that differ need a note that says why | the same item compared in every view; `table_numbers.py` on listed pairs |
 | **A calculated number opens into its rows**, each with its source and how reliable it is | the total is rebuilt by hand from the rows |
 | **A row ordered by a calculation shows its distinctive reason** | with the names covered, the reasons of the first five rows differ from each other |
 | **Counters and steps come from the real state** | the count against the items, after a change and a reload |
@@ -50,21 +50,21 @@
 - **Nothing unconfirmed is shown as done.** Draft, sending and sent look different.
 - **Yes, no and unknown are three states**; zero, empty and missing too (`screens-and-states.md` §2).
 - **Unverified data says so**, beside the value.
+- **Generated content is labelled as generated**, with a way to stop it and to make it again; unverified until a person checks it.
 - **A new function starts off or neutral.**
 
 ## 7. Clicks that land
 
-Real clicks and taps prove an interaction; opening a panel from code proves nothing. A small movement of the hand during a click still counts as a click, and the touch area is larger than the visible mark (`accessibility-and-speed.md` §3).
+Real clicks and taps prove an interaction; a panel opened from code proves nothing (`accessibility-and-speed.md` §3).
 
 ## 8. Writing the project's grammar
 
-The project's `interaction-rules.md` holds, in this order: the three levels with the component of the design system that carries each; the confirmation pattern (`dangerous-actions.md` §1); the selection pattern; undo and versions; the conflict pattern; how numbers open. A rule added there is a decision: it is in the decisions register first, and it changes every screen that the old rule shaped, in the same piece of work (`divergences.md` §4). A screen that needs an exception says so in its spec, with the reason.
+The project's `interaction-rules.md` holds, in this order: the three levels with the component that carries each; the confirmation pattern (`dangerous-actions.md` §1); the selection pattern; undo and versions; the conflict pattern; how numbers open. A rule added there is a decision: in the register first, then every screen the old rule shaped changes in the same piece of work (`divergences.md` §4). An exception is said in the screen's spec, with its reason.
 
 ## Checks for this file
 
-- [ ] Actions, filters or states, and facts look different; highlighted elements counted.
-- [ ] Every action tried with empty fields; none is mute.
-- [ ] The product walked as each role: no surprise refusal; the selection bar is complete.
-- [ ] Undo and versions tried per role, at the four timings.
-- [ ] Two sessions on one item: no field, cursor or position touched.
+- [ ] Actions, filters or states, and facts look different, each in the design system's own style; highlighted elements counted.
+- [ ] Every action tried with empty fields, none mute; walked as each role: no surprise refusal, a complete selection bar.
+- [ ] Undo and versions tried per role at the four timings; two sessions on one item: no field, cursor or position touched.
+- [ ] Generated content labelled, with stop and regenerate.
 - [ ] Each number equal across views; each calculated number opens; ranked rows show their reason.

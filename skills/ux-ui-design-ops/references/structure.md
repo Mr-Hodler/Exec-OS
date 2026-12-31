@@ -1,6 +1,6 @@
 # Structure: areas, names, navigation
 
-**Read this before** the Structure mode: menus, navigation, where a thing lives, a first page that does not say what the tool is for.
+**Read this before** the Structure mode: menus, navigation, where a thing lives, a first run, a first page that does not say what the tool is for.
 
 ## 1. What comes out
 
@@ -24,6 +24,9 @@ One file, `structure.md` in the deliverables folder, updated in place:
 |---|---|
 | **The first page says what the tool is for, what to do now, and the few numbers that count** | a person who never saw it says within ten seconds what they would do first |
 | **A work home answers "what do I do today?"** A getting-started list shrinks as it is completed, and leaves when done | with the setup complete, the first screen shows today's work |
+| **A first run can be skipped**, and what it taught is found again later | skip it: the task is done; the help is found later |
+| **A hint shows once.** Dismissed, it stays away; it never covers the control it explains | dismiss, reload, return the next day |
+| **Data is asked with its reason, when it is needed** | each question of the first run: why now? |
 | **The landing page depends on the role** | each role signs in and lands on its own start |
 | **One thing, one name, one place.** Two entries never lead to the same address; a name is the same in the menu, the title and the path shown | every entry opened, address and title compared |
 | **A function is visible where the need arises**, with its steps, not only in a menu | a person finds it without help while doing the task that needs it |
@@ -49,7 +52,7 @@ The phone has its own navigation, designed together with the desktop one, never 
 
 - [ ] The map built from the tasks of each role, with every real route placed or explained.
 - [ ] One name per thing; no two entries to one address; the names table updated.
-- [ ] First page and work home pass their checks; each role lands on its own start.
+- [ ] First page and work home pass their checks; each role lands on its own start; first run skippable, hints once, data asked with its reason.
 - [ ] System pages listed and opened; help in the same place.
 - [ ] Phone navigation designed, not derived; every entry fits at every width.
 - [ ] What moved is listed; old addresses redirect; steps counted before and after.

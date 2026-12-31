@@ -4,6 +4,8 @@ Quello che un occhio vede in un secondo e che un giro automatico su trabocco, co
 
 Una riga `FAIL` è un candidato che passa dalla verifica (`finding-verification.md`); una riga `look` è un caso da guardare, che non sparisce: riceve la sua risposta nella revisione visiva (`visual-review.md`).
 
+Le regole di mestiere che si misurano con clic e tasti (azioni pericolose, moduli, finestre e focus, movimento, numeri in tabella) hanno i loro script e il loro reference: `craft-checks.md`.
+
 ## Sovrapposizioni, controlli non cliccabili, testo tagliato (`overlap.py`)
 
 Per ogni testo e ogni controllo visibile lo script porta l'elemento al centro dello schermo e chiede alla pagina, nei punti del testo, quale elemento sta sopra (`document.elementFromPoint`). È più preciso del solo confronto dei riquadri: due riquadri possono intersecarsi senza che niente sia coperto.

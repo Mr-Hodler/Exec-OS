@@ -20,13 +20,13 @@
 ## Controls            the states of section 3, per control
 ## Roles and actions   the table of section 4
 ## Text                the real words, in every language where a line can break; per field, its choice for long values
-## Keyboard and motion focus order, names for screen readers, each motion with its purpose, reduced motion
+## Keyboard and motion title, focus order, where focus lands, names for screen readers, each motion with its purpose, reduced motion
 ## Acceptance          numbered criteria, for whoever builds and for app-quality-ops
 ```
 
 **One question, one main action, the rest on demand.** A movement says what it explains; one that explains nothing comes out, unless the approved design has it. A screen with no drawing is built from existing components and declared so (`divergences.md` §3).
 
-**Where the screen holds a form, a dangerous action, a table, a chart, an overlay or a motion, its craft file is read first** (the list is in `SKILL.md`).
+**The craft file of each thing the screen holds is read first** (`routing.md`).
 
 ## 2. States of the screen
 
@@ -37,6 +37,7 @@ Every row is filled, or says `not applicable` with the reason: that is how a sta
 | Initial, full | the normal case, with real data |
 | Loading | what is shown at once, and what never jumps when the rest arrives |
 | Empty, never used | what the screen is for and the first action |
+| Empty, cleared by the person | that the work is done, or the items were removed: no first-use pitch |
 | No result | that the search or filter found nothing, and the way out |
 | Partial | some data or some setup missing: what is shown, nothing false asserted |
 | One item; very many items | both ends of the count |
@@ -75,17 +76,15 @@ Rest, pointer, focus, pressed, disabled with its reason, in progress, done. A co
 
 ## 5. Data that tells the truth about the screen
 
-A spec, a prototype and a test copy use data that is rich and invented: the cases of `worst-case-data.md`. Tidy sample data hides the defects. No real person's data and nothing from another product (`standards/safe-operation.md` R8).
+A spec, a prototype and a test copy use data that is rich and invented: the cases of `worst-case-data.md` and `data-edges.md`. Tidy sample data hides the defects. No real person's data and nothing from another product (`standards/safe-operation.md` R8).
 
 ## 6. Acceptance
 
-Numbered criteria, each one checkable by a person or by the measurer: the main action reachable in so many steps, every state present, every role's row true, nothing cut at the declared widths, the thresholds of `accessibility-and-speed.md`. They are collected in `acceptance.md` (`deliverables.md` §1), and `app-quality-ops` receives them.
+Numbered criteria, each one checkable by a person or by the measurer: the main action reachable in so many steps, every state present, every role's row true, nothing cut at the declared widths, the thresholds of `accessibility-and-speed.md`. They are collected in `acceptance.md` (`deliverables.md` §1) for `app-quality-ops`.
 
 ## Checks for this file
 
 - [ ] One question and one main action named; blocks ordered for desktop and phone.
 - [ ] Every state filled or `not applicable` with its reason; each declared as a fixture.
-- [ ] Every control with its seven states; disabled always with its reason.
-- [ ] Roles and actions table complete, in the words of the project file.
-- [ ] Real words in every language; no filler; data rich and invented.
-- [ ] Acceptance criteria numbered and handed to `app-quality-ops`.
+- [ ] Every control with its seven states, disabled always with its reason; roles and actions complete, in the words of the project file.
+- [ ] Real words in every language, no filler; data rich and invented; acceptance criteria numbered and handed to `app-quality-ops`.

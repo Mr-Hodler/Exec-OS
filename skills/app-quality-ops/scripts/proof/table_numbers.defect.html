@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Orders</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 24px; } table { border-collapse: collapse; margin: 0 0 24px; } th, td { border: 1px solid #ccc; padding: 6px 12px; text-align: start; min-width: 90px; }
+  [hidden] { display: none; }
+  .qty { text-align: right; font-variant-numeric: tabular-nums; }
+  #orders-rtl .num { text-align: right; font-variant-numeric: tabular-nums; }
+</style></head><body>
+<!-- Proof page of table_numbers.py. Planted: the Quantity header is a td, the state column has an empty header, the last column has none; the amounts start at the start edge and are not tabular; in the right to left table the amounts sit at the right, which is the start; the detail shows another total than the list. -->
+<main><h1>Orders</h1>
+<section id="list">
+<table id="orders">
+  <thead><tr><th>Item</th><td><b>Quantity</b></td><th class="num">Amount (CHF)</th><th></th></tr></thead>
+  <tbody>
+    <tr data-id="a"><td>Paper, A4</td><td class="qty">12</td><td class="num amount">1,250.00</td><td>Paid</td><td><a href="?view=detail">Open</a></td></tr>
+    <tr data-id="b"><td>Toner, black</td><td class="qty">3</td><td class="num amount">87.50</td><td>Open</td><td><a href="?view=detail">Open</a></td></tr>
+    <tr data-id="c"><td>Binders, set of ten</td><td class="qty">140</td><td class="num amount">11,111.10</td><td>Open</td><td><a href="?view=detail">Open</a></td></tr>
+  </tbody>
+</table>
+<table id="orders-rtl" dir="rtl">
+  <thead><tr><th>Item</th><th class="num">Amount</th></tr></thead>
+  <tbody><tr><td>Paper</td><td class="num">1,250.00</td></tr><tr><td>Toner</td><td class="num">87.50</td></tr></tbody>
+</table>
+</section>
+<section id="detail" hidden><h2>Order a: Paper, A4</h2><p>Total <span class="total">CHF 1'205.00</span></p></section>
+</main>
+<script>
+if (new URLSearchParams(location.search).get('view') === 'detail') { document.getElementById('list').hidden = true; document.getElementById('detail').hidden = false; }
+</script></body></html>

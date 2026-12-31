@@ -1,0 +1,70 @@
+{
+ "config": {
+  "routes": [
+   "motion_check.html"
+  ],
+  "motion": {
+   "selector": ".badge, .bar, .spinner",
+   "infinite_ok": [
+    ".spinner"
+   ],
+   "appear": [
+    {
+     "name": "details panel",
+     "route": "motion_check.html",
+     "trigger": "#open-panel",
+     "shows": "#panel"
+    },
+    {
+     "name": "saved message",
+     "route": "motion_check.html",
+     "trigger": {
+      "name": "Save changes"
+     },
+     "shows": "#toast"
+    }
+   ]
+  }
+ },
+ "expect": [
+  "motion_check.html: a transition of all lasts 600 ms, over the ceiling of 300 ms, on 1 element, e.g. button#save",
+  "motion_check.html: transition-property is \"all\" (600 ms): the properties are not named",
+  "motion_check.html: a transition on the layout property width (200 ms)",
+  "motion_check.html: the animation pulse runs without end (1000 ms a turn)",
+  "motion_check.html: the animation grow moves the layout property height",
+  "motion_check.html: the animation grow lasts 450 ms, over the ceiling of 300 ms",
+  "motion_check.html: with reduced motion, a transition of all still lasts 600 ms",
+  "motion_check.html: with reduced motion, a transition of width still lasts 200 ms",
+  "motion_check.html: with reduced motion, the animation grow still runs (450 ms, on height)",
+  "details panel: a transition of transform lasts 400 ms, over the ceiling of 300 ms",
+  "details panel: with reduced motion, a transition of transform still lasts 400 ms",
+  "saved message: with reduced motion the action no longer answers: #toast does not show"
+ ],
+ "clean_ok": [
+  "motion_check.html: 5 controls and listed elements, 4 with motion: each named, under the ceiling of 300 ms, off layout, none without end",
+  "motion_check.html: with reduced motion, 5 elements read and nothing moves longer than 50 ms",
+  "details panel: shows on the interaction",
+  "details panel: with reduced motion it still shows",
+  "saved message: with reduced motion it still shows"
+ ],
+ "tail": 4,
+ "refusals": [
+  {
+   "name": "a host listed in production_hosts",
+   "set": {
+    "production_hosts": [
+     "127.0.0.1"
+    ]
+   },
+   "expect": "is listed in production_hosts in the kit config"
+  },
+  {
+   "name": "an address that is not this machine",
+   "set": {
+    "app_url": "http://192.0.2.10/",
+    "api_url": "http://192.0.2.10"
+   },
+   "expect": "is an address that is not this machine"
+  }
+ ]
+}

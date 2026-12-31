@@ -1,0 +1,51 @@
+{
+ "config": {
+  "routes": [
+   "table_numbers.html"
+  ],
+  "tables": {
+   "list": [
+    {
+     "name": "orders",
+     "route": "table_numbers.html",
+     "table": "#orders"
+    },
+    {
+     "name": "orders, right to left",
+     "route": "table_numbers.html",
+     "table": "#orders-rtl"
+    }
+   ],
+   "pairs": [
+    {
+     "name": "total of order a",
+     "a": {
+      "route": "table_numbers.html",
+      "selector": "[data-id=a] .amount"
+     },
+     "b": {
+      "route": "table_numbers.html?view=detail",
+      "selector": "#detail .total"
+     }
+    }
+   ]
+  }
+ },
+ "expect": [
+  "table orders: column 2 'Quantity' has a header that is not a real header cell (td)",
+  "table orders: column 4 (first value 'Paid') has a header cell with no name",
+  "table orders: column 5 (first value 'Open') has no header cell",
+  "table orders: column 3 'Amount (CHF)', numeric by content (3 of 3 cells): 3 of 3 figures do not end at the end edge of their cell",
+  "table orders: column 3 'Amount (CHF)', numeric by content (3 of 3 cells): 3 of 3 figures are not in tabular numerals",
+  "table orders, right to left: column 2 'Amount', numeric by content (2 of 2 cells): 2 of 2 figures do not end at the end edge of their cell",
+  "pair total of order a: '1,250.00' at desktop visitor table_numbers.html and \"CHF 1'205.00\" at desktop visitor table_numbers.html?view=detail are not the same value: 1250 against 1205"
+ ],
+ "clean_ok": [
+  "table orders: 5 columns over 3 rows, each with a real, named header cell",
+  "table orders: column 2 'Quantity', numeric by content (3 of 3 cells): every figure ends at the end edge of its cell",
+  "table orders: column 3 'Amount (CHF)', numeric by content (3 of 3 cells): tabular numerals, by font-variant-numeric: tabular-nums",
+  "table orders, right to left: column 2 'Amount', numeric by content (2 of 2 cells): every figure ends at the end edge of its cell",
+  "pair total of order a: '1,250.00' at desktop visitor table_numbers.html and \"CHF 1'250.00\" at desktop visitor table_numbers.html?view=detail are the same value (both read 1250)"
+ ],
+ "tail": 4
+}

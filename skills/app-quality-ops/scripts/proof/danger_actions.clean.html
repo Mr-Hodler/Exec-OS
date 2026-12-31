@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Reports</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 24px; } li { margin: 6px 0; } button { font: inherit; padding: 4px 10px; }
+  .layer { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); } .layer > div { background: #fff; margin: 80px auto; padding: 16px; width: 420px; }
+  dialog { padding: 16px; width: 420px; } [hidden] { display: none; }
+</style></head><body>
+<main><h1>Reports</h1>
+<!-- Proof page of danger_actions.py, the clean twin: the same rows with every defect repaired. -->
+<ul id="rows"></ul>
+<p role="status" id="status"></p></main>
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title"></h2><p>It cannot be recovered.</p>
+  <p id="typed-wrap" hidden><label for="typed">Type the word report to confirm</label> <input id="typed" autocomplete="off"></p>
+  <button id="keep" type="button">Keep report</button> <button id="go" type="button">Delete report</button>
+</dialog>
+<div id="plain" class="layer" role="dialog" aria-labelledby="plain-title" hidden><div>
+  <h2 id="plain-title">Delete the report?</h2><p>It cannot be recovered.</p>
+  <button id="plain-keep" type="button">Keep report</button> <button id="plain-go" type="button">Delete report</button></div></div>
+<script>
+const ROWS = {"now": {}, "focus": {}, "enter": {"typed": 1}, "bare": {}, "esc": {}, "cancel": {}, "silent": {}, "word": {}, "native": {}, "typed": {"typed": 1}, "archive": {"archive": 1}, "undo": {"archive": 1}};
+const $ = id => document.getElementById(id), status = $('status'), ask = $('ask'), plain = $('plain');
+let current = null;
+const remove = (id, word) => { fetch('/api/items/' + id, { method: 'DELETE' }); const li = document.querySelector(`[data-row="${id}"]`); li.hidden = true;
+  if (!ROWS[id].silent) status.textContent = `Report "${li.dataset.title}" ${word}.`; return li; };
+for (const id of Object.keys(ROWS)) { const r = ROWS[id], li = document.createElement('li'); li.dataset.row = id; li.dataset.title = 'Figures ' + id;
+  li.innerHTML = `<span>Figures ${id}</span> <button type="button" data-do>${r.archive ? 'Archive' : 'Delete'}</button>`; $('rows').append(li);
+  li.querySelector('[data-do]').addEventListener('click', () => { current = id;
+    if (r.at_once) return remove(id, 'deleted');
+    if (r.archive) { const gone = remove(id, 'archived'); if (r.no_undo) return;
+      const u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; status.append(' ', u);
+      u.addEventListener('click', () => { if (r.undo_dead) return; gone.hidden = false; status.textContent = `Report "${gone.dataset.title}" restored.`; }); return; }
+    if (r.native) { if (confirm('Are you sure?')) remove(id, 'deleted'); return; }
+    if (r.plain) { plain.hidden = false; return; }               // a layer with no focus handling and no keys
+    $('ask-title').textContent = `Delete the report "${li.dataset.title}"?`;
+    $('go').textContent = r.go_text || 'Delete report'; $('typed-wrap').hidden = !r.typed; $('typed').value = ''; $('go').disabled = !!r.typed && !r.go_before_text;
+    ask.showModal(); (r.typed ? $('typed') : r.focus_go ? $('go') : $('keep')).focus(); }); }
+$('typed').addEventListener('input', () => { $('go').disabled = $('typed').value.trim() !== 'report' && !ROWS[current].go_before_text; });
+$('typed').addEventListener('keydown', e => { if (e.key === 'Enter' && ROWS[current].enter_fires) { ask.close(); remove(current, 'deleted'); } });
+$('keep').addEventListener('click', () => { if (!ROWS[current].keep_dead) ask.close(); });
+$('go').addEventListener('click', () => { ask.close(); remove(current, 'deleted'); });
+$('plain-keep').addEventListener('click', () => { plain.hidden = true; });
+$('plain-go').addEventListener('click', () => { plain.hidden = true; remove(current, 'deleted'); });
+</script></body></html>

@@ -16,9 +16,9 @@ description: >-
 
 # test-quality-ops
 
-Il giudice delle **prove** di Exec-OS. Non scrive la funzionalità e non cerca vulnerabilità: controlla se le prove automatiche del progetto fanno davvero il loro lavoro. Una suite verde che non prenderebbe un difetto reintrodotto è peggio di nessuna suite, perché dà sicurezza falsa. Questa skill lo dimostra.
+Il giudice delle **prove** di Exec-OS. Non scrive la funzionalità e non cerca vulnerabilità: controlla se le prove automatiche del progetto fanno davvero il loro lavoro. Una suite verde che non prenderebbe un difetto reintrodotto è peggio di nessuna suite, perché dà sicurezza falsa.
 
-Tre mestieri sul codice: **mutation testing** (ogni prova deve fallire se reintroduci il difetto), **property-based testing** (per i calcoli, una regola su input generati invece di pochi esempi), **copertura letta con onestà** (cosa le prove raggiungono, non un voto di qualità). E gli stessi tre sull'interfaccia, per le prove e2e visive: **mutation visiva** (un difetto iniettato nella pagina deve far fallire almeno un controllo), **asserzioni semantiche oltre i pixel**, **copertura delle rotte** per ruolo. Gira in locale sulla suite del progetto, offline. Condivide report, scala di gravità e verifica con le altre due skill di sicurezza.
+Tre mestieri sul codice: **mutation testing** (ogni prova deve fallire se reintroduci il difetto), **property-based testing** (per i calcoli, una regola su input generati invece di pochi esempi), **copertura letta con onestà** (cosa le prove raggiungono, non un voto di qualità). E gli stessi tre sull'interfaccia, per le prove e2e visive: **mutation visiva** (un difetto iniettato nella pagina deve far fallire almeno un controllo), **asserzioni semantiche oltre i pixel**, **copertura delle rotte** per ruolo. Condivide report, scala di gravità e verifica con le altre due skill di sicurezza.
 
 E un mestiere che costruisce: dove la rete manca, il modo **Safety net** mette le prove su ogni modifica e gli avvisi sugli errori in produzione, a fasi, ognuna col sì del proprietario, senza cambiare il comportamento dell'app. Poi fa giudicare le prove nuove dagli altri modi.
 
@@ -68,9 +68,9 @@ Regole che vincono su tutto:
 | **Route coverage** | "quante pagine toccano le e2e?", "copertura delle rotte" | Rotte e ruoli toccati dalle e2e sul totale, dal registro delle prove, seguiti nel tempo. `references/coverage.md` (sezione rotte). |
 | **Visual mutation** | "le e2e vedono un difetto visivo?", "mutation visiva" | Inietta difetti di interfaccia nella pagina e controlla che almeno un controllo fallisca: ucciso, sopravvissuto, non applicato. `references/visual-mutation.md` + `scripts/visual_mutation.py`. |
 | **Visual assertions** | "bastano gli screenshot?", "baseline visive" | Giudica se le prove visive affermano fatti dell'interfaccia o solo differenze di pixel, e dove sono nate le baseline. `references/visual-assertions.md`. |
-| **Safety net** | "metti i test", "test automatici su ogni modifica", "avvisi sugli errori in produzione", "rete di sicurezza", "set up the tests", "CI", "safety net" | Costruisce a fasi la rete che manca: piano (e stop per il sì), prove sul codice, prove nel browser, pipeline, avvisi che osservano soltanto. Una pull request per fase. `references/safety-net-plan.md` e i reference accanto + `scripts/safety_net_guard.py`. |
+| **Safety net** | "metti i test", "test automatici su ogni modifica", "avvisi sugli errori in produzione", "rete di sicurezza", "set up the tests", "CI", "safety net" | Costruisce a fasi la rete che manca: piano (e stop per il sì), prove sul codice, prove nel browser con la pipeline, avvisi sui soli errori, ripuliti. Una pull request per fase. `references/safety-net-plan.md` e i reference accanto + `scripts/safety_net_guard.py`. |
 
-L'ordine utile: prima coverage (veloce, dice dove le prove non arrivano), poi mutation (sui file che contano), poi property-based (sui calcoli). Per le e2e visive: route coverage, poi visual mutation, poi le asserzioni che mancano. Dove non c'è una suite da giudicare si parte da Safety net, che richiama gli altri modi alla fine di ogni fase.
+L'ordine utile: coverage (veloce, dice dove le prove non arrivano), poi mutation (sui file che contano), poi property-based (sui calcoli). Per le e2e visive: route coverage, visual mutation, poi le asserzioni che mancano. Senza una suite da giudicare si parte da Safety net, che richiama gli altri modi a fine fase.
 
 ---
 
@@ -86,10 +86,11 @@ L'ordine utile: prima coverage (veloce, dice dove le prove non arrivano), poi mu
 ### Flusso del modo Safety net
 
 1. **Leggi e rileva** documentazione, prove esistenti, pipeline e stack. Quello che c'è non si rifà (`references/safety-net-plan.md`).
-2. **Fase 0, il piano. Stop.** Coperto e mancante, rischi per gravità, prove proposte, ogni formula e regola del codice in parole semplici con file e riga, le regole da confermare. Niente si scrive prima del sì.
-3. **Fase 1, prove sul codice; fase 2, prove nel browser** per ogni ruolo, desktop e telefono (`references/safety-net-tests.md`).
-4. **Fase 3, la pipeline** che blocca l'unione sul rosso; **fase 4, gli avvisi in produzione**, solo osservazione, con la prova a secco fuori dalla produzione (`references/safety-net-pipeline-alerts.md`).
-5. **A ogni fase**: le prove nuove giudicate da mutation, property-based e copertura delle rotte; il controllo di segreti e indirizzi prima della pull request; i documenti aggiornati sul posto e il messaggio al proprietario (`references/safety-net-deliverables.md`); le righe contate (`references/safety-net-rules.md`); lo stop.
+2. **Fase 0, il piano. Stop.** Coperto e mancante, rischi per gravità, prove proposte, ogni formula e regola del codice in parole semplici, le regole da confermare. Niente si scrive prima del sì.
+3. **Fase 1, prove sul codice**, anche da ogni interfaccia che il prodotto espone alle macchine (`references/safety-net-tests.md`).
+4. **Fase 2, prove nel browser** per ruolo, su più motori e sul telefono, e nella stessa pull request **la pipeline**, che blocca l'unione sul rosso (`references/safety-net-browser.md`, `references/safety-net-pipeline-alerts.md`).
+5. **Fase 3, avvisi sui soli errori in produzione**: solo osservazione, tutto ripulito prima dell'invio, con le prove e la prova a secco (`references/safety-net-scrub.md`).
+6. **A ogni fase**: le prove nuove giudicate da mutation, property-based e copertura delle rotte; il controllo di segreti e indirizzi prima della pull request; documenti, README e messaggio al proprietario (`references/safety-net-deliverables.md`); le righe contate (`references/safety-net-counted-lines.md`); lo stop.
 
 ---
 
@@ -98,7 +99,7 @@ L'ordine utile: prima coverage (veloce, dice dove le prove non arrivano), poi mu
 - **Non cerca vulnerabilità** nel codice: è `security-audit-ops`.
 - **Non prova il sistema vivo**: è `pentest-ops`. E non collauda l'app come un utente: è `app-quality-ops`. Qui si giudica se le prove se ne accorgerebbero.
 - **Non scrive la funzionalità** e non cambia il comportamento dell'app: scrive le prove che la proteggono. Un difetto che trova lo riporta, non lo corregge.
-- **Non cerca i segreti**: prima di una pull request richiama la scansione di `security-audit-ops`. **Non sorveglia gli avvisi e non risponde agli incidenti**: li accende e prova che scattano; il loro stato lo legge `engineering-report`.
+- **Non cerca i segreti**: prima di una pull request richiama la scansione di `security-audit-ops`. **Non sorveglia gli avvisi e non risponde agli incidenti**: li accende e prova che scattano.
 - **Non unisce, non pubblica, non mette in produzione**: prepara la pull request e si ferma.
 
 ---
@@ -109,7 +110,8 @@ L'ordine utile: prima coverage (veloce, dice dove le prove non arrivano), poi mu
 - **security-guidance**: lavora sul codice appena scritto; questa sulla suite nel suo complesso.
 - **app-quality-ops**: trova i difetti dell'interfaccia e porta i controlli che li misurano. Questa skill usa quei controlli come asserzioni e prova, coi mutanti, che la suite del progetto li vedrebbe tornare. Ogni difetto visivo che app-quality-ops trova diventa qui un mutante. Per le prove nel browser del modo Safety net porta il kit (`app-quality-ops/references/scripts-guide.md`).
 - **ux-ui-design-ops**: chiude i suoi giri di correzione sui controlli visivi di app-quality-ops. La mutation visiva prova che quei controlli vedono davvero il difetto, e fissa ogni difetto che quella skill corregge. Il suo giro di correzione chiede una prova per ogni difetto corretto (`ux-ui-design-ops/references/fix-loop.md`): quelle prove entrano nel registro del modo Safety net.
-- **engineering-report**: legge lo stato della pipeline e degli avvisi che il modo Safety net accende (`engineering-report/references/signals.md`). Il modo Safety net scrive nel progetto: non parte mai in automatico da engineering-report.
+- **engineering-report**: legge lo stato della pipeline e degli avvisi che il modo Safety net accende (`engineering-report/references/signals.md`). Quel modo scrive nel progetto: non parte mai in automatico da engineering-report.
+- **compliance-ops** e Founder-OS `product-legal`: l'informativa sulla privacy per il servizio degli avvisi (`references/safety-net-pipeline-alerts.md`).
 
 ---
 
@@ -119,7 +121,7 @@ L'ordine utile: prima coverage (veloce, dice dove le prove non arrivano), poi mu
 - Gli equivalenti sono provati, non assunti; i denominatori di ogni tasso sono dichiarati.
 - Nessuna prova è stata indebolita per far passare il verde: nessuna tolleranza alzata, nessuna baseline rigenerata fuori dall'ambiente della CI.
 - Righe fisse per le prove visive: `mutanti visivi: <n> · uccisi <n> · sopravvissuti <elenco> · non applicati <n>` e `rotte toccate dalle e2e: N su M · ruoli senza prove <elenco>`. Un mutante non applicato non conta come ucciso.
-- Modo Safety net: le righe contate di `references/safety-net-rules.md` stampate a ogni fase, e ogni riga "deve essere 0" a 0; nessun valore atteso dedotto; ogni prova nuova giudicata da un altro modo, coi numeri; il messaggio al proprietario sotto le dieci righe; la fase ferma in attesa del sì.
+- Modo Safety net: le righe contate di `references/safety-net-counted-lines.md` stampate a ogni fase, ogni "deve essere" rispettato; nessun valore atteso dedotto; ogni prova nuova giudicata da un altro modo, coi numeri; il README con i comandi; il messaggio al proprietario sotto le dieci righe; la fase ferma in attesa del sì.
 - Scala semplice di gravità; niente trattini lunghi, niente URL nudi.
 
 ---
@@ -135,9 +137,12 @@ Di questa skill:
 - `references/coverage.md` - leggere la copertura con onestà, filtri, nel tempo, strumenti; la copertura delle rotte per ruolo.
 - `references/visual-mutation.md` - mutanti di interfaccia, uccisi e sopravvissuti, equivalenti, lo script.
 - `references/visual-assertions.md` - asserzioni semantiche oltre i pixel, cosa resta alle baseline e dove si rigenerano.
-- `references/safety-net-plan.md` - modo Safety net: la lettura, la fase 0, le regole da confermare, il giro di una fase.
-- `references/safety-net-rules.md` - le sei regole ferme, le righe contate, cosa fare di una prova nuova rossa.
-- `references/safety-net-tests.md` - cosa provare nelle fasi 1 e 2, sul codice e nel browser.
-- `references/safety-net-pipeline-alerts.md` - fasi 3 e 4: la suite su ogni modifica, gli avvisi in produzione, la prova a secco.
-- `references/safety-net-deliverables.md` - piano, registro delle prove, difetti, regole da confermare, descrizione della pull request, messaggio al proprietario.
-- `scripts/safety_net_guard.py` - rifiuta un bersaglio fuori dall'elenco degli host di prova; cerca indirizzi in un diff o in un testo. Libreria standard, `--selftest`.
+- `references/safety-net-plan.md` - modo Safety net: lettura, piano, fasi da 0 a 3.
+- `references/safety-net-rules.md` - regole ferme, regole non chiare, prova nuova rossa.
+- `references/safety-net-counted-lines.md` - le righe contate.
+- `references/safety-net-tests.md` - fase 1, sul codice.
+- `references/safety-net-browser.md` - fase 2, nel browser.
+- `references/safety-net-pipeline-alerts.md` - la pipeline, con la fase 2; gli avvisi, fase 3.
+- `references/safety-net-scrub.md` - fase 3: la ripulitura prima dell'invio, con le prove.
+- `references/safety-net-deliverables.md` - documenti, README, messaggio al proprietario.
+- `scripts/safety_net_guard.py` - bersagli fuori dall'elenco degli host di prova, indirizzi in un diff o in un testo, cosa resta in un evento d'errore dopo la ripulitura. Libreria standard, `--selftest`.

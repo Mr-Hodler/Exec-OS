@@ -4,6 +4,7 @@
   "repository": ".",
   "kit_config": "kit.config.json",
   "platforms": ["web application", "web on a phone"],
+  "platforms_note": "one or more of: web application, web on a phone, a site, native iOS, native Android. For a native platform add its oldest system version and the slowest supported device (references/native-practice.md).",
   "sources_order": ["decisions", "product_model", "design_system", "designs", "code"],
   "sources": {
     "decisions": "docs/design/design-decisions.md",
@@ -12,7 +13,12 @@
       "guide": "docs/design-system.md",
       "tokens": ["src/styles/tokens/*.css"],
       "components": "src/components/ui",
-      "forbidden": "docs/design-system.md, section Never"
+      "forbidden": "docs/design-system.md, section Never",
+      "home": "code",
+      "home_note": "where the system lives: code, a design tool, or a document. A proposal to it takes the form its home accepts (references/system-proposals.md).",
+      "owner": "the role or the skill that may change it",
+      "proposal_form": "a token change request, as text",
+      "written_from_the_code": false
     },
     "designs": "design/",
     "code": "src/"
@@ -47,6 +53,11 @@
     "target_size_px": 44,
     "target_size_note": "the project's own threshold; the AA minimum of WCAG 2.2 (2.5.8) is 24 by 24 CSS pixels",
     "widths_note": "the widths are the viewports of kit.config.json: three phone widths and three desktop widths"
+  },
+  "project_defaults": {
+    "person_search_in_address": false,
+    "person_search_note": "a default of ux-ui-design-ops: the text of a search for a person stays out of the address and is restored from the session (references/address-and-locale.md). The owner is asked once; a change here cites its decision.",
+    "decisions": []
   },
   "deliverables": {
     "folder": "docs/design",

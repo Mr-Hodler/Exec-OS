@@ -578,11 +578,13 @@ Everything else: [`skills/compliance-ops/SKILL.md`](skills/compliance-ops/SKILL.
 - Fix the interface until two full rounds come back clean
 - A screen looks generic or machine-made, with or without a design system
 - A delete, an overwrite or a send for good can be done by mistake
+- A website or a landing page is built and its words, usability and speed must be checked
+- A native mobile app, or a right-to-left language
 
 **Not here, go to**
 
 - what the product is, its use cases and journeys: founder-os:product-design
-- logo, palette, type and the brand: founder-os:brand-system
+- logo, palette, type, and how the brand looks on a site, a social format or a document: founder-os:brand-system
 - measuring the running app: app-quality-ops
 - a clickable prototype to decide with: product-demo
 - trying it with real people: founder-os:interviews-testing-ops
@@ -598,8 +600,10 @@ Everything else: [`skills/compliance-ops/SKILL.md`](skills/compliance-ops/SKILL.
 - Fixes on a working branch, each pinned by a test; a closing line that is counted
 - The decisions register, and the tokens and components the design system lacks
 - Craft rules as defaults under the project's design system: forms, dangerous actions, hierarchy, type, colour, tables, worst-case data, motion, the signs of a generic interface
+- A routing table: which files to open for each request, and which measured check covers it
+- Proposals to the design system, wherever it lives, in place of changes to it
 
-**How it works: the rule that makes it different.** **The project's design system wins over the skill's taste.** The flow comes before the screen, automatic green does not prove a design, and nothing is called usable that nobody used. It changes code only in the fix loop or when asked, on a working branch, and never pushes, merges or deploys.
+**How it works: the rule that makes it different.** **The project's design system wins, and is never contradicted: a better value is a written proposal, not a change.** The flow comes before the screen, automatic green does not prove a design, and nothing is called usable that nobody used. It changes code only in the fix loop or when asked, on a working branch, and never pushes, merges or deploys.
 
 **Who uses the result:** `app-quality-ops`, `test-quality-ops`, `product-demo`, `engineering-report`.
 
@@ -735,7 +739,7 @@ Everything else: [`skills/pentest-ops/SKILL.md`](skills/pentest-ops/SKILL.md).
 - Coverage read honestly, with the test that would close each weakness
 - Visual mutants: interface defects injected on purpose, killed or survived
 - Routes and roles touched by the end-to-end tests, tracked over time
-- Safety net: a plan to approve, then tests on every change, the pipeline and production alerts, one pull request per phase
+- Safety net in four phases: a plan to approve; tests on calculations, permissions, the database; browser tests with the pipeline; error alerts with a scrub proven by tests
 
 **How it works: the rule that makes it different.** **Never weakens a test to make it pass.** Coverage is not a quality score by itself; every weakness carries a reproducible proof. The safety net is never run against production, and an unclear business rule is confirmed by the owner, never deduced.
 
@@ -771,6 +775,7 @@ Everything else: [`skills/test-quality-ops/SKILL.md`](skills/test-quality-ops/SK
 - A prioritised list of improvements
 - Visual checks by script: covered or clipped text, contrast on photos, tokens used in the wrong place, states that look alike, actions shown on the wrong state
 - A visual review of every screen, design parity side by side, and routes covered per role
+- Craft checks by script: dangerous actions, forms that keep what was typed, focus in overlays, motion and reduced motion, numbers in tables
 
 **How it works: the rule that makes it different.** **On a test copy, never in production.** An automatic green does not close a round: two complete rounds in a row with no High or Critical defect do.
 

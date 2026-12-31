@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Contact</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 24px; } form p { margin: 0 0 14px; } label { display: block; } input { font: inherit; padding: 4px; width: 280px; }
+  .hint { color: #555; font-size: 14px; margin: 2px 0 0; display: block; } .err { color: #b00020; margin: 2px 0 0; display: block; } button { font: inherit; padding: 6px 14px; }
+</style></head><body>
+<!-- Proof page of forms_check.py. Planted: the email field is type text with no autocomplete; the phone field has a
+     placeholder and no label; the code field refuses a paste; the submit control is disabled until two fields are
+     filled; a failed submit draws the form again empty, shows the email error untied and without aria-invalid,
+     shows nothing for the empty code, and leaves the focus on the page body. -->
+<main><h1>Contact</h1><div id="slot"></div></main>
+<script>
+const FORM = `<form id="contact" novalidate>
+  <p><label for="name">Name</label><input id="name" name="name" autocomplete="name"></p>
+  <p><label for="email">Email</label><input id="email" name="email" type="text" aria-describedby="email-hint"><span class="hint" id="email-hint">For example name@example.test</span>__ERR__</p>
+  <p><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="Phone"></p>
+  <p><label for="code">One-time code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" onpaste="return false"></p>
+  <p><button type="submit" disabled>Send</button></p></form>`;
+const slot = document.getElementById('slot');
+const draw = err => { slot.innerHTML = FORM.replace('__ERR__', err ? '<span class="err">Enter an email address like name@example.test</span>' : '');
+  const f = slot.querySelector('form'), b = f.querySelector('button');
+  f.addEventListener('input', () => { b.disabled = !(f.name.value && f.email.value); });
+  f.addEventListener('submit', e => { e.preventDefault(); draw(true); }); };   // the form is drawn again: every value is lost
+draw(false);
+</script></body></html>

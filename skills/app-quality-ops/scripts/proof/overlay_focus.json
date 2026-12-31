@@ -1,0 +1,102 @@
+{
+ "config": {
+  "routes": [
+   "overlay_focus.html"
+  ],
+  "overlays": {
+   "list": [
+    {
+     "name": "filters",
+     "route": "overlay_focus.html",
+     "trigger": {
+      "name": "Filters"
+     },
+     "overlay": "#filters",
+     "close": {
+      "name": "Close"
+     }
+    },
+    {
+     "name": "share",
+     "route": "overlay_focus.html",
+     "trigger": "#open-share",
+     "overlay": "#share",
+     "close": "#share-close"
+    }
+   ]
+  }
+ },
+ "expect": [
+  "overlay filters: opens and the focus stays outside it, on button#open-filters \"Filters\"",
+  "overlay filters: the page behind is not put out of reach of assistive technology",
+  "overlay filters: the focus is not held: after",
+  "overlay filters: Escape does not close it",
+  "overlay filters: after the closing control (the control named 'Close') the focus is on nothing (the page body), not on the control that opened it",
+  "overlay share: after Escape the focus is on nothing (the page body), not on the control that opened it",
+  "overlay share: after the closing control (#share-close) the focus is on nothing (the page body), not on the control that opened it"
+ ],
+ "clean_ok": [
+  "overlay filters: opens with the focus inside it",
+  "overlay filters: the page behind is out of reach of assistive technology",
+  "overlay filters: the focus is held: 20 presses of Tab",
+  "overlay filters: Escape closes it",
+  "overlay filters: after Escape the focus is back on the control that opened it",
+  "overlay filters: after the closing control (the control named 'Close') the focus is back on the control that opened it",
+  "overlay share: the focus is held",
+  "overlay share: after Escape the focus is back on the control that opened it"
+ ],
+ "tail": 4,
+ "refusals": [
+  {
+   "name": "a host listed in production_hosts",
+   "set": {
+    "production_hosts": [
+     "127.0.0.1"
+    ]
+   },
+   "expect": "is listed in production_hosts in the kit config"
+  },
+  {
+   "name": "an address that is not this machine",
+   "set": {
+    "app_url": "http://192.0.2.10/",
+    "api_url": "http://192.0.2.10"
+   },
+   "expect": "is an address that is not this machine"
+  },
+  {
+   "name": "every item names a viewport the config does not have",
+   "set": {
+    "overlays": {
+     "list": [
+      {
+       "name": "filters",
+       "route": "overlay_focus.html",
+       "trigger": {
+        "name": "Filters"
+       },
+       "overlay": "#filters",
+       "close": {
+        "name": "Close"
+       },
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      },
+      {
+       "name": "share",
+       "route": "overlay_focus.html",
+       "trigger": "#open-share",
+       "overlay": "#share",
+       "close": "#share-close",
+       "viewports": [
+        "a-viewport-that-is-not-there"
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "were never opened"
+  }
+ ]
+}

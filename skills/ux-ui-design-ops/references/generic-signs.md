@@ -6,7 +6,7 @@ The signs here, and the triage, direction and pass order of `direction-and-passe
 
 ## 1. Reading the list
 
-A sign found is noted with its place, and stays a candidate until checked against the design system and the register (`direction-and-passes.md` §1). The value of a fix comes from the project's tokens.
+A sign found is noted with its place, and stays a candidate until checked against the design system and the register (`direction-and-passes.md` §1).
 
 ## 2. Surface and colour
 
@@ -27,7 +27,7 @@ A sign found is noted with its place, and stays a candidate until checked agains
 
 - Emoji as icons, in labels, as a status: one icon family, or nothing; a status is a word.
 - A sparkle on anything presented as intelligent: removed, or a plain icon where it explains.
-- Icons in several sizes, weights and colours, or off their column: one family, one weight, the colour of the text, one column (`overlays-and-icons.md` §4).
+- Icons in several sizes, weights and colours, or off their column: one family, one weight, the colour of the text, one column (`icons-and-images.md` §1).
 - An icon before every title and in every card: those that add nothing go.
 
 ## 5. Spacing and layout
@@ -56,7 +56,7 @@ A sign found is noted with its place, and stays a candidate until checked agains
 
 ## 8. Data
 
-- A colour per bar inside one series; glowing or pill-shaped bars: one accent, the rest quiet (`tables-and-charts.md` §5).
+- A colour per bar inside one series; glowing or pill-shaped bars: one accent, the rest quiet (`charts-and-maps.md` §2).
 - A small chart in every figure card: the figure, its label, its change against what.
 - A chart of filler that answers nothing: data that answers a written question, or no chart.
 
@@ -64,7 +64,7 @@ A sign found is noted with its place, and stays a candidate until checked agains
 
 - Things that pulse, float or shimmer and are not live: still.
 - Everything flying in at load: none in a work tool; elsewhere one short entrance.
-- Springs that bounce; cards that grow on pointer: one ease out; a change of surface.
+- Springs that bounce; cards that grow on pointer: one ease out, a spring only where a finger releases (`gestures.md` §1); a change of surface.
 - A catch-all transition, animated layout, movement tied to scrolling: named properties (`motion-and-speed.md` §3); a still page.
 
 ## 10. After the cleanup
@@ -73,7 +73,6 @@ A cleaned screen can fall back to the next template: a grey ground, a default ty
 
 ## Checks for this file
 
-- [ ] Every group gone through; each candidate noted with its place, and checked against the design system and the register before being reported.
-- [ ] Each fix uses a token of the project; a mark is reported, never redrawn.
-- [ ] The name test done on the result.
-- [ ] The credit line kept in any copy of this list.
+- [ ] Every group gone through; each candidate noted with its place, and checked against the design system and the register first.
+- [ ] Each fix uses a token of the project; a default of this file only where the project has no token or decision.
+- [ ] A mark reported, never redrawn; the name test done; the credit line kept in any copy.
