@@ -39,7 +39,7 @@ Read when writing or checking a data file, an assets folder or the clip register
 | `designed` | specified or drawn, not built | `PLANNED` |
 | `planned` | intended, not designed yet | `PLANNED`, `COMING` |
 
-For `engineering-report`: `live` and `built` are done, `in test` partial, the others missing.
+For `engineering-stack-report`: `live` and `built` are done, `in test` partial, the others missing.
 
 ## Figures and sources
 

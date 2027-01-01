@@ -4,7 +4,7 @@ Read before a demonstration, a clip or a prototype is meant to look like the pro
 
 ## The rule
 
-Real material is read **through whatever connector the session has, detected and never assumed**, and **read-only**. The house model is `engineering-report`: a connector is a way in for its read calls only, what cannot be read is said, and a connector that is installed and not signed in is named in the reply, never worked around.
+Real material is read **through whatever connector the session has, detected and never assumed**, and **read-only**. The house model is `engineering-stack-report`: a connector is a way in for its read calls only, what cannot be read is said, and a connector that is installed and not signed in is named in the reply, never worked around.
 
 - **Detect first.** List what the session can reach: a design tool, a code host, a tracker, a cloud or preview platform, a document drive. Use what is there. Name what is missing and what it would have given.
 - **Read-only.** No comment, no export setting changed, no label, no issue edited, no branch, no file written. A connector that could also write is listed in the self-check as "could also write", with "writes made: 0".
@@ -45,7 +45,7 @@ A clip is about one feature. Its `feature` object is filled from what is read, n
 
 - `refs` holds the identifiers read (an issue, a change, a branch, a release), as text.
 - `source` says where the state was read, in words, and `read_on` the day. The state is read again on the day of the render: a clip built last week is stamped with last week's truth.
-- Where `engineering-report` has a dossier of the subject, its state table and its date are read first, and the code host confirms the one feature. Where Founder-OS `product-manager` holds the product state, a difference between the two is printed in the reply, and the code host's version goes on the clip.
+- Where `engineering-stack-report` has a dossier of the subject, its state table and its date are read first, and the code host confirms the one feature. Where Founder-OS `product-manager` holds the product state, a difference between the two is printed in the reply, and the code host's version goes on the clip.
 - A deploy behind a flag, to some users only, is `merged`, not `released`, unless the owner states that the audience of the clip has it.
 - The issue's own description is a pointer to the job to be done. The job is written in the user's words and confirmed by the owner of the product, not copied from a ticket.
 
@@ -64,7 +64,7 @@ A screenshot of the build is the strongest material and the one with the most wa
 
 ## The repository: tokens and component names
 
-Where no design tool is connected, the repository often holds the same facts: a tokens file, a theme, the names of components. They are read as files inside the root the owner named, never executed, and mapped to the theme with `theme.source` naming the file. `engineering-report` already reads design tokens for its own page: where its figures exist, they are reused.
+Where no design tool is connected, the repository often holds the same facts: a tokens file, a theme, the names of components. They are read as files inside the root the owner named, never executed, and mapped to the theme with `theme.source` naming the file. `engineering-stack-report` already reads design tokens for its own page: where its figures exist, they are reused.
 
 ## When no connector is present
 

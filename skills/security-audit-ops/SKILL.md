@@ -105,7 +105,7 @@ Threat model e attack surface si fanno all'inizio: orientano gli altri moduli in
 - **security-guidance e spec-security-review**: le richiama sul loro terreno (codice appena scritto, spec), non le ripete.
 - **pentest-ops**: i problemi che richiedono la prova su sistema vivo (una IDOR sospetta, un limite di rate) le passano lì, con le stesse regole d'ingaggio.
 - **test-quality-ops**: ogni correzione proposta nel report chiede "quale prova la copre"; se manca, è un gancio per test-quality-ops.
-- **engineering-report**: legge questo report per la sua sezione sicurezza, non rifà l'analisi.
+- **engineering-stack-report**: legge questo report per la sua sezione sicurezza, non rifà l'analisi. Il suo Stack map è l'inventario di fornitori e organizzazioni del perimetro: qui se ne verifica la configurazione, là si dice solo cosa esiste e dove.
 
 ---
 
@@ -141,7 +141,7 @@ Moduli di questa skill:
 - `references/attack-surface.md` - la mappa di tutto ciò che un attaccante può toccare.
 - `references/scanner-triage.md` - triage dell'output di altri scanner (SARIF, Dependabot, commerciali).
 - `references/ci-pr-review.md` - revisione di una PR o di un diff come cancello, anche in CI; modifiche che rompono la copia, credenziali del CI.
-- `references/engineering-report-bridge.md` - come il report si innesta in engineering-report (che disegna le dashboard) e gira da solo.
+- `references/engineering-stack-report-bridge.md` - come il report si innesta in engineering-stack-report (che disegna le dashboard) e gira da solo.
 - `references/evidence-and-retention.md` - il pacchetto di prova immutabile e datato salvato in audit_evidence per la compliance.
 
 Con threat model, attack surface, caccia verificata ai bug, triage di altri scanner e review di PR, questa skill copre quello che fa il plugin ufficiale Claude Security: non ti serve installarlo. security-guidance resta accesa da sola mentre scrivi codice; qui c'è l'audit completo quando lo vuoi.

@@ -61,11 +61,11 @@ Prep a seed-stage data room for SICTIC investors.      # data-room-ops
 Write the bank teaser for the screen project.          # investor-pitch-ops
 Write the sales deck from my Founder-OS project.       # collateral-pitch-ops
 Build an investor list and score it.                   # investor-relations-ops
-Write the technical dossier of this repository.        # engineering-report
-Send a dev status update on the product.               # engineering-report
-Explain milestone M2: what it was for, what changed.   # engineering-report
-Map the system and show me the open alerts.            # engineering-report
-Review the security of this repository.                # engineering-report (read-only)
+Write the technical dossier of this repository.        # engineering-stack-report
+Send a dev status update on the product.               # engineering-stack-report
+Explain milestone M2: what it was for, what changed.   # engineering-stack-report
+Map the system and show me the open alerts.            # engineering-stack-report
+Review the security of this repository.                # engineering-stack-report (read-only)
 Scan my Documents folder and advise on cleanup.        # workspace-ops (read-only)
 ```
 

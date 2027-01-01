@@ -37,7 +37,7 @@ KIT_CONFIG=kit.config.json python3 round_close.py add --date <AAAA-MM-GG> --auto
 KIT_CONFIG=kit.config.json python3 round_close.py
 ```
 
-`add` scrive il record del giro in `rounds.dir`, uno per file, numerati. Il conteggio viene dal file dei problemi (`engineering-report-bridge.md`: la gravità di ogni problema aperto) o dai quattro numeri dati a mano. Senza argomenti stampa ogni giro con la differenza dal precedente e il verdetto, ed esce con successo solo se il lavoro è chiuso:
+`add` scrive il record del giro in `rounds.dir`, uno per file, numerati. Il conteggio viene dal file dei problemi (`engineering-stack-report-bridge.md`: la gravità di ogni problema aperto) o dai quattro numeri dati a mano. Senza argomenti stampa ogni giro con la differenza dal precedente e il verdetto, ed esce con successo solo se il lavoro è chiuso:
 
 ```
 closed: yes (rounds 2 and 3 complete, no High and no Critical in either)
@@ -79,4 +79,4 @@ Il record di ogni giro porta l'ambiente; `round_close.py` avvisa quando due giri
 
 ## Consegna
 
-Il record del giro, il rapporto datato con il conteggio e il confronto, e la riga `chiuso: sì/no` con il motivo. Il disegno dell'andamento tra i giri lo fa `engineering-report`, dai pacchetti datati.
+Il record del giro, il rapporto datato con il conteggio e il confronto, e la riga `chiuso: sì/no` con il motivo. Il disegno dell'andamento tra i giri lo fa `engineering-stack-report`, dai pacchetti datati.

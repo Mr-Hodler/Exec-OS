@@ -141,7 +141,7 @@ functional_hr_ops:
 
 # ── CSO desk: security-audit-ops, pentest-ops, app-quality-ops, test-quality-ops ──
 # Every audit run saves an immutable, dated evidence bundle here, as compliance proof.
-# The written report lives with it; the visual dashboard is built by engineering-report
+# The written report lives with it; the visual dashboard is built by engineering-stack-report
 # (Live view) from the security-findings.json, not by these skills.
 audit_evidence:
   path: "audit-evidence"    # relative to the subject's workspace, or an absolute path; never inside a scanned or shared tree

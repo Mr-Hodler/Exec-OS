@@ -8,7 +8,7 @@ One row of `Assets` per thing the company relies on, built from what exists, nev
 
 - Founder-OS `product-design`: what is distinctive in the product (inventions, software, designs, data).
 - Founder-OS `brand-system` (its Identity mode draws the logo): names, logos, domains, handles.
-- The repository the user names, read only, or the dossier of `engineering-report`: code bases, outside components, who wrote what.
+- The repository the user names, read only, or the dossier of `engineering-stack-report`: code bases, outside components, who wrote what.
 - `contract-register.xlsx` of `contract-ops`, family `licence`: what we license in and out.
 - The user: know-how nobody wrote down, registrations held in a personal name.
 

@@ -1,0 +1,8 @@
+{
+  "about": "Names for the domains that records and senders point to. The scripts name no vendor: a provider is identified by its registrable domain, and this file may give that domain a name and a kind. Keep your own copy beside stack-map.json and extend it there; this shipped file holds two made-up examples. `suffixes` lists endings with more than one label that the heuristic does not know (for example co.example).",
+  "domains": {
+    "provider-a.test": {"name": "Provider A", "kind": "name service and edge"},
+    "provider-b.test": {"name": "Provider B", "kind": "workspace and mail"}
+  },
+  "suffixes": []
+}

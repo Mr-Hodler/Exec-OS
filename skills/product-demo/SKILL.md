@@ -64,7 +64,7 @@ Read `.exec-os-config.yml` (prefer `.exec-os-config.local.yml`): `linked_founder
 |---|---|---|
 | What the product is, its use cases, journeys, scenarios and anti-scenarios | Founder-OS `product-design` | the canvas: Scenarios, Anti-Scenarios, the journeys |
 | What exists today, feature by feature; the highlights of a release | Founder-OS `product-manager` | the product state, the capability sheet, the release notes |
-| What is built in the code; the state of one feature | Exec-OS `engineering-report`; the code host or tracker, read-only | the state table of the dossier; the issue, change, branch or release, with the date read |
+| What is built in the code; the state of one feature | Exec-OS `engineering-stack-report`; the code host or tracker, read-only | the state table of the dossier; the issue, change, branch or release, with the date read |
 | How a screen really looks | the design tool; a build on a test copy | frames and variables; screens captured with seeded data |
 | The competitor set and who does what | Founder-OS `market-intel-gap` | `product-position`: the feature matrix, with the date the players were verified |
 | The look | Founder-OS `brand-system` | the design-system tokens, the brand book |
@@ -249,7 +249,7 @@ followed by the counted lines of `standards/safe-operation.md`, R9.
 
 - **Sales deck, one-pager, launch page**: `collateral-pitch-ops`. **Anything that asks for capital**: `investor-pitch-ops`.
 - **The post, the campaign, the campaign brief, the calendar, publishing**: Founder-OS `marketing-ops`.
-- **What is built, a system map, an engineering dashboard**: `engineering-report`.
+- **What is built, a system map, an engineering dashboard**: `engineering-stack-report`.
 - **Deciding what the product is, its roadmap, the state of a feature**: Founder-OS `product-design`, `product-manager`, `roadmap-ops`.
 - **Testing a running application as a user would**: `app-quality-ops`.
 - **Designing, reviewing or fixing the flows and screens of the real product**: `ux-ui-design-ops`. It asks this skill for a clickable prototype when a decision needs one.
