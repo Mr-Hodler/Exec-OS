@@ -28,7 +28,7 @@
 - **Assets**: leases, real estate, equipment, what is pledged.
 - **Commercial**: customers by revenue and tenure, churn, pipeline, pricing.
 
-**Who runs what.** Commercial and financial: `investor-os:private-equity-dd` or `investor-os:venture-dd` where installed; this skill reads the note. Legal: counsel. Technical, where access to the code is granted: `engineering-report`, `security-audit-ops`. With none of these, the lists above are worked with the user's advisers, and the output says so.
+**Who runs what.** Commercial and financial: `investor-os:private-equity-dd` or `investor-os:venture-dd` where installed; this skill reads the note. Legal: counsel. Technical, where access to the code is granted: `engineering-stack-report`, `security-audit-ops`. With none of these, the lists above are worked with the user's advisers, and the output says so.
 
 ## 3. The findings register
 

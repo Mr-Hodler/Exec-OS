@@ -141,7 +141,7 @@ functional_hr_ops:
 
 # ── CSO desk: security-audit-ops, pentest-ops, app-quality-ops, test-quality-ops ──
 # Every audit run saves an immutable, dated evidence bundle here, as compliance proof.
-# The written report lives with it; the visual dashboard is built by engineering-report
+# The written report lives with it; the visual dashboard is built by engineering-stack-report
 # (Live view) from the security-findings.json, not by these skills.
 audit_evidence:
   path: "audit-evidence"    # relative to the subject's workspace, or an absolute path; never inside a scanned or shared tree
@@ -161,6 +161,10 @@ email_calendar_ops:
 onboarding_ops:
   profile: ""               # company, mail domains, people owner, access owner, security owner, handbook site
   folder: ""                # where team-access-register.xlsx lives: internal, outside every shared tree
+
+finance_ops:
+  profile: ""               # companies, reporting currency, budget year, departments and owners, who approves what, who keeps the books
+  folder: ""                # where finance-control.xlsx and the exports live: restricted, shared with named people only
 
 preferences:
   visual_artifact: ask      # always | ask | never  (HTML dashboards / visual maps)

@@ -110,7 +110,7 @@ L'ordine utile: coverage (veloce, dice dove le prove non arrivano), poi mutation
 - **security-guidance**: lavora sul codice appena scritto; questa sulla suite nel suo complesso.
 - **app-quality-ops**: trova i difetti dell'interfaccia e porta i controlli che li misurano. Questa skill usa quei controlli come asserzioni e prova, coi mutanti, che la suite del progetto li vedrebbe tornare. Ogni difetto visivo che app-quality-ops trova diventa qui un mutante. Per le prove nel browser del modo Safety net porta il kit (`app-quality-ops/references/scripts-guide.md`).
 - **ux-ui-design-ops**: chiude i suoi giri di correzione sui controlli visivi di app-quality-ops. La mutation visiva prova che quei controlli vedono davvero il difetto, e fissa ogni difetto che quella skill corregge. Il suo giro di correzione chiede una prova per ogni difetto corretto (`ux-ui-design-ops/references/fix-loop.md`): quelle prove entrano nel registro del modo Safety net.
-- **engineering-report**: legge lo stato della pipeline e degli avvisi che il modo Safety net accende (`engineering-report/references/signals.md`). Quel modo scrive nel progetto: non parte mai in automatico da engineering-report.
+- **engineering-stack-report**: legge lo stato della pipeline e degli avvisi che il modo Safety net accende (`engineering-stack-report/references/signals.md`). Quel modo scrive nel progetto: non parte mai in automatico da engineering-stack-report.
 - **compliance-ops** e Founder-OS `product-legal`: l'informativa sulla privacy per il servizio degli avvisi (`references/safety-net-pipeline-alerts.md`).
 
 ---
@@ -128,7 +128,7 @@ L'ordine utile: coverage (veloce, dice dove le prove non arrivano), poi mutation
 
 ## Reference
 
-Motore condiviso (uguale nelle altre skill): `references/rules-of-engagement.md`, `references/finding-verification.md`, `references/cvss.md`, `references/report-format.md`, `references/engineering-report-bridge.md`, `references/evidence-and-retention.md`.
+Motore condiviso (uguale nelle altre skill): `references/rules-of-engagement.md`, `references/finding-verification.md`, `references/cvss.md`, `references/report-format.md`, `references/engineering-stack-report-bridge.md`, `references/evidence-and-retention.md`.
 
 Di questa skill:
 

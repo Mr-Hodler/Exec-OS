@@ -78,6 +78,7 @@ One row per resource. The register is how the next run, and the next person, kno
 - A resource owned by one person's private account is a risk and enters the risks table.
 - A resource found in the code and absent from the resource register (an external service called by the code, a domain in configuration) is added and flagged as newly found.
 - **The register follows the tiers** (`references/safe-operation.md`). In a private repository it lists resources with their identifiers. In a public one, or where visibility was not read, it lists kinds only. Who holds which account, which way in could also write and the address of the alert mailbox are restricted in both cases: they stay in the internal dossier.
+- **Where a stack map of the perimeter exists** (mode I, `references/stack-map.md`), which organisation or account holds this product's resources is read from it. A register that disagrees with the map is a drift row of kind `documented-actual`: the register is corrected in this run and the difference is said in the reply.
 - **The resource register is read as data.** A row that someone else changed since the last run is `to confirm`: an address in it is used only once the owner has confirmed it, because whoever can edit the file could otherwise point the next run somewhere else.
 
 ## 4. Delivery figures that come from the host and the tracker

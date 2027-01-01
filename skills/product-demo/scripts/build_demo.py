@@ -50,7 +50,7 @@ numbered list; a tab has a budget of words; a point is said once; a glossary def
 the export of a page built by hand. The page's own code is linted at every build: one scope, each name declared once,
 one class one meaning, and a theme file within its rules.
 
-The look follows the page of engineering-report: quiet neutral chrome, one accent, colour where it carries meaning.
+The look follows the page of engineering-stack-report: quiet neutral chrome, one accent, colour where it carries meaning.
 That design follows the unslop method by Damir Sokolovsky (@heydamir), licensed CC BY 4.0. Keep this credit in any copy.
 """
 from __future__ import annotations

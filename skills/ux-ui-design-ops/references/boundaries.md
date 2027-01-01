@@ -14,7 +14,7 @@
 | `app-quality-ops` | testing the running application; the visual measures; the closing criterion. It never fixes or redesigns | **Downstream, the measurer of the loop.** It receives the acceptance criteria and returns defects (`hand-overs.md` §3). Its scripts are called, never copied |
 | `test-quality-ops` | whether the tests catch defects | Its visual mutation proves the checks this skill relies on, and pins a fixed defect |
 | `product-demo` | demonstrations, decision decks, clickable prototypes, video. Not production screens | A clickable prototype for a decision is asked there (`prototype-hand-over.md`) |
-| `engineering-report` | what is built and what runs | It reads the design system for its own page; it designs nothing |
+| `engineering-stack-report` | what is built and what runs | It reads the design system for its own page; it designs nothing |
 | `design:design-critique`, `design:ux-copy`, `design:design-system`, `design:design-handoff`, `design:accessibility-review` | short grids, one task at a time | Used inside a step. They do not see the running product, keep no decisions, design no flow |
 | A chart skill, where installed (`dataviz`, `data:data-visualization`) | charts | Called for a chart, with the data colours of the design system; which chart, `charts-and-maps.md` §1 |
 
@@ -37,7 +37,7 @@ The reply names the skill, says why in one line, and stops. A part of the reques
 
 ## 3. Inside another skill's run
 
-When `app-quality-ops` or `engineering-report` meets a screen that needs a redesign or a fix, it lists it and points here. When this skill meets a weak test suite, a secret or a security defect, it lists it and points there. Other skills may still send interface critique to the `design:*` grids: where this skill is installed, the design of flows and screens comes here.
+When `app-quality-ops` or `engineering-stack-report` meets a screen that needs a redesign or a fix, it lists it and points here. When this skill meets a weak test suite, a secret or a security defect, it lists it and points there. Other skills may still send interface critique to the `design:*` grids: where this skill is installed, the design of flows and screens comes here.
 
 ## Checks for this file
 

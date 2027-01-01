@@ -99,7 +99,7 @@ Sources are read read-only, through whatever connector the session has (`referen
 | what it would take | `effort`, an `estimate` unless a plan with an owner states it |
 | how it is undone | `reversibility` |
 
-Where `engineering-report` has run, its dossier is read first (state table, integrations, decisions log) and the code host confirms the branch or the change. One branch or change per variant: a way spread over several is described by its folder.
+Where `engineering-stack-report` has run, its dossier is read first (state table, integrations, decisions log) and the code host confirms the branch or the change. One branch or change per variant: a way spread over several is described by its folder.
 
 **4. What the user does differently in each way becomes the walkthroughs**: shared steps where the two agree, the variant's own steps where they differ. The counts then say the difference without anyone claiming it.
 

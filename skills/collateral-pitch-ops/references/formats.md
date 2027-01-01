@@ -35,7 +35,7 @@ The order that worked:
 
 ## Product deck
 
-**Reader:** a buyer's technical or operational team. **15 to 30 slides**, `product-deck.pptx`. Capability map with status chips · scenario walkthroughs · architecture and security · integrations · data handling · roadmap with conditions, not dates. Architecture, security and authentication content comes only from the outside copy of `engineering-report` and from published API documentation: no hostname, resource identifier, account or finding.
+**Reader:** a buyer's technical or operational team. **15 to 30 slides**, `product-deck.pptx`. Capability map with status chips · scenario walkthroughs · architecture and security · integrations · data handling · roadmap with conditions, not dates. Architecture, security and authentication content comes only from the outside copy of `engineering-stack-report` and from published API documentation: no hostname, resource identifier, account or finding.
 
 ## ROI calculator
 
@@ -47,7 +47,7 @@ The order that worked:
 
 ## Integration brief
 
-**Reader:** the partner's technical team. **3 to 5 pages**, `integration-brief.docx`. Technical surface · data flow · authentication · support model · joint go-to-market. Architecture, security and authentication content comes only from the outside copy of `engineering-report` and from published API documentation: no hostname, resource identifier, account or finding.
+**Reader:** the partner's technical team. **3 to 5 pages**, `integration-brief.docx`. Technical surface · data flow · authentication · support model · joint go-to-market. Architecture, security and authentication content comes only from the outside copy of `engineering-stack-report` and from published API documentation: no hostname, resource identifier, account or finding.
 
 ## Press kit
 
@@ -61,4 +61,4 @@ The order that worked:
 
 The reader is in the name: `sales-deck`, `sales-one-pager`, `product-deck`, `roi-calculator`, `partner-deck`, `integration-brief`, `press-kit/`, `launch-page`. A PDF beside every pptx that leaves.
 
-**Where the files go.** For a company with a Founder-OS project: its `09-narratives/` folder, under the project's canonical names (`narrative-sales-deck`, `narrative-sales-one-pager`, `narrative-product-deck`, `narrative-roi-calculator` ...), because a filename does not follow a skill's move; the spine is `pitch-spine.yml` at the project root. For any other subject: beside its brief, under the names above. With `investor-relations-ops` (board pack, investor letter) and `engineering-report` (the technical dossier, in `03-product/`), these are the only Exec-OS skills that write into a Founder-OS project, and there they follow its output rules: the internal changelog block at the top, the previous version archived to `_OLD/YYYY-MM/`, one row per document in `START-HERE` (Founder-OS C11). `data-room-ops` reads those signals to decide what is final.
+**Where the files go.** For a company with a Founder-OS project: its `09-narratives/` folder, under the project's canonical names (`narrative-sales-deck`, `narrative-sales-one-pager`, `narrative-product-deck`, `narrative-roi-calculator` ...), because a filename does not follow a skill's move; the spine is `pitch-spine.yml` at the project root. For any other subject: beside its brief, under the names above. With `investor-relations-ops` (board pack, investor letter) and `engineering-stack-report` (the technical dossier, in `03-product/`), these are the only Exec-OS skills that write into a Founder-OS project, and there they follow its output rules: the internal changelog block at the top, the previous version archived to `_OLD/YYYY-MM/`, one row per document in `START-HERE` (Founder-OS C11). `data-room-ops` reads those signals to decide what is final.

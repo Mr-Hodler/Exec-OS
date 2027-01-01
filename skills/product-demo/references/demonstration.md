@@ -61,7 +61,7 @@ Three to seven scenarios, from the one the audience already fears to the one the
 
 ## "Built today"
 
-The switch changes the page honestly. It is present whenever the audience is an investor, a customer or a partner, and its content comes from the owner of that fact: the product state of `product-manager` and the state table of `engineering-report`, named with their date in `source` and `checked`.
+The switch changes the page honestly. It is present whenever the audience is an investor, a customer or a partner, and its content comes from the owner of that fact: the product state of `product-manager` and the state table of `engineering-stack-report`, named with their date in `source` and `checked`.
 
 - **`text`**: one or two sentences that state exactly what exists, with counts, and where it runs. "Two of five scenarios run in the lab. Nothing has run at a customer yet."
 - **`items`**: what exists, item by item, each with its status and a note of a few words. The page itself is an item, `simulated`, when the main screen is not the real one.
@@ -74,7 +74,7 @@ A status is the weakest link of what the scenario shows: a built rule on a simul
 
 Each is optional and opens with a headline that is a claim, not a topic.
 
-**How it works.** One paragraph, a diagram of boxes and labelled links with the one box that carries the idea emphasised, up to six numbered steps. Architecture and security content comes from the outside copy of `engineering-report`: no hostname, no resource name.
+**How it works.** One paragraph, a diagram of boxes and labelled links with the one box that carries the idea emphasised, up to six numbered steps. Architecture and security content comes from the outside copy of `engineering-stack-report`: no hostname, no resource name.
 
 **Why it matters.** Two lists side by side: what today's approach proves, what the product adds. Then **one** measured comparison: two figures, today and with the product, each with a sentence and its source. A figure from a simulation or a model says `simulated` or `estimate` under the number.
 

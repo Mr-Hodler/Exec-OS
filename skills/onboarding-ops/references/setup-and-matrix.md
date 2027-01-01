@@ -4,14 +4,15 @@
 
 ## 1. Find the systems
 
-A company uses more systems than anyone lists from memory. Four sources:
+A company uses more systems than anyone remembers. Five sources:
 
-- **The directory**: accounts, groups, guests. A read-only connector, or the administrator's export.
-- **The single sign-on**: every application that signs in through it, from its exported list.
-- **The invoices of tools**: what is paid for, including tools nobody connected. The supplier list from Finance.
+- **The stack map** of `engineering-stack-report`, where one exists: providers and administrators already read, as proposals.
+- **The directory**: accounts, groups, guests. A read-only connector, or an export.
+- **The single sign-on**: every application signing in through it, from its export.
+- **The invoices of tools**: what is paid for.
 - **The user and each team lead**: free tools, AI tools, personal accounts used for work, shared accounts.
 
-The directory can be a workspace suite, a cloud or on-premises directory, or a spreadsheet: only `Read from` differs.
+The directory may be a suite, a directory service or a spreadsheet: only `Read from` differs.
 
 One row per system on `Systems`, every typed column filled: above all **its administrator and a second one**.
 
