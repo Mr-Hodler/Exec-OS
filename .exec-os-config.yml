@@ -162,6 +162,10 @@ onboarding_ops:
   profile: ""               # company, mail domains, people owner, access owner, security owner, handbook site
   folder: ""                # where team-access-register.xlsx lives: internal, outside every shared tree
 
+finance_ops:
+  profile: ""               # companies, reporting currency, budget year, departments and owners, who approves what, who keeps the books
+  folder: ""                # where finance-control.xlsx and the exports live: restricted, shared with named people only
+
 preferences:
   visual_artifact: ask      # always | ask | never  (HTML dashboards / visual maps)
   ai_ops_autonomous: off    # on: chains reading and drafting steps only. Never covers a send, a share, a change of access, a move or rename, a restricted override, a schedule or a write to this file

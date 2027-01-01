@@ -66,6 +66,9 @@ Send a dev status update on the product.               # engineering-stack-repor
 Explain milestone M2: what it was for, what changed.   # engineering-stack-report
 Map the system and show me the open alerts.            # engineering-stack-report
 Review the security of this repository.                # engineering-stack-report (read-only)
+Map our tech stack: staging, production, roles, keys.   # engineering-stack-report (read-only)
+What do we pay for, and what renews next?               # finance-ops
+Build the budget of the year and check it each month.   # finance-ops
 Scan my Documents folder and advise on cleanup.        # workspace-ops (read-only)
 ```
 

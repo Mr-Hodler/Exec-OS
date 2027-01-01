@@ -4,15 +4,15 @@
     "name": "Aron Clementi"
   },
   "metadata": {
-    "description": "Exec OS: the operating layer above Founder OS. Twenty-two skills that turn decisions into investor documents, demos, data rooms, engineering reports and security reviews.",
-    "version": "0.32.0"
+    "description": "Exec OS: the operating layer above Founder OS. Twenty-three skills that turn decisions into investor documents, demos, data rooms, engineering reports and security reviews.",
+    "version": "0.33.0"
   },
   "plugins": [
     {
       "name": "exec-os",
       "source": "./",
-      "description": "Presents and runs what Founder OS decides. Twenty-two skills in six desks. Capital: investor documents, the data room, investors and lenders. Market: sales material, product demos, clickable prototypes, feature clips and films, partner deals from agreed terms to live and reviewed. Design and engineering: user flows, screens, sites once built and native apps, the design system never contradicted, carried to a fix loop; what is built and what runs, read from the repository, and the map of the whole stack: providers, organisations, domains, administrators, connectors. Security and quality: a read-only audit, consented pentests, the app tried like a user, the quality of the tests and a safety net of tests and alerts built in phases. Legal: the company and its group, financing rounds and valuation, contracts, IP, M&A, compliance, all prepared for counsel. Company: files and workspaces, org design, onboarding, offboarding and access, the inbox and the calendar. Nothing is sent, shared or published without your yes.",
-      "version": "0.32.0",
+      "description": "Presents and runs what Founder OS decides. Twenty-three skills in six desks. Capital: investor documents, the data room, investors and lenders. Market: sales material, product demos, clickable prototypes, feature clips and films, partner deals from agreed terms to live and reviewed. Design and engineering: user flows, screens, sites once built and native apps, the design system never contradicted, carried to a fix loop; what is built and what runs, read from the repository, and the map of the whole stack: providers, organisations, staging and production, network, domains, administrators, roles, keys, connectors. Security and quality: a read-only audit, consented pentests, the app tried like a user, the quality of the tests and a safety net of tests and alerts built in phases. Legal: the company and its group, financing rounds and valuation, contracts, IP, M&A, compliance, all prepared for counsel. Company: files and workspaces, org design, onboarding, offboarding and access, costs, budget and renewals under control, the inbox and the calendar. Nothing is sent, shared or published without your yes.",
+      "version": "0.33.0",
       "author": {
         "name": "Aron Clementi"
       },

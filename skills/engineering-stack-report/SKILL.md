@@ -4,14 +4,14 @@ description: >-
   Reports on a software product from its repository and the resources around it, so a developer and
   a non-specialist both understand how it is built, what works, what is missing and what comes next;
   and maps the whole tech stack of a perimeter (company or group): providers, accounts and what
-  each holds, domains, administrators, active connectors. Nine modes: technical dossier, status
-  update, milestone report, repo sync, explain, vertical, live view (system map, dashboard),
-  security review, stack map. Any stack, host, tracker or cloud, through whatever connector is
+  each holds, staging and production, containers, network, domains, roles, keys, connectors. Nine
+  modes: technical dossier, status update, milestone report, repo sync, explain, vertical, live
+  view, security review, stack map. Any stack, host, tracker or cloud, through whatever connector is
   there, detected, never assumed. Read-only, keeps no secret. Use when the user says: report di
   sviluppo, dossier tecnico, stato dello sviluppo, spiega la milestone, mappa del sistema, problemi
   di sicurezza, mappa dello stack, che servizi abbiamo, chi è admin dove, quali connettori sono
-  attivi, perimetro, engineering report, system map, security review, tech stack, stack map,
-  account inventory. Never changes application code. Never uses em dashes.
+  attivi, ruoli e permessi, engineering report, system map, security review, tech stack, stack
+  map. Never changes application code. Never uses em dashes.
 ---
 
 # engineering-stack-report
@@ -57,7 +57,7 @@ Ask nothing: infer the mode from the request, say which one you picked in the fi
 | **F. Vertical** | "How does login work end to end", "document payments", one topic across the stack | One document that follows a single topic through every layer, with pointers into the code |
 | **G. Live view** | "Map the system", "show me the infrastructure", "development dashboard", "what is running where" | The system model refreshed from the real resources and one interactive page built from it (dashboard, maps, security, drift); on request diagram text or a short table |
 | **H. Security review** | "Is this secure", "what are our security problems", before a due diligence, and inside every A, B and C | A read-only review across ten areas (section 8.1): findings with severity, evidence, remedy and owner, and what was not checked |
-| **I. Stack map** | "Map our tech stack", "which services do we have", "who is admin where", "which connectors are active", the accounts of a company or a group | The stack model of the perimeter the owner names and one page built from it, in three builds: providers, the organisations at each and what is inside, product by provider, domains, identities and administrators, connectors, findings about structure, what was not read (section 7.1) |
+| **I. Stack map** | "Map our tech stack", "which services do we have", "who is admin where", "which connectors are active", the accounts of a company or a group | The stack model of the perimeter the owner names and one page built from it, in three builds: providers, the organisations at each and what is inside, product by provider, environments and containers, network, domains, identities and administrators, roles and machine access, connectors, findings about structure, what was not read, and for each provider not read the step that would make it readable (section 7.1) |
 
 Modes combine. B ends with D; C ends with B (the state changed) and D. A includes D, writes the first current state as its chapter 1 and links whatever C, E, F and G produced. E and F stand alone: beyond their document they touch only the docs index, the two files every run keeps (section 2) and the decisions log when a decision surfaced only in a discussion. G refreshes the model first; B reads the model and the alerts of the period where they exist. H runs inside A in full, and inside B and C as what is new, what closed and what is still critical or high. I stands alone: it is about the perimeter, not a product, and the per-product modes read it for which organisation holds a product's resources.
 
@@ -77,7 +77,7 @@ Every mode starts with section 2 and ends with sections 14 and 15.
 - **F. Vertical.** Read `references/explain-and-vertical.md` before running this. Check that no dossier chapter already covers the topic, follow it through every layer with pointers into the code, write `docs/verticals/<topic>.md` at its tier and update the index.
 - **G. Live view.** Read `references/system-model.md`, `references/views-by-architecture.md` and `references/documents.md`, section 10, before running this. Merge the skeleton (`repo_facts.py --model`), complete it from the code and the reachable platforms, validate with `build_system_view.py --check`, build what the destination allows (section 7), report each drift row to its owner.
 - **H. Security review.** Read `references/security-review.md` and `references/signals.md` before running this. Write the candidates outside every repository, place each, account for all ten areas, read the alerts, put each piece where its tier allows (section 8).
-- **I. Stack map.** Read `references/stack-map.md`, `references/stack-model.md`, `references/stack-findings.md` and `references/safe-operation.md`, section 9, before running this. Have the owner name the perimeter; read the six sources, each with its level; write `stack-map.json` beside the internal dossier; validate with `build_stack_map.py --check`; compare with what the owner said (`--said`); show the internal page to the owner alone; record each "wanted so" as a decision; build the other two builds and make the hand-overs on his go (section 7.1).
+- **I. Stack map.** Read `references/stack-map.md`, `references/stack-model.md`, `references/stack-findings.md`, `references/stack-access.md` and `references/safe-operation.md`, section 9, before running this. Have the owner name the perimeter; read the six sources, each with its level; write `stack-map.json` beside the internal dossier; validate with `build_stack_map.py --check`; compare with what the owner said (`--said`); show the internal page to the owner alone; record each "wanted so" as a decision; build the other two builds and make the hand-overs on his go (section 7.1).
 
 ## 2. Read first, ask last
 
@@ -135,7 +135,7 @@ Every document has a fixed structure, read from its reference before a word is w
 | 4.3 Milestone report (mode C) | "Part N, <milestone> (historical)", twelve fixed sections, all present; an empty one says "nothing in this milestone" | `references/documents.md`, section 3 |
 | 4.5 Explain (mode E) | `docs/milestones/<id>.md`, ten fixed sections, indexed in `docs/milestones/README.md` | `references/explain-and-vertical.md` |
 | 4.6 Vertical (mode F) | `docs/verticals/<topic>.md`, ten sections, indexed in `docs/verticals/README.md` with the commit each was verified against | `references/explain-and-vertical.md` |
-| 4.7 Stack map (mode I) | `stack-map.json` beside the internal dossier of the perimeter, and one page with nine views, in three builds; every count and every finding computed from the model | `references/stack-model.md` |
+| 4.7 Stack map (mode I) | `stack-map.json` beside the internal dossier of the perimeter, and one page with twelve views, in three builds; every count and every finding computed from the model | `references/stack-model.md` |
 
 ### 4.4 The message to send (modes B and C)
 
@@ -192,11 +192,15 @@ The registrar and the edge provider tell the most: from them the composition of 
 
 **Sources.** Six, never one, each with the level it can prove (`references/stack-map.md`): the connectors signed in in the session · the repositories of the perimeter · the public records of the domains the owner names · service notifications in the mailboxes he names, as metadata · exports he hands over · what he says, recorded as such so it can be compared with what was read. Every service records which sources showed it.
 
-**What the map shows.** Providers by kind, with their organisations or accounts · what is inside each, by name and count · product by provider, a matrix · domains: registrar, zone, mail, product, expiry, the services their records reveal · who holds each account per organisation (owners and administrators, never members) · the connectors of the session: signed in as whom, reaching what, read or write, inside the perimeter or not (one outside is counted by the kind of its provider, nothing else) · findings about structure · what was not read, and what would make it readable.
+**What the map shows.** Providers by kind, with their organisations or accounts · what is inside each, by name and count · product by provider, a matrix · domains: registrar, zone, mail, product, expiry, the services their records reveal · **environments**: what runs in production, in staging and in every other environment, per product, what uses what, and containers (images, registries, the services that run them) · **network**: which address answers with what and what stands in front of it, read and never tested · who holds each account per organisation (owners and administrators, by name) · **roles and machine access**: every role with what it may do and how many people, outsiders and machines hold it, whether two-step sign-in is required, and every key, token, service account and installed application by name, scope, reach, last use and expiry, never by value · the connectors of the session: signed in as whom, reaching what, read or write, inside the perimeter or not (one outside is counted by the kind of its provider, nothing else) · findings about structure · what was not read, and what would make it readable.
 
-**Findings about structure** are computed by the script, each with severity, evidence, who decides and a proposed remedy (`references/stack-findings.md`): said against read · an empty organisation · a product split over two organisations, or two sharing one where the owner wants them apart · a resource that maps to no product · a domain with no zone, a zone with no registration, a domain close to expiry · a single administrator · an identity outside the company's own domain · a service billed and not used · a region other than the stated one · a connector that could write where reading would do · a service nobody recognises. **The owner may answer "wanted so": it is then a decision, not a defect.**
+**Findings about structure** are computed by the script, each with severity, evidence, who decides and a proposed remedy (`references/stack-findings.md`): said against read · an empty organisation · a product split over two organisations, or two sharing one where the owner wants them apart · a resource that maps to no product · a domain with no zone, a zone with no registration, a domain close to expiry · a single administrator · an identity outside the company's own domain · a service billed and not used · a region other than the stated one · a connector that could write where reading would do · a service nobody recognises · staging bound to production data · a non-production address open to anyone · personal data readable by anyone · two-step sign-in not required · most people able to do everything · an outside account in a privileged role · a key that can do everything, crosses environments, sits idle or is about to expire. **The owner may answer "wanted so": it is then a decision, not a defect.**
 
 **Three builds** of `scripts/build_stack_map.py` (`references/stack-model.md`): **internal** (`--internal`, or `--restricted` as on the system page), everything, beside the internal dossier, refused inside a repository · **repository** (default), providers and counts, findings counted by severity, no identity, no address, no account identifier, no organisation, resource or domain name · **external** (`--external`), kinds of provider and open facts only. Also `--table <view>`, `--diff <previous model>` (what appeared, went, moved between organisations) and `--said <file>`: each under the same wall, names only with `--internal`.
+
+**A provider that could not be read is never left as "not checked".** The reply names it, says why, and gives the one step that makes it readable, in this order: the connector to sign in (installed and not signed in, or to add), else the export to take from the account's settings, else the notifications, else the owner's word. What each kind of provider yields and which export to ask for: `references/stack-access.md`. No token is created and no credential is asked for.
+
+**Vertical on the stack.** The map holds structure, environments, network, access and security of the stack. **It keeps no price, no renewal of a subscription and no payer**: the services it finds go, as names, to the cost register of `finance-ops` (`--table services`), which owns what the company pays. People, one by one, stay in `onboarding-ops`.
 
 ## 8. Security review, alerts and signals
 
@@ -268,6 +272,7 @@ page build: repository | internal (outside any repository) | external
 stack map: providers <n> (observed <n>, declared <n>, notified <n>, said <n>, unknown <n>), organisations <n>, resources <n>, domains <n>, identities <n>, connectors <n> (outside the perimeter <n>), findings open <n> (critical <n>, high <n>, medium <n>, low <n>), wanted so <n>, not read <n>, oldest verification <date>
 stack map sources: connectors <n>, repositories <n>, public records <n>, exports <n>, said rows <n>; mailboxes read <n>, bodies opened <n> (must be 0); third-party lookups <n>, each with the owner's go: <list or none>
 stack map limits: identities written to a repository <n> (must be 0); sign-in or enumeration attempts <n> (must be 0); connectors that could write <n>, writes made through them <n> (must be 0)
+stack map access: environments <name n, ...>; routes <n>; roles <n>, role list read in <n> of <n> organisations; two-step sign-in not read in <n>; machine access <n>
 page theme: default | the product's design system, confirmed by the owner on <date> | n/a
 releases on the page: <n> from tags, <n> from the changelog, links to the code host: set | none (host not recognised) | dropped (external build)
 drift rows: <n>, reported to <owners>
@@ -278,7 +283,7 @@ proposals marked "to confirm": <n>
 document read back after upload: yes / no, images <n>
 ```
 
-Lines that do not belong to the mode are printed as "n/a", never dropped. The three `stack map` lines are copied from `build_stack_map.py --check`, which counts them from the model and refuses a model in which a must-be-0 is not 0.
+Lines that do not belong to the mode are printed as "n/a", never dropped. The four `stack map` lines are copied from `build_stack_map.py --check`, which counts them from the model and refuses a model in which a must-be-0 is not 0.
 
 ## 15. Reply in chat
 
@@ -302,7 +307,8 @@ This skill reports **what is built and what runs**. It decides nothing about the
 | `investor-pitch-ops` · `collateral-pitch-ops` | Read the state table for "what exists today" and the product deck. A claim in a deck never goes beyond that table |
 | `investor-relations-ops` | The board pack reads the outside copy of the latest status update for what shipped and what is next |
 | `workspace-ops` | Organizes the folders around the product. Superseded copies are marked or archived, never deleted, in both |
-| `onboarding-ops` | Owns people and access. The stack map hands it the discovered systems and their administrators as proposed rows for its `Systems` tab, in that tab's own columns and words with `to fill` where the map does not know (`onboarding-ops/references/register-workbook.md`), candidates excluded; it decides what enters, and its tab says which systems the company already lists. **This skill never keeps a second list of who can reach what per person** |
+| `onboarding-ops` | Owns people and access. The stack map hands it the discovered systems and their administrators as proposed rows for its `Systems` tab, in that tab's own columns and words with `to fill` where the map does not know (`onboarding-ops/references/register-workbook.md`), candidates excluded; it decides what enters, and its tab says which systems the company already lists. **This skill never keeps a second list of who can reach what per person**: it shows each organisation's roles with how many hold each, and every machine identity; the people behind the counts are in that register |
+| `finance-ops` | Owns what the company pays: the cost and subscription register, renewals, budget against actual. The stack map hands it the services it found, as names with kind, whether they bill and status (`--table services`); it keeps no price and no payer. A service billed there and unseen here, or seen here and unpaid there, is a row to reconcile |
 | `security-audit-ops` | Audits how each provider is configured. The stack map is its inventory; its findings on configuration are read back for chapter 10 and are not repeated as structure findings |
 | `compliance-ops` · `contract-ops` | The first receives the providers that hold personal data, with region, for its record of processing; the second the list of suppliers, as a question (which have no contract on file), never a judgement |
 | `email-calendar-ops` | Owns the mailboxes: where it is installed, its profile says which exist. The stack map reads, in the ones the owner names, the metadata of service notifications and nothing else |

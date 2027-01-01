@@ -8,22 +8,26 @@
     python3 build_stack_map.py stack-map.json out.json                     # the reduced model of the same build (--external too)
     python3 build_stack_map.py stack-map.json --table providers            # one view as a Markdown table, at the same three tiers
     python3 build_stack_map.py stack-map.json --table systems --internal   # proposed rows for the Systems tab of onboarding-ops
+    python3 build_stack_map.py stack-map.json --table services             # names, kind, billed: for the cost register of finance-ops
+    python3 build_stack_map.py stack-map.json --table machines --internal  # every key, token and service account, by name
     python3 build_stack_map.py stack-map.json --diff previous.json         # counts of what appeared, went and moved; the names with --internal
     python3 build_stack_map.py stack-map.json --said said.json             # the owner's statements against what was read; the names with --internal
     python3 build_stack_map.py --sample                                    # a made-up model, to see the shape
     python3 build_stack_map.py --selftest
 
 The model (references/stack-model.md) describes the stack of one perimeter, a company or a group: providers,
-the organisations or accounts at each, what is inside each, which product each thing belongs to, domains,
-who holds each account (owners, administrators, the address it is registered under), the connectors of the
-session, and what was not read. Every entry carries its source, its level (observed, declared, notified, said,
+the organisations or accounts at each, what is inside each, which product and which environment each thing
+belongs to (production, staging and the rest), containers, what uses what, which address answers with what,
+domains, who holds each account (owners, administrators, the address it is registered under), the roles of
+each organisation with what each may do and how many hold it, every key, token and service account by name,
+the connectors of the session, and what was not read. Every entry carries its source, its level (observed, declared, notified, said,
 unknown) and the date it was verified.
 
 Three builds, by what they may hold (references/safe-operation.md, section 9):
   internal    with --internal (or --restricted, the word of the system page): everything, identities and account
               identifiers included. Refused inside a repository: by the markers on disk, and by asking git itself.
   repository  the default: providers, counts, findings counted by severity. No identity, no address, no account
-              identifier, no organisation, resource or domain name.
+              identifier, no organisation, resource, domain or host name, no role and no key by name.
   external    with --external: kinds of provider and open facts only.
 The same wall holds for the page, the reduced model, every --table, --diff and --said. A reduced output is made
 from an allowlist, then searched for every identity, identifier and name that must not be there, the translated
@@ -92,11 +96,26 @@ PRODUCT_KINDS = ("product", "business", "shared")
 ROLES = ("owner", "administrator", "billing", "account")
 ADMIN_ROLES = ("owner", "administrator")
 HOLDER_ROLES = ROLES
+# Where a resource runs, how it is reached, what a role or a key may do: each a word of a fixed list.
+ENVIRONMENTS = ("production", "staging", "preview", "development", "test", "shared")
+NON_PRODUCTION = ("staging", "preview", "development", "test")
+EXPOSURES = ("public", "protected", "private")
+PROTECTIONS = ("none", "sign-in", "access rule", "private network")
+GRANTS = ("read", "write", "deploy", "secrets", "members", "billing", "everything")
+CHANGE_GRANTS = ("write", "deploy", "secrets", "members", "everything")
+PRIVILEGED_GRANTS = ("everything", "members", "secrets", "billing")
+# Access held by no person: a key, a token, a service account, the identity of a pipeline, an installed application.
+MACHINE_KINDS = ("api token", "deploy key", "service account", "pipeline identity", "application", "webhook")
+CONTAINER_KINDS = ("container image", "container registry", "container service", "cluster")
+DEFAULT_STALE_DAYS = 90
+MACHINE_FLAGS = {"machine-wide": "can do everything", "machine-crossing": "across environments", "machine-stale": "idle",
+                 "machine-expiry": "expiring"}
 SEVERITIES = ["critical", "high", "medium", "low"]
 FINDING_KINDS = ["said-read", "empty-organisation", "product-split", "shared-organisation", "unmapped-resource", "missing-sibling",
                  "domain-no-zone", "zone-no-registration", "domain-expiry", "single-administrator", "outside-identity",
                  "personal-address", "several-organisations", "billed-no-use", "region-mismatch", "connector-write",
-                 "unrecognised-service", "other"]
+                 "unrecognised-service", "environment-crossing", "open-non-production", "public-data", "two-step-off", "wide-role",
+                 "outsider-privileged", "machine-wide", "machine-crossing", "machine-stale", "machine-expiry", "other"]
 # The proposed remedy of each kind: a proposal for the owner to decide, never a step this skill takes.
 REMEDY = {
     "said-read": "Correct the belief or the structure: decide which one is wanted, then record it",
@@ -116,6 +135,16 @@ REMEDY = {
     "region-mismatch": "Move the data to the stated region, or record the exception with its reason",
     "connector-write": "Reconnect it with read scopes only, or record which task needs the write",
     "unrecognised-service": "Ask who opened it; close it if nobody claims it",
+    "environment-crossing": "Give the non-production side its own copy with made-up data, or record why it reads production",
+    "open-non-production": "Put a sign-in or an access rule in front of it, or take the address down",
+    "public-data": "Close the public access, or record why this data is meant to be public",
+    "two-step-off": "Require two-step sign-in for every account of the organisation",
+    "wide-role": "Keep the widest role for two or three people; give the others the role their work needs",
+    "outsider-privileged": "Move the role to a company address, or narrow what the outside account may do",
+    "machine-wide": "Replace it with a key limited to what its task needs",
+    "machine-crossing": "Use one key per environment, so that a leak in one does not reach the other",
+    "machine-stale": "Revoke it if nothing uses it, or record what still does",
+    "machine-expiry": "Renew it before the date, and update it where it is kept",
     "other": "",
 }
 LABEL_KEYS = ["Overview", "Providers", "Inside each organisation", "Product by provider", "Domains", "Identities and administrators",
@@ -128,7 +157,10 @@ LABEL_KEYS = ["Overview", "Providers", "Inside each organisation", "Product by p
               "Why not", "What would make it readable", "Reached by", "Products", "Identities", "Billing", "Personal data",
               "Name", "Inside", "Account", "Plan", "Note", "Needs attention", "Evidence by level", "By kind of provider",
               "Recorded as decisions", "Said against read", "Read in this run", "Third-party lookups", "Counts", "About", "Id",
-              "Automatic renewal", "Administrators read", "Providers by kind", "Holders of each account"]
+              "Automatic renewal", "Administrators read", "Providers by kind", "Holders of each account", "Environments", "Network",
+              "Roles and machine access", "Environment", "Exposure", "Uses", "Host", "Protection", "Grants", "Scope", "People",
+              "Outsiders", "Machines", "Kept in", "Created", "Last used", "Expires", "Containers", "Two-step sign-in",
+              "Role list read", "Product by environment", "What uses what", "Routes", "Roles", "Machine access", "Attention"]
 STATUSES = ["in use", "candidate", "confirmed by the owner, not read", "not recognised", "said, not read", "unknown"]
 
 # Every key of every row, with what it may hold. id: a short identifier; s: a short text (a label, a reference);
@@ -136,16 +168,21 @@ STATUSES = ["in use", "candidate", "confirmed by the owner, not read", "not reco
 # host: a domain name; addr: an email address; seen: the rows of seen_in.
 TOP_KEYS = {"perimeter", "generated", "lang", "labels", "own_domains", "personal_domains", "data_regions", "region_families",
             "expiry_days", "products", "providers", "organisations", "resources", "domains", "identities", "connectors", "findings",
-            "decisions", "said", "sources_read", "sources_not_read", "lookups", "run"}
+            "decisions", "said", "sources_read", "sources_not_read", "lookups", "run", "routes", "roles", "machine_access", "stale_days"}
 EVID = {"level": "w", "source": "s", "verified": "d"}
 PRODUCT_KEYS = {"id": "id", "label": "s", "kind": "w", "owner": "s", "note": "t"}
 PROVIDER_KEYS = {"id": "id", "label": "s", "kind": "w", "domain": "host", "personal_data": "b", "billing": "w", "separation": "w",
                  "recognised": "w", "seen_in": "seen", "note": "t", **EVID}
 SEEN_KEYS = {"source": "w", "ref": "s", "date": "d"}
 ORG_KEYS = {"id": "id", "provider": "id", "label": "s", "kind": "s", "account_ref": "s", "region": "s", "plan": "s", "billing": "w",
-            "inside": "w", "administrators": "w", "decides": "s", "note": "t", **EVID}
+            "inside": "w", "administrators": "w", "role_list": "w", "two_step": "w", "decides": "s", "note": "t", **EVID}
 RESOURCE_KEYS = {"id": "id", "organisation": "id", "kind": "s", "label": "s", "product": "id", "region": "s", "created": "d",
-                 "personal_data": "b", "note": "t", **EVID}
+                 "personal_data": "b", "environment": "w", "exposure": "w", "uses": "ids", "note": "t", **EVID}
+ROUTE_KEYS = {"host": "host", "resource": "id", "protection": "w", "note": "t", **EVID}
+ROLE_KEYS = {"organisation": "id", "role": "s", "grants": "words", "scope": "s", "people": "n", "outsiders": "n", "machines": "n",
+             "note": "t", **EVID}
+MACHINE_KEYS = {"id": "id", "organisation": "id", "kind": "w", "label": "s", "grants": "words", "reaches": "ids", "kept_in": "s",
+                "created": "d", "last_used": "d", "expires": "d", "note": "t", **EVID}
 DOMAIN_KEYS = {"name": "host", "product": "id", "registrar": "s", "registrar_organisation": "id", "zone": "s", "zone_organisation": "id",
                "mail": "s", "expiry": "d", "auto_renew": "w", "reveals": "ids", "note": "t", **EVID}
 IDENTITY_KEYS = {"organisation": "id", "address": "addr", "role": "w", "note": "t", **EVID}
@@ -251,7 +288,8 @@ def fold(s) -> tuple[str, str]:
 
 VOCAB = {fold(w)[1] for w in (*LABEL_KEYS, *PROVIDER_KINDS, *LEVELS, *SEVERITIES, *SOURCE_LEVEL, *STATUSES, *PRODUCT_KINDS, "No product",
                               "internal", "repository", "external", "yes", "no", "read", "not read", "partly read",
-                              "no organisation read", "a source", "outside the perimeter")}
+                              "no organisation read", "a source", "outside the perimeter", *ENVIRONMENTS, *EXPOSURES, *PROTECTIONS,
+                              *GRANTS, *MACHINE_KINDS, *CONTAINER_KINDS, "routes", "roles", "machine access")}
 
 
 def banned_values(m: dict, build: str) -> list[tuple[str, str, int]]:
@@ -283,6 +321,10 @@ def banned_values(m: dict, build: str) -> list[tuple[str, str, int]]:
             ban(str(d).lstrip("@"), "a domain's name", 4)
     for r in rows(m, "resources"):
         ban(r.get("label"), "a resource's name", 5)
+    for x in rows(m, "routes"):
+        ban(x.get("host"), "a host name", 4)
+    for x in rows(m, "machine_access"):
+        ban(x.get("label"), "the name of a key or machine identity", 5)
     if build == "external":
         for p in rows(m, "providers"):
             ban(p.get("label"), "a provider's name", 4)
@@ -435,6 +477,8 @@ def kind_problem(kind: str, v) -> str:
         return "" if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else "is a count"
     if kind == "ids":
         return "" if isinstance(v, list) and all(isinstance(x, str) and ID.fullmatch(x) for x in v) else "is a list of identifiers"
+    if kind == "words":
+        return "" if isinstance(v, list) and all(isinstance(x, str) and 0 < len(x) <= 30 for x in v) else "is a list of words of its fixed list"
     if kind == "host":
         return "" if isinstance(v, str) and (v == "" or HOST.fullmatch(v)) else "must be a domain name in lower case, and nothing else"
     if kind == "addr":
@@ -562,8 +606,11 @@ def validate(m) -> list[str]:
     days = m.get("expiry_days", DEFAULT_EXPIRY_DAYS)
     if isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= 365:
         P.append("model: expiry_days is a whole number of days, from 1 to 365")
+    idle = m.get("stale_days", DEFAULT_STALE_DAYS)
+    if isinstance(idle, bool) or not isinstance(idle, int) or not 1 <= idle <= 730:
+        P.append("model: stale_days is a whole number of days, from 1 to 730: how long a key may go unused before it is called idle")
     for key in ("products", "providers", "organisations", "resources", "domains", "identities", "connectors", "findings", "decisions",
-                "said", "sources_read", "sources_not_read", "lookups"):
+                "said", "sources_read", "sources_not_read", "lookups", "routes", "roles", "machine_access"):
         v = m.get(key, [])
         if not isinstance(v, list):
             P.append(f"model: {key} must be a list")
@@ -584,7 +631,9 @@ def validate(m) -> list[str]:
             "findings": (FINDING_KEYS, ("id", "kind", "severity", "what", "evidence", "remedy")),
             "decisions": (DECISION_KEYS, ("finding", "decision", "by", "date", "why")), "said": (SAID_KEYS, ("what",)),
             "sources_read": (READ_KEYS, ("source", "kind", "date")), "sources_not_read": (NOT_READ_KEYS, ("source", "why", "would_need")),
-            "lookups": (LOOKUP_KEYS, ("service", "sent", "go", "date"))}
+            "lookups": (LOOKUP_KEYS, ("service", "sent", "go", "date")),
+            "routes": (ROUTE_KEYS, ("host", "resource", "protection")), "roles": (ROLE_KEYS, ("organisation", "role", "grants")),
+            "machine_access": (MACHINE_KEYS, ("id", "organisation", "kind", "label", "grants"))}
     for key, (keys, must) in need.items():
         for i, x in enumerate(rows(m, key)):
             entry(P, f"{key}[{i}]", x, keys, must)
@@ -607,8 +656,9 @@ def validate(m) -> list[str]:
     products = unique_ids(P, "products", rows(m, "products"))
     providers = unique_ids(P, "providers", rows(m, "providers"))
     orgs = unique_ids(P, "organisations", rows(m, "organisations"))
-    unique_ids(P, "resources", rows(m, "resources"))
+    res_ids = unique_ids(P, "resources", rows(m, "resources"))
     unique_ids(P, "connectors", rows(m, "connectors"))
+    unique_ids(P, "machine_access", rows(m, "machine_access"))
 
     def dated(w: str, x: dict, key: str = "verified") -> None:
         if is_date(x.get(key)) and x[key] > gen:
@@ -655,10 +705,16 @@ def validate(m) -> list[str]:
         placed(w, x)
         word(P, w, x, "inside", ("read", "not read"))
         word(P, w, x, "administrators", ("read", "not read", ""))
+        word(P, w, x, "role_list", ("read", "not read", ""))
+        word(P, w, x, "two_step", ("enforced", "not enforced", ""))
+        if x.get("two_step") and x.get("level") in LEVELS and RANK[x["level"]] < RANK["declared"]:
+            P.append(f"{w}: two_step cannot be set at level {x['level']}: whether two-step sign-in is required is read at the provider "
+                     "or from its own export; otherwise leave it empty, which reads 'not read'")
         word(P, w, x, "billing", ("yes", "no", "unknown", ""))
         if x.get("provider") not in providers:
             P.append(f"{w}: provider '{safe(x.get('provider'), 60)}' is not in providers")
-        for key, what in (("inside", "what is inside is"), ("administrators", "the list of administrators is")):
+        for key, what in (("inside", "what is inside is"), ("administrators", "the list of administrators is"),
+                          ("role_list", "the list of roles and of who holds each is")):
             if x.get(key) == "read" and x.get("level") in LEVELS and RANK[x["level"]] < RANK["declared"]:
                 P.append(f"{w}: {key} cannot be 'read' at level {x['level']}: {what} read at the provider or from its own export")
     for i, x in enumerate(rows(m, "resources")):
@@ -670,6 +726,14 @@ def validate(m) -> list[str]:
             P.append(f"{w}: organisation '{safe(x.get('organisation'), 60)}' is not in organisations")
         if x.get("product") and x["product"] not in products:
             P.append(f"{w}: product '{safe(x.get('product'), 60)}' is not in products; leave it empty when it maps to none")
+        word(P, w, x, "environment", (*ENVIRONMENTS, ""))
+        word(P, w, x, "exposure", (*EXPOSURES, ""))
+        if x.get("exposure") and x.get("level") in LEVELS and RANK[x["level"]] < RANK["declared"]:
+            P.append(f"{w}: exposure cannot be set at level {x['level']}: how a resource is reached is read at the provider or in "
+                     "its configuration; otherwise leave it empty, which reads 'not read'")
+        for u in x.get("uses", []):
+            if u == x.get("id") or u not in res_ids:
+                P.append(f"{w}: uses names '{safe(u, 60)}': each is the id of another resource of the model")
     names = set()
     for i, x in enumerate(rows(m, "domains")):
         w = f"domains[{i}]"
@@ -706,6 +770,53 @@ def validate(m) -> list[str]:
             word(P, w, x, "role", ROLES)
         if x.get("organisation") not in orgs:
             P.append(f"{w}: organisation '{safe(x.get('organisation'), 60)}' is not in organisations")
+    hosts: set = set()
+    for i, x in enumerate(rows(m, "routes")):
+        w = f"routes[{i}]"
+        evidence(P, w, x)
+        dated(w, x)
+        word(P, w, x, "protection", PROTECTIONS)
+        if x.get("host") in hosts:
+            P.append(f"{w}: the host '{safe(x.get('host'), 80)}' is listed twice")
+        hosts.add(x.get("host"))
+        if x.get("resource") not in res_ids:
+            P.append(f"{w}: resource '{safe(x.get('resource'), 60)}' is not in resources: a route names the resource that answers at that host")
+        if x.get("level") in LEVELS and RANK[x["level"]] < RANK["declared"]:
+            P.append(f"{w}: a route is read at the provider or in the configuration, never traced or said: level {x['level']} is refused")
+    held: set = set()
+    for i, x in enumerate(rows(m, "roles")):
+        w = f"roles[{i}]"
+        evidence(P, w, x)
+        dated(w, x)
+        if x.get("organisation") not in orgs:
+            P.append(f"{w}: organisation '{safe(x.get('organisation'), 60)}' is not in organisations")
+        wrong = [g for g in x.get("grants", []) if g not in GRANTS]
+        if wrong:
+            P.append(f"{w}: grants holds words of a fixed list ({', '.join(GRANTS)}), not '{safe(wrong[0], 30)}'")
+        if x.get("outsiders", 0) > x.get("people", 0):
+            P.append(f"{w}: outsiders are counted among people: {x.get('outsiders')} of {x.get('people', 0)} cannot be")
+        k = (x.get("organisation"), str(x.get("role")).lower())
+        if k in held:
+            P.append(f"{w}: the role is listed twice for this organisation")
+        held.add(k)
+    for i, x in enumerate(rows(m, "machine_access")):
+        w = f"machine_access[{i}]"
+        evidence(P, w, x)
+        dated(w, x)
+        dated(w, x, "created")
+        dated(w, x, "last_used")
+        word(P, w, x, "kind", MACHINE_KINDS)
+        if x.get("organisation") not in orgs:
+            P.append(f"{w}: organisation '{safe(x.get('organisation'), 60)}' is not in organisations")
+        wrong = [g for g in x.get("grants", []) if g not in GRANTS]
+        if wrong:
+            P.append(f"{w}: grants holds words of a fixed list ({', '.join(GRANTS)}), not '{safe(wrong[0], 30)}'")
+        for u in x.get("reaches", []):
+            if u not in res_ids or res_ids[u].get("organisation") != x.get("organisation"):
+                P.append(f"{w}: reaches names '{safe(u, 60)}': each is a resource of the same organisation; leave the list empty when "
+                         "the key reaches the whole organisation")
+        if is_date(x.get("created")) and is_date(x.get("last_used")) and x["last_used"] < x["created"]:
+            P.append(f"{w}: last_used is before created")
     for i, x in enumerate(rows(m, "connectors")):
         w = f"connectors[{i}]"
         evidence(P, w, x)
@@ -792,7 +903,7 @@ def validate(m) -> list[str]:
                  "a provider today was read today, and is counted")
     if "mailbox" in seen_today and boxes and not listed:
         P.append(f"run: a provider was seen in a mailbox on {gen}, and the mailbox rows list 0 messages: the two must agree")
-    traced = [f"{key}[{i}]" for key in ("organisations", "resources", "domains", "identities", "connectors") for i, x in enumerate(rows(m, key))
+    traced = [f"{key}[{i}]" for key in ("organisations", "resources", "domains", "identities", "connectors", "routes", "roles", "machine_access") for i, x in enumerate(rows(m, key))
               if x.get("level") == "notified" and x.get("verified") == gen]
     if traced and not kinds_read & {"mailbox", "trace export"}:
         P.append(f"run: {traced[0]}" + (f" and {len(traced) - 1} more" if len(traced) > 1 else "") + f" rest on a trace verified on {gen}, "
@@ -852,6 +963,18 @@ class Index:
         self.personal = [d.lower().lstrip("@") for d in m.get("personal_domains", [])]
         self.regions = [r.lower() for r in m.get("data_regions", [])]
         self.days = m.get("expiry_days", DEFAULT_EXPIRY_DAYS)
+        self.stale = m.get("stale_days", DEFAULT_STALE_DAYS)
+        self.res = {r["id"]: r for r in rows(m, "resources")}
+        self.roles_by_org: dict = {}
+        for x in rows(m, "roles"):
+            self.roles_by_org.setdefault(x["organisation"], []).append(x)
+
+    def rname(self, rid) -> str:
+        r = self.res.get(rid)
+        return f"{r['kind']} {r['label']}" if r else str(rid or "")
+
+    def org_provider(self, oid):
+        return self.orgs.get(oid, {}).get("provider")
 
     def plabel(self, pid) -> str:
         return self.providers[pid]["label"] if pid in self.providers else str(pid or "")
@@ -1133,6 +1256,72 @@ def findings_of(m: dict, said: list[dict] | None = None) -> tuple[list[dict], li
             add("connector-write", c["id"], "medium", f"{name} holds write scopes, where reading would do",
                 "scopes as the connector reports them", c["level"], about=[c["id"]], prov=[c.get("provider")])
 
+    # environments, exposure and access: what crosses from non-production into production, what stands open, what a key may do
+    for r in rows(m, "resources"):
+        o = X.orgs.get(r["organisation"], {})
+        if r.get("environment") in NON_PRODUCTION:
+            for u in r.get("uses", []):
+                t = X.res.get(u, {})
+                if t.get("environment") == "production":
+                    add("environment-crossing", f"{r['id']}/{u}", "high" if t.get("personal_data") is True else "medium",
+                        f"{r['kind']} {r['label']} ({r['environment']}) uses {t['kind']} {t['label']}, which is production",
+                        "the binding as read; the environment of each side as read", min((r["level"], t["level"]), key=RANK.get), org=o,
+                        product=r.get("product"), about=[r["id"], u], prov=[o.get("provider"), X.org_provider(t.get("organisation"))])
+        if r.get("exposure") == "public" and r.get("personal_data") is True:
+            add("public-data", r["id"], "high", f"{r['kind']} {r['label']} holds personal data and can be read by anyone",
+                "exposure read as public; personal data as stated for the resource", r["level"], org=o, product=r.get("product"),
+                about=[r["id"]], prov=[o.get("provider")])
+    for x in rows(m, "routes"):
+        r = X.res.get(x["resource"], {})
+        if r.get("environment") in NON_PRODUCTION and x.get("protection") == "none":
+            o = X.orgs.get(r.get("organisation"), {})
+            add("open-non-production", x["host"], "medium", f"{x['host']} answers with {r['kind']} {r['label']} ({r['environment']}) "
+                "and nothing stands in front of it", "the route and its protection as read at the provider or in the configuration; "
+                "the address was not opened", x["level"], org=o, product=r.get("product"), about=[x["host"]], prov=[o.get("provider")])
+    for oid, o in X.orgs.items():
+        pid = o["provider"]
+        if o.get("two_step") == "not enforced":
+            heavy = any(r.get("environment") == "production" for r in X.by_org.get(oid, [])) or X.providers.get(pid, {}).get("personal_data") is True
+            add("two-step-off", oid, "high" if heavy else "medium", f"{o['label']} at {X.plabel(pid)} does not require two-step sign-in",
+                "the setting of the organisation as read", o["level"], org=o, about=[oid], prov=[pid])
+        rs = X.roles_by_org.get(oid, [])
+        if o.get("role_list") == "read" and rs:
+            total = sum(r.get("people", 0) for r in rs)
+            wide = sum(r.get("people", 0) for r in rs if "everything" in r.get("grants", []))
+            if wide >= 3 and wide * 2 > total:
+                add("wide-role", oid, "medium", f"{wide} of {total} people at {o['label']} ({X.plabel(pid)}) hold a role that can do everything",
+                    "the roles and their counts as read; a person with two roles is counted twice", o["level"], org=o, about=[oid],
+                    heuristic=True, prov=[pid])
+        for r in rs:
+            if r.get("outsiders", 0) and set(r.get("grants", [])) & set(PRIVILEGED_GRANTS):
+                add("outsider-privileged", f"{oid}/{slug(r['role'])}", "medium", f"{plural(r['outsiders'], 'account')} outside the company's own "
+                    f"domains: role {r['role']} at {o['label']} ({X.plabel(pid)})", "the role and its holders as read, counted by domain",
+                    r["level"], org=o, about=[oid], prov=[pid])
+    for k in rows(m, "machine_access"):
+        o = X.orgs.get(k["organisation"], {})
+        pid = o.get("provider")
+        grants = set(k.get("grants", []))
+        name = f"The {k['kind']} {k['label']} at {o.get('label', '')} ({X.plabel(pid)})"
+        if "everything" in grants:
+            add("machine-wide", k["id"], "medium", f"{name} can do everything", "its scope as the provider lists it", k["level"], org=o,
+                about=[k["id"]], prov=[pid])
+        reach = [X.res[u] for u in k.get("reaches", []) if u in X.res] or X.by_org.get(k["organisation"], [])
+        lower = sorted({r.get("environment") for r in reach} & set(NON_PRODUCTION))
+        if lower and any(r.get("environment") == "production" for r in reach) and grants & set(CHANGE_GRANTS):
+            add("machine-crossing", k["id"], "medium", f"{name} can change production and {lower[0]} alike",
+                "what it reaches as read; the environment of each resource as read", k["level"], org=o, about=[k["id"]], prov=[pid])
+        if k.get("last_used"):
+            idle = (today - date.fromisoformat(k["last_used"])).days
+            if idle > X.stale:
+                add("machine-stale", k["id"], "medium" if grants & set(CHANGE_GRANTS) else "low", f"{name} was last used {plural(idle, 'day')} ago",
+                    f"last use as the provider reports it; idle means more than {X.stale} days", k["level"], org=o, about=[k["id"]], prov=[pid])
+        if k.get("expires"):
+            left = (date.fromisoformat(k["expires"]) - today).days
+            if left <= X.days:
+                add("machine-expiry", k["id"], "high" if 0 <= left <= 7 else "medium", name + (f" expired {plural(-left, 'day')} ago" if left < 0
+                    else f" expires in {plural(left, 'day')}") + f", on {k['expires']}", "expiry date as the provider reports it", k["level"],
+                    org=o, about=[k["id"]], prov=[pid])
+
     taken = {f["id"] for f in out}
     for f in rows(m, "findings"):
         if f.get("id") in taken:
@@ -1185,7 +1374,7 @@ def view_data(m: dict, build: str, said: list[dict] | None = None) -> dict:
     conns = rows(m, "connectors")
     idents = rows(m, "identities")
     run = m.get("run", {})
-    dated = [str(x.get("verified")) for key in ("providers", "organisations", "resources", "domains", "identities", "connectors") for x in rows(m, key)]
+    dated = [str(x.get("verified")) for key in ("providers", "organisations", "resources", "domains", "identities", "connectors", "routes", "roles", "machine_access") for x in rows(m, key)]
     D = {"build": build, "perimeter": m["perimeter"] if build != "external" else "", "generated": m["generated"],
          "lang": m.get("lang", "en"), "labels": {k: v for k, v in (m.get("labels") or {}).items() if k in LABEL_KEYS},
          "labelKeys": LABEL_KEYS, "levelNames": LEVELS, "severityNames": SEVERITIES,
@@ -1222,6 +1411,44 @@ def view_data(m: dict, build: str, said: list[dict] | None = None) -> dict:
         "run": {k: run.get(k, 0) for k in sorted(RUN_KEYS)},
     })
     prods = sorted(X.products.values(), key=lambda p: (PRODUCT_KINDS.index(p["kind"]), p["label"].lower()))
+    res_all, routes, machines, roles = rows(m, "resources"), rows(m, "routes"), rows(m, "machine_access"), rows(m, "roles")
+
+    def env_of(r: dict) -> str:
+        return r.get("environment") or "not read"
+
+    def opened(kind: str) -> int:
+        return sum(1 for f in findings if f["kind"] == kind and f["state"] == "open")
+
+    env_names = [e for e in (*ENVIRONMENTS, "not read") if any(env_of(r) == e for r in res_all)]
+    D.update({
+        "environment_counts": {**{e.replace(" ", "_"): sum(1 for r in res_all if env_of(r) == e) for e in env_names},
+                               "non_production_using_production": opened("environment-crossing")},
+        "container_counts": {k.replace(" ", "_"): sum(1 for r in res_all if r["kind"].lower() == k) for k in CONTAINER_KINDS},
+        "network_counts": {"routes": len(routes), "non_production_open_to_anyone": opened("open-non-production"),
+                           "public": sum(1 for r in res_all if r.get("exposure") == "public"),
+                           "protected": sum(1 for r in res_all if r.get("exposure") == "protected"),
+                           "private": sum(1 for r in res_all if r.get("exposure") == "private"),
+                           "exposure_not_read": sum(1 for r in res_all if not r.get("exposure")),
+                           "personal_data_public": opened("public-data")},
+        "access_counts": {"organisations": len(X.orgs), "role_list_read": sum(1 for o in X.orgs.values() if o.get("role_list") == "read"),
+                          "two_step_enforced": sum(1 for o in X.orgs.values() if o.get("two_step") == "enforced"),
+                          "two_step_not_enforced": sum(1 for o in X.orgs.values() if o.get("two_step") == "not enforced"),
+                          "two_step_not_read": sum(1 for o in X.orgs.values() if not o.get("two_step")),
+                          "roles": len(roles), "people_in_roles": sum(r.get("people", 0) for r in roles),
+                          "outsiders_in_roles": sum(r.get("outsiders", 0) for r in roles),
+                          "machine_access": len(machines), "can_do_everything": opened("machine-wide"),
+                          "across_environments": opened("machine-crossing"), "idle": opened("machine-stale"), "expiring": opened("machine-expiry")},
+    })
+
+    def env_cells(inner: bool) -> list:
+        out = []
+        for pi, pr in enumerate([*prods, None]):
+            for ei, e in enumerate(env_names):
+                rs = [r for r in res_all if (r.get("product") or None) == (pr["id"] if pr else None) and env_of(r) == e]
+                if rs:
+                    out.append([pi, ei, [f"{r['kind']}: {r['label']}" for r in rs] if inner else len(rs)])
+        return out
+
     cells = []
     for pi, pr in enumerate([*prods, None]):
         for vi, p in enumerate(provs):
@@ -1246,6 +1473,7 @@ def view_data(m: dict, build: str, said: list[dict] | None = None) -> dict:
                        "cells": [[pi, vi, len(held), sum(len(res) for _, res in held)] for pi, vi, held in cells]}
         D["not_read"] = [{"source": x["source"] if "@" not in fold(x["source"])[1] else (x.get("kind") or "a source"), "why": x["why"], "would_need": x["would_need"]}
                          for x in rows(m, "sources_not_read")]
+        D["environments"] = {"products": [pr["label"] for pr in prods] + ["No product"], "envs": env_names, "cells": env_cells(False)}
         return D
 
     D["providers"] = [{
@@ -1258,9 +1486,10 @@ def view_data(m: dict, build: str, said: list[dict] | None = None) -> dict:
             "plan": o.get("plan", ""), "billing": o.get("billing", ""), "inside": o["inside"], "level": o["level"], "verified": o["verified"],
             "source": o["source"], "note": o.get("note", ""), "administrators": sum(1 for x in X.ids_by_org.get(o["id"], []) if x["role"] in ADMIN_ROLES),
             "administrators_read": "read" if X.admins_read(o) else "not read",
+            "role_list": o.get("role_list") or "not read", "two_step": o.get("two_step") or "not read",
             "identities": len(X.ids_by_org.get(o["id"], [])),
             "resources": [{"id": r["id"], "kind": r["kind"], "label": r["label"], "product": X.prodlabel(r.get("product")), "region": r.get("region", ""),
-                           "created": r.get("created", ""), "level": r["level"], "verified": r["verified"], "source": r["source"], "note": r.get("note", "")}
+                           "environment": env_of(r), "exposure": r.get("exposure") or "not read", "created": r.get("created", ""), "level": r["level"], "verified": r["verified"], "source": r["source"], "note": r.get("note", "")}
                           for r in X.by_org.get(o["id"], [])]} for o in X.by_provider.get(p["id"], [])]} for p in provs]
     D["matrix"] = {"products": [pr["label"] for pr in prods] + ["No product"], "providers": mx_provs,
                    "cells": [[pi, vi, [{"organisation": o["label"], "resources": [f"{r['kind']}: {r['label']}" for r in res]} for o, res in held]]
@@ -1295,13 +1524,47 @@ def view_data(m: dict, build: str, said: list[dict] | None = None) -> dict:
     D["read"] = [{"source": s["source"], "kind": s["kind"], "reached_by": s.get("reached_by", ""), "date": s["date"],
                   "messages": s.get("messages", ""), "bodies_opened": s.get("bodies_opened", "")} for s in rows(m, "sources_read")]
     D["lookups"] = [dict(x) for x in rows(m, "lookups")]
+
+    def at(oid) -> dict:
+        return {"provider": X.plabel(X.org_provider(oid)), "organisation": X.olabel(oid)}
+
+    D["environments"] = {"products": [pr["label"] for pr in prods] + ["No product"], "envs": env_names, "cells": env_cells(True)}
+    D["links"] = [{"from": X.rname(r["id"]), "from_env": env_of(r), "to": X.rname(u), "to_env": env_of(X.res[u]),
+                   "crossing": r.get("environment") in NON_PRODUCTION and X.res[u].get("environment") == "production"}
+                  for r in res_all for u in r.get("uses", [])]
+    D["containers"] = [{**at(r["organisation"]), "kind": r["kind"], "label": r["label"], "product": X.prodlabel(r.get("product")),
+                        "environment": env_of(r), "exposure": r.get("exposure") or "not read", "uses": [X.rname(u) for u in r.get("uses", [])],
+                        "level": r["level"], "verified": r["verified"], "source": r["source"]} for r in res_all if r["kind"].lower() in CONTAINER_KINDS]
+    D["routes"] = [{"host": x["host"], "resource": X.rname(x["resource"]), "product": X.prodlabel(X.res[x["resource"]].get("product")),
+                    "environment": env_of(X.res[x["resource"]]), "protection": x["protection"],
+                    "open": X.res[x["resource"]].get("environment") in NON_PRODUCTION and x["protection"] == "none",
+                    "level": x["level"], "verified": x["verified"], "source": x["source"], "note": x.get("note", "")}
+                   for x in sorted(routes, key=lambda x: x["host"])]
+    D["exposed"] = [{**at(r["organisation"]), "resource": X.rname(r["id"]), "environment": env_of(r), "exposure": r["exposure"],
+                     "personal_data": yes_no(r.get("personal_data"))} for r in res_all if r.get("exposure")]
+    D["roles"] = [{**at(x["organisation"]), "role": x["role"], "grants": x.get("grants", []), "scope": x.get("scope", ""),
+                   "people": x.get("people", ""), "outsiders": x.get("outsiders", ""), "machines": x.get("machines", ""),
+                   "privileged": bool(set(x.get("grants", [])) & set(PRIVILEGED_GRANTS)),
+                   "level": x["level"], "verified": x["verified"], "source": x["source"]}
+                  for x in sorted(roles, key=lambda x: order.get(x["organisation"], 0))]
+    flags: dict = {}
+    for f in findings:
+        if f["state"] == "open" and f["kind"] in MACHINE_FLAGS:
+            flags.setdefault(f["id"].split(":", 1)[1], []).append(MACHINE_FLAGS[f["kind"]])
+    D["machines"] = [{**at(k["organisation"]), "kind": k["kind"], "label": k["label"], "grants": k.get("grants", []),
+                      "reaches": [X.rname(u) for u in k.get("reaches", [])] or ["the whole organisation"],
+                      "environments": sorted({env_of(r) for r in ([X.res[u] for u in k.get("reaches", [])] or X.by_org.get(k["organisation"], []))}),
+                      "kept_in": k.get("kept_in", ""), "created": k.get("created", ""), "last_used": k.get("last_used", ""),
+                      "expires": k.get("expires", ""), "attention": flags.get(k["id"], []),
+                      "level": k["level"], "verified": k["verified"], "source": k["source"]}
+                     for k in sorted(machines, key=lambda k: order.get(k["organisation"], 0))]
     return D
 
 
 # ---------------------------------------------------------------- tables, diff, said
 
 TABLES = ["providers", "inside", "matrix", "domains", "identities", "connectors", "findings", "not-read", "kinds",
-          "systems", "processors", "suppliers"]
+          "environments", "network", "roles", "machines", "systems", "processors", "suppliers", "services"]
 INTERNAL_ONLY = {"identities": "who holds each account is in the internal build only", "systems": "the proposed rows name administrators",
                  "inside": "the names of organisations and resources are in the internal build only"}
 # The typed columns of the Systems tab of onboarding-ops (its references/register-workbook.md), in its order and its
@@ -1458,6 +1721,42 @@ def table_text(m: dict, D: dict, view: str, build: str) -> str:
         out = [[md(p["label"]), md(p["kind"]), md(p.get("billing") or "unknown"), md(status_of(p)), "to ask contract-ops"]
                for p in sorted(rows(m, "providers"), key=lambda p: p["label"].lower())]
         return "\n".join(md_table(["Supplier", "Kind", "Billed", "Status", "Contract on file"], out)) + "\n"
+    if view == "environments":                              # names inside; counts at the repository tier
+        ev = D["environments"]
+        cell = {(c[0], c[1]): c[2] for c in ev["cells"]}
+        cols = range(len(ev["envs"]))
+        body = [[md(pr), *[(md(", ".join(cell[(pi, ei)]), 300) if inner else str(cell[(pi, ei)])) if (pi, ei) in cell else "" for ei in cols]]
+                for pi, pr in enumerate(ev["products"]) if any((pi, ei) in cell for ei in cols)]
+        return "\n".join(md_table(["Product", *ev["envs"]], body)) + "\n"
+    if view == "network":
+        if not inner:
+            return counts_table("Network", D["network_counts"])
+        return "\n".join(md_table(["Host", "Resource", "Product", "Environment", "Protection", "Level", "Verified"],
+                                  [[md(x["host"]), md(x["resource"]), md(x["product"]), x["environment"], x["protection"], x["level"], x["verified"]]
+                                   for x in D["routes"]])) + "\n"
+    if view == "roles":
+        if not inner:
+            return counts_table("Roles and machine access", D["access_counts"])
+        return "\n".join(md_table(["Provider", "Organisation", "Role", "Grants", "Scope", "People", "Outsiders", "Machines", "Level"],
+                                  [[md(x["provider"]), md(x["organisation"]), md(x["role"]), ", ".join(x["grants"]), md(x["scope"]), str(x["people"]),
+                                    str(x["outsiders"]), str(x["machines"]), x["level"]] for x in D["roles"]])) + "\n"
+    if view == "machines":
+        if not inner:
+            return counts_table("Roles and machine access", D["access_counts"])
+        return "\n".join(md_table(["Provider", "Organisation", "Kind", "Name", "Grants", "Reaches", "Environments", "Kept in", "Last used", "Expires",
+                                   "Attention"],
+                                  [[md(x["provider"]), md(x["organisation"]), x["kind"], md(x["label"]), ", ".join(x["grants"]), md(", ".join(x["reaches"]), 300),
+                                    ", ".join(x["environments"]), md(x["kept_in"]), x["last_used"] or "not read", x["expires"] or "none read",
+                                    ", ".join(x["attention"])] for x in D["machines"]])) + "\n"
+    if view == "services":                                  # names only, for the cost register of finance-ops: no price is kept here
+        out = []
+        for p in sorted(rows(m, "providers"), key=lambda p: p["label"].lower()):
+            os_ = X.by_provider.get(p["id"], [])
+            plans = sorted({str(o.get("plan")) for o in os_ if o.get("plan")})
+            out.append([md(p["label"]), md(p["kind"]), md(p.get("billing") or "unknown"), md(status_of(p)),
+                        (md(", ".join(plans)) or "not read") if inner else str(len(os_)), p["level"], p["verified"]])
+        return ("\n".join(md_table(["Service", "Kind", "Billed", "Status", "Plan" if inner else "Accounts", "Level", "Last read"], out)) + "\n\n"
+                "Names for the cost register of finance-ops: price, renewal date and who pays are kept there, never here.\n")
     sys.exit(f"--table takes one of: {', '.join(TABLES)}")
 
 
@@ -1544,6 +1843,9 @@ def diff_md(old: dict, new: dict, inner: bool) -> str:
         if (a.get("product") or "") != (b.get("product") or ""):
             lines.append(f"- changed: {md(b['kind'])} {md(b['label'])}, product {md(A.prodlabel(a.get('product')) or 'none')} to {md(B.prodlabel(b.get('product')) or 'none')}")
             changed += 1
+        if (a.get("environment") or "") != (b.get("environment") or ""):
+            lines.append(f"- changed: {md(b['kind'])} {md(b['label'])}, environment {a.get('environment') or 'not read'} to {b.get('environment') or 'not read'}")
+            changed += 1
     lines = [f"- appeared: {md(rb[i]['kind'])} {md(rb[i]['label'])} in {md(B.olabel(rb[i]['organisation']))}" for i in add] + \
             [f"- went: {md(ra[i]['kind'])} {md(ra[i]['label'])} from {md(A.olabel(ra[i]['organisation']))}" for i in gone] + lines
     block("Resources", lines, {"appeared": len(add), "went": len(gone), "moved": moved, "changed": changed})
@@ -1574,6 +1876,42 @@ def diff_md(old: dict, new: dict, inner: bool) -> str:
                 lines.append(f"- changed: {md(cname(cb[i]))}, {f.replace('_', ' ')} {ca[i].get(f)} to {cb[i].get(f)}")
                 changed += 1
     block("Connectors", lines, {"appeared": len(add), "went": len(gone), "changed": changed})
+
+    ta = {x["host"]: x for x in rows(old, "routes")}
+    tb = {x["host"]: x for x in rows(new, "routes")}
+    add, gone, both = sets(ta, tb)
+    lines = [f"- appeared: {md(i)} ({tb[i]['protection']})" for i in add] + [f"- went: {md(i)}" for i in gone]
+    changed = 0
+    for i in both:
+        if ta[i].get("protection") != tb[i].get("protection"):
+            lines.append(f"- changed: {md(i)}, protection {ta[i].get('protection')} to {tb[i].get('protection')}")
+            changed += 1
+    block("Routes", lines, {"appeared": len(add), "went": len(gone), "changed": changed})
+
+    ka = {k["id"]: k for k in rows(old, "machine_access")}
+    kb = {k["id"]: k for k in rows(new, "machine_access")}
+    add, gone, both = sets(ka, kb)
+    lines = [f"- appeared: {kb[i]['kind']} {md(kb[i]['label'])} at {md(B.olabel(kb[i]['organisation']))} ({', '.join(kb[i].get('grants', []))})" for i in add]
+    lines += [f"- went: {ka[i]['kind']} {md(ka[i]['label'])} from {md(A.olabel(ka[i]['organisation']))}" for i in gone]
+    changed = 0
+    for i in both:
+        if sorted(ka[i].get("grants", [])) != sorted(kb[i].get("grants", [])):
+            lines.append(f"- changed: {kb[i]['kind']} {md(kb[i]['label'])}, grants {', '.join(ka[i].get('grants', []))} to {', '.join(kb[i].get('grants', []))}")
+            changed += 1
+    block("Machine access", lines, {"appeared": len(add), "went": len(gone), "changed": changed})
+
+    qa = {(x["organisation"], x["role"]): x for x in rows(old, "roles")}
+    qb = {(x["organisation"], x["role"]): x for x in rows(new, "roles")}
+    add, gone, both = sets(qa, qb)
+    lines = [f"- appeared: role {md(r)} at {md(B.olabel(o))}, people {qb[(o, r)].get('people', 0)}" for o, r in add]
+    lines += [f"- went: role {md(r)} at {md(A.olabel(o))}" for o, r in gone]
+    changed = 0
+    for i in both:
+        for f in ("people", "outsiders", "machines"):
+            if qa[i].get(f, 0) != qb[i].get(f, 0):
+                lines.append(f"- changed: role {md(i[1])} at {md(B.olabel(i[0]))}, {f} {qa[i].get(f, 0)} to {qb[i].get(f, 0)}")
+                changed += 1
+    block("Roles", lines, {"appeared": len(add), "went": len(gone), "changed": changed})
 
     ia = {(x["organisation"], x["address"], x["role"]) for x in rows(old, "identities")}
     ib = {(x["organisation"], x["address"], x["role"]) for x in rows(new, "identities")}
@@ -2074,6 +2412,9 @@ var IC = {
  connectors:"M6 2v3.5M10 2v3.5M4 5.5h8V8a4 4 0 0 1-8 0zM8 12v2",
  findings:"M8 1.8l5 2v3.9c0 3-2 5.4-5 6.5-3-1.1-5-3.5-5-6.5V3.8z",
  notread:"M3 6h10M3 10h10M10.5 3l-5 10",
+ environments:"M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3",
+ network:"M6.5 1.5h3v2.5h-3zM8 4v2.5M3.5 9.5v-3h9v3M2 9.5h3v3H2zM11 9.5h3v3h-3z",
+ access:"M5.5 10.5a3 3 0 1 1 2.8-4H14V9h-2v2h-2V9H8.3a3 3 0 0 1-2.8 1.5z",
  kinds:"M2.5 4h6M5.5 8h8M3.5 12h5",
  search:"M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.3 10.3l3.2 3.2",
  sun:"M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1",
@@ -2318,6 +2659,8 @@ function inside(sec){
   if (!RES.length) none(c, "No resource in the model.");
   else filtered(c, table([["Provider",function(x){ return x.p.label; }],["Organisation",function(x){ return x.o.label; }],["Kind",function(x){ return x.r.kind; }],
     ["Name",function(x){ return x.r.label; }],["Product",function(x){ return x.r.product || "no product"; }],["Region",function(x){ return x.r.region; }],
+    ["Environment",function(x){ return x.r.environment === "not read" ? nr("not read") : str(x.r.environment); }],
+    ["Exposure",function(x){ return x.r.exposure === "not read" ? "" : str(x.r.exposure); }],
     ["Level",function(x){ return lvTag(x.r.level); },"nw"],["Verified",function(x){ return x.r.verified; },"nw"],["Source",function(x){ return x.r.source; },"src"]], RES));
 }
 function matrix(sec){
@@ -2390,6 +2733,68 @@ function identities(sec){
     ["Level",function(x){ return x.i ? lvTag(x.i.level) : ""; },"nw"],["Verified",function(x){ return x.i ? x.i.verified : ""; },"nw"],
     ["Source",function(x){ return x.i ? x.i.source : ""; },"src"]], held, null, true));
 }
+function environments(sec){
+  var ec = obj(D.environment_counts), ev = obj(D.environments), envs = arr(ev.envs), prods = arr(ev.products), cell = Object.create(null);
+  head(sec, T("Environments"), "Where each thing runs: production, staging, preview, development, test, or shared by all. \"not read\" is a resource whose environment no source showed. Non-production resources that use a production one: " + num(ec.non_production_using_production) + ".");
+  arr(ev.cells).forEach(function(c){ cell[c[0] + "|" + c[1]] = c[2]; });
+  var rowsE = [];
+  prods.forEach(function(p, pi){ if (envs.some(function(e, ei){ return own(cell, pi + "|" + ei); })) rowsE.push({label:str(p), pi:pi}); });
+  var b = block(sec, "Product by environment");
+  if (!rowsE.length) none(b, "No resource in the model.");
+  else {
+    var cols = [["Product","label"]];
+    envs.forEach(function(e, ei){ cols.push([str(e), function(r){ var v = cell[r.pi + "|" + ei]; return v === undefined ? "" : INNER ? chips(v) : str(v); }, INNER ? "" : "num"]); });
+    b.appendChild(table(cols, rowsE, null, true));
+  }
+  var c = block(sec, "Containers", "Images, registries, the services that run them, clusters.");
+  if (!INNER) c.appendChild(countsTable(obj(D.container_counts)));
+  else if (!arr(D.containers).length) none(c, "No container in the model: none was read.");
+  else filtered(c, table([["Provider","provider"],["Organisation","organisation"],["Kind","kind"],["Name","label"],["Product","product"],
+    ["Environment",function(x){ return x.environment === "not read" ? nr("not read") : str(x.environment); }],["Exposure",function(x){ return x.exposure === "not read" ? nr("not read") : str(x.exposure); }],
+    ["Uses",function(x){ return arr(x.uses).length ? chips(x.uses) : ""; }],["Level",function(x){ return lvTag(x.level); },"nw"],["Verified","verified","nw"]], arr(D.containers)));
+  if (!INNER) return;
+  var d = block(sec, "What uses what", "A service and the data store, the image or the queue it is bound to. A non-production side bound to a production one is marked.");
+  if (!arr(D.links).length) none(d, "No binding in the model: none was read.");
+  else filtered(d, table([["Resource","from"],["Environment","from_env"],["Uses","to"],["Environment",function(x){ return x.crossing ? tag(str(x.to_env), "warn") : str(x.to_env); }]], arr(D.links)));
+}
+function network(sec){
+  var nc = obj(D.network_counts);
+  head(sec, T("Network"), "Which address answers with what, and what stands in front of it, as read at the provider or in the configuration: no address is opened, nothing is scanned. " + num(nc.routes) + " routes; non-production open to anyone: " + num(nc.non_production_open_to_anyone) + ".");
+  if (!INNER){ sec.appendChild(countsTable(nc)); return; }
+  var b = block(sec, "Routes");
+  if (!arr(D.routes).length) none(b, "No route in the model: none was read.");
+  else filtered(b, table([["Host","host","src"],["Resource","resource"],["Product","product"],["Environment",function(r){ return r.environment === "not read" ? nr("not read") : str(r.environment); }],
+    ["Protection",function(r){ return r.open ? tag("none", "warn") : str(r.protection); }],["Level",function(r){ return lvTag(r.level); },"nw"],["Verified","verified","nw"],["Source","source","src"]], arr(D.routes)));
+  var c = block(sec, "Exposure", "How each resource can be reached, where a source showed it: public (anyone), protected (a sign-in or an access rule), private (not from the internet).");
+  if (!arr(D.exposed).length) none(c, "No exposure was read.");
+  else filtered(c, table([["Provider","provider"],["Organisation","organisation"],["Resource","resource"],["Environment","environment"],
+    ["Exposure",function(r){ return r.exposure === "public" && r.personal_data === "yes" ? tag("public", "warn") : str(r.exposure); }],["Personal data","personal_data"]], arr(D.exposed)));
+}
+function access(sec){
+  var ac = obj(D.access_counts);
+  head(sec, T("Roles and machine access"), "What each role may do and how many hold it, organisation by organisation; then every key, token, service account and installed application, by name and never by value. " + num(ac.roles) + " roles and " + num(ac.machine_access) + " machine identities read; the role list was read in full in " + num(ac.role_list_read) + " of " + num(ac.organisations) + " organisations. Who holds which role, person by person, is kept by onboarding-ops.");
+  if (!INNER){
+    sec.appendChild(el("p", {"class":"banner"}, "The names of roles, keys and what they reach are in the internal build only. Here: counts."));
+    sec.appendChild(put(el("div", {"class":"blk"}), countsTable(ac))); return;
+  }
+  var a = block(sec, "Organisations"), at = table([["Provider",function(x){ return x.p.label; }],["Organisation",function(x){ return x.o.label; }],
+    ["Role list read",function(x){ return x.o.role_list === "read" ? "read in full" : nr("not read"); }],
+    ["Two-step sign-in",function(x){ return x.o.two_step === "not enforced" ? tag("not enforced", "warn") : x.o.two_step === "not read" ? nr("not read") : str(x.o.two_step); }]], ORGS);
+  at.classList.add("fit"); a.appendChild(at);
+  var b = block(sec, "Roles");
+  if (!arr(D.roles).length) none(b, "No role in the model: none was read.");
+  else filtered(b, table([["Provider","provider"],["Organisation","organisation"],["Role","role"],["Grants",function(r){ return chips(r.grants); }],["Scope","scope"],
+    ["People",function(r){ return str(r.people); },"num"],["Outsiders",function(r){ return num(r.outsiders) && r.privileged ? tag(str(r.outsiders), "warn") : str(r.outsiders); },"num"],
+    ["Machines",function(r){ return str(r.machines); },"num"],["Level",function(r){ return lvTag(r.level); },"nw"],["Verified","verified","nw"],["Source","source","src"]], arr(D.roles)));
+  var c = block(sec, "Machine access", "Access held by no person. The name as the provider shows it and where it is kept: the value is never read.");
+  if (!arr(D.machines).length) none(c, "No key, token or service account in the model: none was read.");
+  else filtered(c, table([["Provider","provider"],["Organisation","organisation"],["Kind","kind"],["Name","label"],
+    ["Attention",function(k){ var s = el("span", {"class":"chips"}); arr(k.attention).forEach(function(x){ s.appendChild(tag(str(x), "warn")); }); return arr(k.attention).length ? s : ""; }],
+    ["Grants",function(k){ return chips(k.grants); }],
+    ["Reaches",function(k){ return chips(k.reaches); }],["Environment",function(k){ return arr(k.environments).join(", "); }],["Kept in","kept_in"],
+    ["Last used",function(k){ return k.last_used ? str(k.last_used) : nr("not read"); },"nw"],["Expires",function(k){ return k.expires ? str(k.expires) : nr("none read"); },"nw"],
+    ["Level",function(k){ return lvTag(k.level); },"nw"]], arr(D.machines)));
+}
 function connectors(sec){
   var cc = obj(D.connector_counts);
   head(sec, T("Connectors"), num(cc.total) + " connectors in the session: " + num(cc.signed_in) + " signed in, " + num(cc.not_signed_in) + " installed and not signed in. Writes made through them: " + num(cc.writes_made) + ".");
@@ -2446,8 +2851,11 @@ var VIEWS = [["overview","Overview","now",overview,""]];
 if (BUILD !== "external"){
   VIEWS.push(["providers","Providers","structure",providers,num(TOT.providers)]);
   if (INNER) VIEWS.push(["inside","Inside each organisation","structure",inside,num(TOT.resources)]);
-  VIEWS.push(["matrix","Product by provider","structure",matrix,num(TOT.products)], ["domains","Domains","structure",domains,num(TOT.domains)],
-    ["identities","Identities and administrators","access",identities,num(obj(D.identity_counts).identities)], ["connectors","Connectors","access",connectors,num(TOT.connectors)],
+  VIEWS.push(["matrix","Product by provider","structure",matrix,num(TOT.products)], ["environments","Environments","structure",environments,""],
+    ["domains","Domains","structure",domains,num(TOT.domains)], ["network","Network","structure",network,num(obj(D.network_counts).routes)],
+    ["identities","Identities and administrators","access",identities,num(obj(D.identity_counts).identities)],
+    ["access","Roles and machine access","access",access,num(obj(D.access_counts).roles) + num(obj(D.access_counts).machine_access)],
+    ["connectors","Connectors","access",connectors,num(TOT.connectors)],
     ["findings","Findings","attention",findings,openFindings()], ["notread","Not read","attention",notread,num(TOT.not_read)]);
 }
 var GROUPS = [["now","Now"],["structure","Structure"],["access","Access"],["attention","Attention"]];
@@ -2540,11 +2948,13 @@ def sample() -> dict:
         "organisations": [
             {"id": "org-r1", "provider": "prov-r", "label": "Organisation R1", "kind": "account", "inside": "read", "billing": "yes", **ev("declared", "the owner's export")},
             {"id": "org-a1", "provider": "prov-a", "label": "Organisation 1", "account_ref": "acct-0001", "inside": "read", "administrators": "read", "billing": "yes",
+             "role_list": "read", "two_step": "not enforced",
              **ev("observed", "connector: list of accounts")},
             {"id": "org-a2", "provider": "prov-a", "label": "Organisation 2", "account_ref": "acct-0002", "inside": "read", "administrators": "read",
              **ev("observed", "connector: list of accounts")},
             {"id": "org-h1", "provider": "prov-h", "label": "Organisation H1", "inside": "not read", **ev("declared", "repository alpha: deploy configuration")},
             {"id": "org-m1", "provider": "prov-m", "label": "Organisation M1", "region": "eu-central", "inside": "read", "administrators": "read", "billing": "yes",
+             "role_list": "read", "two_step": "enforced",
              **ev("observed", "connector: list of organisations")},
             {"id": "org-m2", "provider": "prov-m", "label": "Organisation M2", "region": "us-east", "inside": "read", **ev("observed", "connector: list of organisations")},
             {"id": "org-m3", "provider": "prov-m", "label": "Organisation M3", "region": "eu-west", "inside": "read", "administrators": "read", "billing": "yes",
@@ -2552,7 +2962,8 @@ def sample() -> dict:
         ],
         "resources": [
             {"id": "res-a1-z1", "organisation": "org-a1", "kind": "zone", "label": "example.com", "product": "alpha", **ev("observed", "connector: zones")},
-            {"id": "res-a1-s1", "organisation": "org-a1", "kind": "site", "label": "alpha-web", "product": "alpha", "created": "2026-03-02", **ev("observed", "connector: sites")},
+            {"id": "res-a1-s1", "organisation": "org-a1", "kind": "site", "label": "alpha-web", "product": "alpha", "created": "2026-03-02",
+             "environment": "production", "exposure": "public", "uses": ["res-a1-d2"], **ev("observed", "connector: sites")},
             {"id": "res-a1-d1", "organisation": "org-a1", "kind": "data store", "label": "scratch-store", "product": "", **ev("observed", "connector: data stores")},
             {"id": "res-a2-z1", "organisation": "org-a2", "kind": "zone", "label": "example.test", "product": "beta", **ev("observed", "connector: zones")},
             {"id": "res-h1-a1", "organisation": "org-h1", "kind": "application", "label": "alpha-api", "product": "alpha", **ev("declared", "repository alpha: deploy configuration")},
@@ -2560,6 +2971,14 @@ def sample() -> dict:
             {"id": "res-m1-p2", "organisation": "org-m1", "kind": "project", "label": "beta-api", "product": "beta", **ev("observed", "connector: projects")},
             {"id": "res-m2-p1", "organisation": "org-m2", "kind": "project", "label": "beta-web", "product": "beta", **ev("observed", "connector: projects")},
             {"id": "res-r1-d1", "organisation": "org-r1", "kind": "registration", "label": "example.com", "product": "alpha", **ev("declared", "the owner's export")},
+            {"id": "res-a1-s2", "organisation": "org-a1", "kind": "site", "label": "alpha-web-staging", "product": "alpha", "environment": "staging",
+             "exposure": "public", "uses": ["res-a1-d2"], **ev("observed", "connector: sites and their bindings")},
+            {"id": "res-a1-d2", "organisation": "org-a1", "kind": "data store", "label": "alpha-data", "product": "alpha", "environment": "production",
+             "exposure": "private", "personal_data": True, **ev("observed", "connector: data stores")},
+            {"id": "res-h1-c1", "organisation": "org-h1", "kind": "container service", "label": "alpha-worker", "product": "alpha", "environment": "production",
+             "uses": ["res-h1-i1"], **ev("declared", "repository alpha: deploy configuration")},
+            {"id": "res-h1-i1", "organisation": "org-h1", "kind": "container image", "label": "alpha-worker-image", "product": "alpha",
+             **ev("declared", "repository alpha: build file")},
         ],
         "domains": [
             {"name": "example.com", "product": "alpha", "registrar": "prov-r", "registrar_organisation": "org-r1", "zone": "prov-a", "zone_organisation": "org-a1",
@@ -2579,6 +2998,26 @@ def sample() -> dict:
             {"organisation": "org-m3", "address": "former@example.test", "role": "owner", **ev("observed", "connector: owners and administrators")},
             {"organisation": "org-r1", "address": "owner@example.com", "role": "account", **ev("notified", "mailbox 1: renewal notices")},
         ],
+        "routes": [
+            {"host": "www.example.com", "resource": "res-a1-s1", "protection": "none", **ev("observed", "connector: routes of the zone")},
+            {"host": "staging.example.com", "resource": "res-a1-s2", "protection": "none", **ev("observed", "connector: routes of the zone")},
+        ],
+        "roles": [
+            {"organisation": "org-a1", "role": "Super administrator", "grants": ["everything"], "scope": "the whole account", "people": 2, "outsiders": 0,
+             "machines": 0, **ev("observed", "connector: members and roles")},
+            {"organisation": "org-a1", "role": "Developer", "grants": ["read", "write", "deploy"], "scope": "the whole account", "people": 3, "outsiders": 0,
+             "machines": 1, **ev("observed", "connector: members and roles")},
+            {"organisation": "org-m1", "role": "Admin", "grants": ["everything"], "people": 4, "outsiders": 1, **ev("observed", "connector: members and roles")},
+            {"organisation": "org-m1", "role": "Viewer", "grants": ["read"], "people": 1, "outsiders": 0, **ev("observed", "connector: members and roles")},
+        ],
+        "machine_access": [
+            {"id": "key-a1-deploy", "organisation": "org-a1", "kind": "api token", "label": "deploy-everywhere", "grants": ["everything"],
+             "kept_in": "pipeline secrets of the code host", "created": "2025-06-01", "last_used": "2026-06-01",
+             **ev("observed", "connector: list of tokens, names and scopes")},
+            {"id": "key-a1-zones", "organisation": "org-a1", "kind": "api token", "label": "read-the-zone", "grants": ["read"], "reaches": ["res-a1-z1"],
+             "last_used": g, "expires": "2027-01-15", **ev("observed", "connector: list of tokens, names and scopes")},
+        ],
+        "stale_days": 90,
         "connectors": [
             {"id": "conn-a", "label": "Connector A", "provider": "prov-a", "state": "signed in", "signed_in_as": "ops@example.com", "organisations": ["org-a1", "org-a2"],
              "access": "read and write", "in_perimeter": "yes", "writes_made": 0, **ev("observed", "who am I")},
@@ -2621,7 +3060,7 @@ def counted_lines(m: dict) -> list[str]:
     lv = {x: sum(1 for p in rows(m, "providers") if p["level"] == x) for x in LEVELS}
     run = m["run"]
     conns = rows(m, "connectors")
-    dated = sorted(str(x.get("verified")) for key in ("providers", "organisations", "resources", "domains", "identities", "connectors") for x in rows(m, key))
+    dated = sorted(str(x.get("verified")) for key in ("providers", "organisations", "resources", "domains", "identities", "connectors", "routes", "roles", "machine_access") for x in rows(m, key))
     reads = {k: sum(1 for s in rows(m, "sources_read") if s.get("kind") == k) for k in SOURCE_LEVEL}
     looks = [safe(x["service"], 60) for x in rows(m, "lookups") if x.get("date") == m["generated"]]
     return [
@@ -2636,6 +3075,12 @@ def counted_lines(m: dict) -> list[str]:
         f"stack map limits: identities written to a repository {run['identities_in_repository']} (must be 0); sign-in or enumeration attempts "
         f"{run['sign_in_or_enumeration_attempts']} (must be 0); connectors that could write {sum(1 for c in conns if c['access'] == 'read and write')}, "
         f"writes made through them {run['writes_through_connectors']} (must be 0)",
+        "stack map access: environments " + (", ".join(f"{e} {sum(1 for r in rows(m, 'resources') if (r.get('environment') or 'not read') == e)}"
+                                                        for e in (*ENVIRONMENTS, "not read")
+                                                        if any((r.get("environment") or "not read") == e for r in rows(m, "resources"))) or "none")
+        + f"; routes {len(rows(m, 'routes'))}; roles {len(rows(m, 'roles'))}, role list read in "
+        f"{sum(1 for o in rows(m, 'organisations') if o.get('role_list') == 'read')} of {len(rows(m, 'organisations'))} organisations; "
+        f"two-step sign-in not read in {sum(1 for o in rows(m, 'organisations') if not o.get('two_step'))}; machine access {len(rows(m, 'machine_access'))}",
     ]
 
 
@@ -3008,6 +3453,65 @@ def selftest() -> None:
         ok(True, "[hand-over] onboarding-ops is not installed beside this skill: its column list is not compared here")
     ok("owner@example.com" not in table(m, "providers", "repository") + table(m, "findings", "repository") + table(m, "connectors", "repository"),
        "tables at the repository tier carry counts")
+    # environments, containers, roles, machine access, network
+    fid = {f["id"]: f for f in F}
+    ok(fid["environment-crossing:res-a1-s2/res-a1-d2"]["severity"] == "high" and "environment-crossing:res-a1-s1/res-a1-d2" not in fid,
+       "[environments] staging bound to a production data store with personal data is high; production using production is nothing")
+    ok(fid["open-non-production:staging.example.com"]["severity"] == "medium" and "open-non-production:www.example.com" not in fid,
+       "[network] a staging address with nothing in front of it is a finding; a public production address is not")
+    ok(fid["two-step-off:org-a1"]["severity"] == "high" and "two-step-off:org-m1" not in fid,
+       "[access] two-step sign-in not required where production runs is high; enforced is nothing; not read is not a finding")
+    ok("wide-role:org-m1" in fid and fid["wide-role:org-m1"]["heuristic"] and "wide-role:org-a1" not in fid and "outsider-privileged:org-m1/Admin" in fid,
+       "[access] four of five people able to do everything, and an outside account among them; two of five is not a finding")
+    ok({"machine-wide:key-a1-deploy", "machine-crossing:key-a1-deploy", "machine-stale:key-a1-deploy", "machine-expiry:key-a1-zones"} <= set(fid)
+       and "machine-stale:key-a1-zones" not in fid and fid["machine-expiry:key-a1-zones"]["severity"] == "medium",
+       "[access] a key that can do everything, reaches production and staging and sat idle 214 days; a read key expiring in 14 days")
+    ok(not any(f["kind"] == "machine-stale" for f in findings_of(changed(lambda x: x["machine_access"][0].pop("last_used")))[0]),
+       "[access] last use not read is not called idle")
+    bad(lambda x: x["resources"][1].update(environment="prod"), "environment must be one of", "[environments] an environment outside the fixed list")
+    bad(lambda x: x["resources"][1].update(uses=["res-nowhere"]), "uses names", "[environments] a binding to a resource that is not in the model")
+    bad(lambda x: x["resources"][8].update(exposure="public", level="said"), "exposure cannot be set", "[network] an exposure below level declared")
+    bad(lambda x: x["routes"][0].update(resource="res-nowhere"), "a route names the resource", "[network] a route to nothing")
+    bad(lambda x: x["routes"].append(dict(x["routes"][0])), "listed twice", "[network] the same host twice")
+    bad(lambda x: x["roles"][0].update(grants=["root"]), "grants holds words of a fixed list", "[access] a grant outside the fixed list")
+    bad(lambda x: x["roles"][0].update(outsiders=5), "outsiders are counted among people", "[access] more outsiders than people")
+    bad(lambda x: x["machine_access"][1].update(reaches=["res-m1-p1"]), "a resource of the same organisation", "[access] a key that reaches another organisation's resource")
+    bad(lambda x: x["machine_access"][0].update(kind="password"), "kind must be one of", "[access] a machine identity of no listed kind")
+    bad(lambda x: x["machine_access"][0].update(note="token=abcd1234efgh5678ijkl"), "secret", "[access] the value of a key is refused wherever it is typed")
+    bad(lambda x: x["organisations"][0].update(two_step="enforced", level="notified", source="mailbox 1"), "two_step cannot be set", "[access] two-step sign-in stated from a trace")
+    bad(lambda x: x["organisations"][0].update(role_list="read", level="notified", source="mailbox 1"), "role_list cannot be 'read'", "[access] a role list 'read' from a trace")
+    page_in, _ = render(m, "internal")
+    page_repo, D_repo = render(m, "repository")
+    ok("deploy-everywhere" in page_in and "staging.example.com" in page_in and "Super administrator" in page_in,
+       "[builds] the internal build names keys, hosts and roles")
+    ok(not any(w in page_repo for w in ("deploy-everywhere", "read-the-zone", "staging.example.com", "alpha-web-staging", "Super administrator", "pipeline secrets"))
+       and D_repo["access_counts"]["machine_access"] == 2 and not any(k in D_repo for k in ("machines", "routes", "roles", "links", "containers")),
+       "[builds] the repository build holds counts: no key, host, role, resource name or place a key is kept")
+    page_out, D_out = render(m, "external")
+    ok(not any(k in D_out for k in ("access_counts", "network_counts", "environment_counts", "environments")), "[builds] the external build carries none of it")
+    t_env, t_mach = table(m, "environments", "repository"), table(m, "machines", "internal")
+    ok("staging" in t_env and "alpha-web-staging" not in t_env and "deploy-everywhere" in t_mach and "idle" in t_mach and "the whole organisation" in t_mach,
+       "[tables] environments as counts at the repository tier; machine access by name inside, with what needs attention")
+    ok("deploy-everywhere" not in table(m, "machines", "repository") + table(m, "roles", "repository") + table(m, "network", "repository"),
+       "[tables] roles, machines and network print counts without --internal")
+    t_serv = table(m, "services", "repository")
+    ok("Provider A" in t_serv and "Organisation 1" not in t_serv and "finance-ops" in t_serv and "price" in t_serv,
+       "[hand-over] --table services: names, kind, billed and status for the cost register of finance-ops; no price is kept here")
+    older = changed(lambda x: (x["machine_access"].pop(), x["routes"].pop(), x["resources"][1].update(environment="staging")))
+    dm = diff_md(older, m, True)
+    ok("read-the-zone" in dm and "staging.example.com" in dm and "environment staging to production" in dm and "read-the-zone" not in diff_md(older, m, False),
+       "[diff] a new key, a new route and a changed environment are reported; names only with --internal")
+    named = changed(lambda x: (x["resources"][2].update(label="production"), x["resources"][3].update(label="staging")))
+    ok(stops(lambda: render(named, "repository")) == "" and "production" in table(named, "environments", "repository"),
+       "[builds] a dataset or a project called production or staging does not stop the repository build: a fixed word of the page is not a name")
+    ok(any("secret" in p or "key" in p for p in validate(changed(lambda x: x["machine_access"][0].update(label="sk_live_" + "a1B2c3D4" * 4)))),
+       "[access] a key pasted where its name belongs is refused")
+    wanted = changed(lambda x: x["decisions"].append({"finding": "environment-crossing:res-a1-s2/res-a1-d2", "decision": "wanted so", "by": "the owner",
+                                                    "date": x["generated"], "why": "staging reads a masked copy served by the production store"}))
+    ok(validate(wanted) == [] and next(f for f in findings_of(wanted)[0] if f["kind"] == "environment-crossing")["state"] == "wanted so",
+       "[environments] the owner may answer 'wanted so' to a new finding: its id is a valid reference")
+    ok(any(line.startswith("stack map access: environments production 3, staging 1, not read") for line in counted_lines(m)),
+       "[self-check] the counted line of environments, roles and machine access")
     ok(not any(ch in json.dumps(sample(), ensure_ascii=False) + PAGE + __doc__ for ch in ("\u2014", "\u2013")), "no em dash and no en dash in the page, the sample or the docstring")
     print(f"selftest: {n} checks passed")
 

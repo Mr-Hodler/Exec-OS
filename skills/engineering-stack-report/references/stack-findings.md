@@ -39,6 +39,16 @@ A finding about structure says that the stack is not arranged the way the owner 
 | `region-mismatch` | An organisation or a resource is in a region outside `data_regions`: neither one of them by name, nor in a family that is one of them (`region_families` of the model: `eu-central` is inside `EU` when the model places it there). With no family declared the comparison is by name, and the evidence says so. Not raised where the provider holds no personal data | medium where it holds personal data, low where that is not known | Move the data, or record the exception with its reason |
 | `connector-write` | A connector signed in holds write scopes and `write_needed` names no task | medium | Reconnect with read scopes, or record which task needs the write |
 | `unrecognised-service` | A provider is known only from traces and the owner has not confirmed it | low while unanswered, medium once he says nobody recognises it | Ask who opened it; close it if nobody claims it |
+| `environment-crossing` | A resource in staging, preview, development or test is bound (`uses`) to a production resource | high where the production side holds personal data, else medium | Give the non-production side its own copy with made-up data, or record why it reads production |
+| `open-non-production` | A route leads to a non-production resource and its protection is `none` | medium | Put a sign-in or an access rule in front of it, or take the address down |
+| `public-data` | A resource that holds personal data has exposure `public` | high | Close the public access, or record why the data is meant to be public |
+| `two-step-off` | An organisation's two-step sign-in was read as `not enforced` | high where it holds a production resource or its provider holds personal data, else medium | Require it for every account |
+| `wide-role` | The role list was read in full and, of the people counted, at least three and more than half hold a role that grants `everything`. A comparison, marked as one: a person with two roles is counted twice | medium | Keep the widest role for two or three people |
+| `outsider-privileged` | A role that grants `everything`, `members`, `secrets` or `billing` counts at least one outsider | medium | Move the role to a company address, or narrow it |
+| `machine-wide` | A key, token, service account or application grants `everything` | medium | Replace it with one limited to its task |
+| `machine-crossing` | A machine identity that can change things reaches production and a non-production environment alike (by `reaches`, or the whole organisation where that list is empty) | medium | One key per environment |
+| `machine-stale` | Its last use, as the provider reports it, is older than `stale_days`. Not raised where last use was not read | medium where it can change things, else low | Revoke it, or record what still uses it |
+| `machine-expiry` | Its expiry is within `expiry_days`, or past | high within seven days, else medium | Renew it before the date, and update it where it is kept |
 | `other` | A row a person adds under `findings` because no rule computes it, with its own severity, evidence and remedy | as written | as written |
 
 Rules:
@@ -48,6 +58,8 @@ Rules:
 - **A finding from a trace says so.** What rests on a mailbox notification or an export of titles carries the level `notified`, and is worded as a candidate.
 - **Severity is fixed per kind**, so two runs rank alike. Where the owner's context makes one more or less serious, that is said in the reply and recorded in the decision, never by editing the number.
 - **Nothing is softened and nothing is inflated.** A finding that repeats one of the security review is not raised twice: the structure row stays here, the configuration row there.
+- **Nothing about a running system is tested.** An open staging address, a public store: each is read in the provider's settings or in the configuration, never by opening the address. Testing belongs to `pentest-ops`, on the owner's go.
+- **Not read is not a finding.** A resource with no environment, an organisation whose two-step setting or role list was not read, a key with no last use reported: each is counted under `stack map access` and named in the view, and raises nothing.
 - **No rule for personal domains is shipped.** `personal-address` needs the owner's own list; without it the row is `outside-identity`.
 
 ## 3. "Wanted so": a decision, not a defect
